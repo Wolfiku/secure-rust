@@ -36,4 +36,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Tests look into the browser storage to prove that it is empty.
+    files: ['tests/**'],
+    rules: { 'no-console': 'off', 'no-restricted-globals': 'off' },
+  },
+  { files: ['scripts/**'], rules: { 'no-console': 'off' } },
 );

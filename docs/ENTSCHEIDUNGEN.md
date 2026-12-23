@@ -15,3 +15,13 @@
 | 2026-12-23 | Gesperrtes Konto oder entzogene Share-App: Links öffnen nicht mehr | Eine Sperre soll vollständig wirken |
 | 2026-12-23 | Bei belegtem Port schlägt der Installer Ports ab 8430 vor | 8421 bis 8424 gehören den anderen Apps der Reihe |
 | 2026-12-23 | Rust-Prüfung der Testvektoren in `crates/format-vectors`, nicht im Server | Der Server entschlüsselt nie, er soll den Code dafür gar nicht enthalten |
+| 2026-12-23 | Paket `packages/shell` für Zugang, Konto, Verwaltung und Rahmen | Diese Seiten sind in allen fünf Apps gleich und gehören nicht in eine einzelne Ansicht |
+| 2026-12-23 | JSX übersetzt Vite selbst, ohne `@preact/preset-vite` | Das Paket zog sechs Abhängigkeiten mit bekannten Schwachstellen nach |
+| 2026-12-23 | Kein `panic=abort` im Server | Ein Fehler in einer Anfrage darf nicht den ganzen Dienst beenden |
+| 2026-12-23 | Knopf zum Anheften in der Formatleiste | Die Entwürfe zeigen angeheftete Notizen, aber keinen Weg dorthin |
+| 2026-12-23 | Ungesichertes wird beim Sperren verschlüsselt im Speicher gehalten und nach dem Entsperren gesendet | Weder Klartext nach dem Sperren noch verlorene Eingaben |
+| 2026-12-23 | Installer schreibt fortlaufend, ohne den Bildschirm zu löschen und ohne Prozentbalken | Der Verlauf bleibt lesbar, auch für Vorleseprogramme und in Protokollen |
+| 2026-12-23 | Installer nimmt nie eine Version an, die älter ist als er selbst oder als die installierte | Alte Veröffentlichungen behalten eine gültige Signatur und ließen sich sonst als neu ausgeben |
+| 2026-12-23 | Rückkehr nach fehlgeschlagenem Update über eine Kopie der Datenbank bei angehaltenem Dienst, zusätzlich zur Sicherung | Sie entspricht genau dem letzten Stand, die Sicherung entsteht schon vorher |
+| 2026-12-23 | Nach dem Entfernen gehören behaltene Daten root | Die Nummer des gelöschten Benutzers könnte später jemand anderem gehören |
+| 2026-12-23 | Installer verlangt `openssl` | Prüft Ed25519 ab Version 3. `ca-certificates` bringt es unter Debian und Ubuntu mit, ohne das `curl` kein HTTPS kann |

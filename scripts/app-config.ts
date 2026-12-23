@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin, type UserConfig } from 'vite';
 
@@ -12,8 +13,63 @@ interface AppInfo {
   dir: string;
 }
 
+interface Metadata {
+  packages: {
+    id: string;
+    name: string;
+    version: string;
+    license: string | null;
+    manifest_path: string;
+    source: string | null;
+    repository: string | null;
+  }[];
+  resolve: {
+    nodes: { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] }[];
+  };
+}
+
+/** Everything linked into the server and into the WASM module, without build tools. */
+function rustLicences(app: string): string[] {
+  const users = new Map<string, string[]>();
+  const answer = execFileSync(
+    'cargo',
+    ['metadata', '--format-version=1', '--locked', '--filter-platform=x86_64-unknown-linux-musl'],
+    { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 },
+  );
+  const { packages, resolve } = JSON.parse(answer) as Metadata;
+  const nodes = new Map(resolve.nodes.map((node) => [node.id, node]));
+  const starts = [join('apps', app, 'Cargo.toml'), join('crates', 'kdf-wasm', 'Cargo.toml')];
+  const queue = packages
+    .filter(({ manifest_path }) => starts.some((file) => manifest_path.endsWith(file)))
+    .map(({ id }) => id);
+  const used = new Set(queue);
+  for (const id of queue) {
+    for (const { pkg, dep_kinds } of nodes.get(id)?.deps ?? []) {
+      if (used.has(pkg) || !dep_kinds.some(({ kind }) => kind === null)) continue;
+      used.add(pkg);
+      queue.push(pkg);
+    }
+  }
+  for (const { id, source, name, version, license, manifest_path, repository } of packages) {
+    if (!used.has(id) || source === null) continue;
+    const folder = join(manifest_path, '..');
+    const all = readdirSync(folder)
+      .filter((entry) => /^(licen[sc]e|copying|notice|unlicense)/i.test(entry))
+      .filter((entry) => statSync(join(folder, entry)).isFile());
+    // Most offer a choice, MIT is the one used here.
+    const mit = all.filter((entry) => /mit/i.test(entry));
+    const text = (mit.length > 0 ? mit : all)
+      .map((entry) => readFileSync(join(folder, entry), 'utf8').replaceAll('\r', '').trim())
+      .join('\n\n');
+    // A few crates name their licence only in the manifest.
+    const key = text || (repository ?? '');
+    users.set(key, [...(users.get(key) ?? []), `${name} ${version} (${license ?? 'unknown'})`]);
+  }
+  return [...users].map(([text, names]) => `${names.join('\n')}\n\n${text}`);
+}
+
 /** Licence texts of everything that ends up in the browser. MIT and OFL require them. */
-function licences(modules: Iterable<string>): string {
+function licences(app: string, modules: Iterable<string>): string {
   const names = new Set<string>();
   for (const id of modules) {
     const match = /node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(id.replaceAll('\\', '/'));
@@ -35,6 +91,7 @@ function licences(modules: Iterable<string>): string {
   ] as const) {
     parts.push(`${title}\n\n${read('designs', 'fonts', file).toString('utf8').trim()}`);
   }
+  parts.push(...rustLicences(app));
   return parts.join(`\n\n${'-'.repeat(72)}\n\n`) + '\n';
 }
 
@@ -59,7 +116,7 @@ function programFiles(app: AppInfo): Plugin {
         const emit = (fileName: string, source: string | Uint8Array) =>
           this.emitFile({ type: 'asset', fileName, source });
         const modules = new Set<string>(this.getModuleIds());
-        emit('licenses.txt', licences(modules));
+        emit('licenses.txt', licences(app.id, modules));
         emit('icon.svg', read('assets', 'logos', `${app.id}.svg`));
         for (const size of [180, 192, 512]) {
           const file = join(icons, `${size}.png`);

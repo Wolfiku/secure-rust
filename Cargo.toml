@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/kdf-wasm", "crates/format-vectors", "crates/mod-notes", "apps/notes"]
+members = ["crates/core", "crates/kdf-wasm", "crates/format-vectors", "crates/mod-notes", "crates/installer-gen", "apps/notes"]
 
 [workspace.package]
 version = "0.1.0"
@@ -18,6 +18,7 @@ http-body-util = "0.1.5"
 jiff = "1.1.1"
 rust-embed = "8.14.0"
 sr-core = { path = "crates/core" }
+sr-installer-gen = { path = "crates/installer-gen" }
 sr-mod-notes = { path = "crates/mod-notes" }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 subtle = "2.6.1"

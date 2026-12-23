@@ -1159,6 +1159,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "sr-installer-gen"
+version = "0.1.0"
+
+[[package]]
 name = "sr-mod-notes"
 version = "0.1.0"
 dependencies = [
@@ -1171,6 +1175,7 @@ version = "0.1.0"
 dependencies = [
  "rust-embed",
  "sr-core",
+ "sr-installer-gen",
  "sr-mod-notes",
 ]
 

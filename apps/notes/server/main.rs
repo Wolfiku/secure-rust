@@ -14,6 +14,6 @@ fn main() -> ExitCode {
         version: env!("CARGO_PKG_VERSION"),
         modules: &[sr_mod_notes::MODULE],
         assets: |name| Web::get(name).map(|file| Asset::new(name, file.data)),
-        installer: "",
+        installer: include_str!(concat!(env!("OUT_DIR"), "/install.sh")),
     })
 }
