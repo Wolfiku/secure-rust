@@ -1,0 +1,314 @@
+import { LOCK_CHOICES, api, bytes, count, duration, messageFor, useStore, when } from '@sr/client';
+import { Button, Dialog, Input, Problem, Select, toast } from '@sr/ui';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { useShell } from './app';
+import { Row, Section, passwordProblem, useAction, useTitle } from './parts';
+
+export function AccountPage() {
+  const { app, session } = useShell();
+  const { busy, error, run } = useAction();
+  const name = session.account.name;
+  useTitle('Konto');
+  return (
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h1 class="h1">Konto</h1>
+          <p class="muted">Angemeldet als {name}</p>
+        </div>
+        <Button busy={busy} onClick={() => void run(() => session.logout())}>
+          Abmelden
+        </Button>
+      </div>
+      <Problem>{error}</Problem>
+      <div>
+        <PasswordSection />
+        <LockSection />
+        <RecoverySection />
+        <DevicesSection />
+        <Section title="Deine Daten" hint={app.texts.dataHint}>
+          <DataSection />
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+function PasswordSection() {
+  const { app, session } = useShell();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [checked, setChecked] = useState(false);
+  const { busy, error, run } = useAction();
+  return (
+    <Section title="Passwort" hint={app.texts.passwordHint}>
+      <form
+        class="narrow stack"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setChecked(true);
+          if (passwordProblem(next, session.account.name)) return;
+          void run(async () => {
+            await session.changePassword(current, next);
+            setCurrent('');
+            setNext('');
+            setChecked(false);
+            toast('Passwort geändert. Andere Geräte sind abgemeldet.');
+          });
+        }}
+      >
+        <input
+          class="sr-only"
+          type="text"
+          autocomplete="username"
+          value={session.account.name}
+          readOnly
+          tabIndex={-1}
+          aria-hidden="true"
+        />
+        <Problem>{error}</Problem>
+        <Input
+          label="Aktuelles Passwort"
+          type="password"
+          value={current}
+          onValue={setCurrent}
+          autocomplete="current-password"
+          required
+        />
+        <Input
+          label="Neues Passwort"
+          type="password"
+          value={next}
+          onValue={setNext}
+          error={checked ? passwordProblem(next, session.account.name) : null}
+          autocomplete="new-password"
+          required
+        />
+        <div>
+          <Button kind="primary" type="submit" busy={busy}>
+            {busy ? 'Wird geändert' : 'Passwort ändern'}
+          </Button>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
+function LockSection() {
+  const { session } = useShell();
+  const minutes = useStore(session.autoLock);
+  const { error, run } = useAction();
+  return (
+    <Section title="Automatisch sperren" hint="Danach fragt die App wieder nach dem Passwort.">
+      <div class="narrow">
+        <Select
+          label="Sperren nach"
+          value={minutes}
+          options={LOCK_CHOICES.map((choice) => [choice, duration(choice)])}
+          error={error}
+          onValue={(choice) =>
+            void run(async () => {
+              await session.setAutoLock(choice);
+              toast('Gespeichert');
+            })
+          }
+        />
+      </div>
+    </Section>
+  );
+}
+
+/** Asks for the password before something that must not happen on an unattended computer. */
+export function PasswordDialog({
+  title,
+  text,
+  confirm,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  text: string;
+  confirm: string;
+  onConfirm(password: string): Promise<void>;
+  onClose(): void;
+}) {
+  const [password, setPassword] = useState('');
+  const { busy, error, run } = useAction();
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <p class="muted">{text}</p>
+      <form
+        class="stack"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void run(() => onConfirm(password));
+        }}
+      >
+        <Problem>{error}</Problem>
+        <Input
+          label="Passwort"
+          type="password"
+          value={password}
+          onValue={setPassword}
+          autocomplete="current-password"
+          autoFocus
+          required
+        />
+        <div class="actions">
+          <Button onClick={onClose}>Abbrechen</Button>
+          <Button kind="primary" type="submit" busy={busy}>
+            {confirm}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function RecoverySection() {
+  const { session } = useShell();
+  const [asking, setAsking] = useState(false);
+  return (
+    <Section
+      title="Wiederherstellungsschlüssel"
+      hint="Ein neuer Schlüssel macht den alten ungültig."
+    >
+      <Button onClick={() => setAsking(true)}>Neuen Schlüssel erstellen</Button>
+      {asking && (
+        <PasswordDialog
+          title="Neuen Schlüssel erstellen"
+          text="Der bisherige Wiederherstellungsschlüssel gilt danach nicht mehr. Ältere Sicherungen des Servers lassen sich mit ihm weiterhin öffnen."
+          confirm="Schlüssel erstellen"
+          onConfirm={(password) => session.newRecoveryKey(password)}
+          onClose={() => setAsking(false)}
+        />
+      )}
+    </Section>
+  );
+}
+
+interface Device {
+  id: string;
+  device: string;
+  lastSeen: number;
+  current: boolean;
+}
+
+function DevicesSection() {
+  const [devices, setDevices] = useState<Device[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const { busy, error, run } = useAction();
+  const load = () =>
+    api.get<Device[]>('/account/sessions').then(setDevices, (failure: unknown) => {
+      setProblem(messageFor(failure));
+    });
+  useEffect(() => void load(), []);
+  return (
+    <Section title="Angemeldete Geräte">
+      <Problem>{problem ?? error}</Problem>
+      <div class="rows">
+        {devices?.map((device) => (
+          <Row
+            key={device.id}
+            title={device.device || 'Unbekanntes Gerät'}
+            detail={
+              device.current
+                ? 'Dieses Gerät'
+                : `Zuletzt aktiv ${lowerDay(when(device.lastSeen, { exact: true }))}`
+            }
+          >
+            {!device.current && (
+              <Button
+                kind="text"
+                busy={busy}
+                aria-label={`${device.device} abmelden`}
+                onClick={() =>
+                  void run(async () => {
+                    await api.delete(`/account/sessions/${device.id}`);
+                    await load();
+                    toast(`${device.device} ist abgemeldet.`);
+                  })
+                }
+              >
+                Abmelden
+              </Button>
+            )}
+          </Row>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+/** "Heute" and "Gestern" are lower case in the middle of a sentence. */
+export const lowerDay = (text: string): string =>
+  text.replace(/^(Heute|Gestern|Morgen)/, (word) => word.toLowerCase());
+
+function DataSection() {
+  const { app, session } = useShell();
+  const [usage, setUsage] = useState<{ total: number; quota: number | null } | null>(null);
+  const [progress, setProgress] = useState<[number, number] | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const files = useRef<HTMLInputElement>(null);
+  const { busy, error, run } = useAction();
+  useEffect(() => {
+    api.get<{ total: number; quota: number | null }>('/account/usage').then(setUsage, () => {});
+  }, []);
+  return (
+    <>
+      <Problem>{error}</Problem>
+      <div class="buttons">
+        <Button
+          busy={busy}
+          onClick={() =>
+            void run(async () => {
+              try {
+                toast(await app.exportAll((done, total) => setProgress([done, total])));
+              } finally {
+                setProgress(null);
+              }
+            })
+          }
+        >
+          {app.texts.exportLabel}
+        </Button>
+        <Button busy={busy} onClick={() => files.current?.click()}>
+          Importieren
+        </Button>
+        <Button kind="text" onClick={() => setDeleting(true)}>
+          Konto löschen
+        </Button>
+      </div>
+      <input
+        ref={files}
+        type="file"
+        accept={app.importAccept}
+        multiple
+        hidden
+        onChange={(event) => {
+          const input = event.currentTarget;
+          const chosen = [...(input.files ?? [])];
+          input.value = '';
+          if (chosen.length > 0) void run(async () => toast(await app.importFiles(chosen)));
+        }}
+      />
+      <p class="small" role="status">
+        {progress
+          ? `${progress[0]} von ${progress[1]} verarbeitet`
+          : usage &&
+            `Belegt: ${bytes(usage.total)}${usage.quota === null ? '' : ` von ${bytes(usage.quota)}`}`}
+      </p>
+      {deleting && (
+        <PasswordDialog
+          title="Konto endgültig löschen?"
+          text={app.texts.deleteHint}
+          confirm="Konto löschen"
+          onConfirm={(password) => session.deleteAccount(password)}
+          onClose={() => setDeleting(false)}
+        />
+      )}
+    </>
+  );
+}
+
+export { count };

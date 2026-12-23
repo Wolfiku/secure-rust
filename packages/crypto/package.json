@@ -6,6 +6,7 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
-    "./worker": "./src/worker.ts"
+    "./protocol": "./src/protocol.ts",
+    "./spawn": "./src/spawn.ts"
   }
 }

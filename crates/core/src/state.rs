@@ -24,6 +24,27 @@ pub struct Asset {
     pub mime: String,
 }
 
+impl Asset {
+    pub fn new(name: &str, data: Cow<'static, [u8]>) -> Self {
+        let mime = match name.rsplit('.').next().unwrap_or_default() {
+            "html" => "text/html; charset=utf-8",
+            "js" | "mjs" => "text/javascript; charset=utf-8",
+            "css" => "text/css; charset=utf-8",
+            "txt" => "text/plain; charset=utf-8",
+            "wasm" => "application/wasm",
+            "woff2" => "font/woff2",
+            "svg" => "image/svg+xml",
+            "png" => "image/png",
+            "webmanifest" => "application/manifest+json",
+            _ => "application/octet-stream",
+        };
+        Self {
+            data,
+            mime: mime.into(),
+        }
+    }
+}
+
 /// Everything that distinguishes the five programs.
 #[derive(Clone, Copy)]
 pub struct AppSpec {

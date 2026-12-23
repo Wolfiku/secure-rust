@@ -1,0 +1,675 @@
+.logo {
+  flex: none;
+  fill: var(--rust);
+}
+
+.top .logo,
+.split-side .logo {
+  fill: var(--rust-light);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.loading {
+  padding: 40px;
+  color: var(--muted);
+}
+
+.print-only {
+  display: none;
+}
+
+/* Login */
+
+.split {
+  display: flex;
+  min-height: 100%;
+}
+
+.split-side {
+  flex: 1 1 54%;
+  min-width: 0;
+  padding: 40px 48px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  overflow: hidden;
+  color: #f4f6f6;
+  background: var(--ink);
+}
+
+.split-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 520px;
+}
+
+.split-text h2 {
+  font-size: 44px;
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.split-text p {
+  max-width: 440px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted-dark);
+}
+
+.split-cipher {
+  flex: 1 1 0;
+  height: 400px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.8;
+  word-break: break-all;
+  color: #7f9199;
+}
+
+.split-cipher mark {
+  padding: 2px 0;
+  color: #fff;
+  background: var(--rust);
+}
+
+.split-main {
+  flex: 1 1 46%;
+  min-width: 0;
+  padding: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-form {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.login-form h1 {
+  margin-bottom: 8px;
+}
+
+.login-form .button + p {
+  margin-top: 4px;
+}
+
+/* Other pages before the app opens */
+
+.access {
+  min-height: 100%;
+  padding: 40px 48px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+.access-main {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.access-main.access-wide {
+  max-width: 560px;
+}
+
+.access-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.recovery-text {
+  font-size: 16px;
+}
+
+.recovery-key {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 8px;
+  padding: 28px 16px;
+  font-family: var(--mono);
+  font-size: 25px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: #fff;
+  background: var(--ink);
+  border-radius: var(--radius);
+}
+
+.recovery-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.recovery-actions .button {
+  flex: 1 1 0;
+}
+
+.locked {
+  position: relative;
+  min-height: 100%;
+  padding: 24px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.locked-cipher {
+  position: absolute;
+  inset: 0;
+  padding: 20px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.8;
+  word-break: break-all;
+  color: #4f6169;
+}
+
+.locked-card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--ground);
+  border-radius: 6px;
+}
+
+.locked-card .access-form {
+  gap: 20px;
+}
+
+@media (max-width: 760px) {
+  .split {
+    flex-direction: column;
+  }
+
+  .split-side {
+    flex: 0 0 auto;
+    padding: 24px 20px 0;
+    gap: 20px;
+  }
+
+  .split-text h2 {
+    font-size: 26px;
+  }
+
+  .split-cipher {
+    flex: none;
+    height: 65px;
+    font-size: 12px;
+  }
+
+  .split-main {
+    flex: 1 1 auto;
+    padding: 32px 20px;
+    align-items: flex-start;
+  }
+
+  .access {
+    padding: 24px 20px 40px;
+    gap: 36px;
+  }
+
+  .access .h1 {
+    font-size: 25px;
+  }
+
+  .recovery-key {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recovery-actions {
+    flex-direction: column;
+  }
+}
+
+/* App frame. Everything below reacts to the width of the frame and not of the screen, because
+   Tools shows two apps next to each other. */
+
+.frame {
+  position: relative;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  container: frame / inline-size;
+}
+
+.top {
+  flex: none;
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  color: #f4f6f6;
+  background: var(--ink);
+}
+
+.top .brand {
+  font-size: 16px;
+}
+
+.top :focus-visible {
+  outline-color: var(--rust-light);
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+}
+
+.nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--touch);
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted-dark);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: #fff;
+}
+
+.nav a[aria-current='page'] {
+  font-weight: 600;
+  color: #fff;
+  background: var(--slate);
+}
+
+.top .lock {
+  margin-left: auto;
+  padding: 0 14px;
+  color: #f4f6f6;
+  background: transparent;
+  border-color: #6b7c84;
+}
+
+.top .lock:hover {
+  border-color: #fff;
+}
+
+.main {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  outline: none;
+}
+
+.page {
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px 32px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.page-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: 48px;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+}
+
+.section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.narrow {
+  width: 320px;
+  max-width: 100%;
+}
+
+.text-width {
+  max-width: 640px;
+}
+
+.text-width code {
+  word-break: break-all;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rows {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.row-title {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.row .button {
+  flex: none;
+}
+
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  text-decoration: none;
+}
+
+.tabs a[aria-current='page'] {
+  font-weight: 600;
+  color: var(--ink);
+  border-bottom-color: var(--rust);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 20px 24px;
+}
+
+.facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.facts dt {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.facts dd {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.inline-field {
+  width: 280px;
+}
+
+.tall {
+  min-height: 48px;
+}
+
+.link-box {
+  padding: 14px 16px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: #f4f6f6;
+  background: var(--ink);
+  border-radius: var(--radius);
+}
+
+.link-box .mono {
+  word-break: break-all;
+}
+
+.link-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  color: var(--muted-dark);
+}
+
+.link-box .button {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: clip;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.table th,
+.table td {
+  height: 64px;
+  padding: 8px 16px;
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.table thead th {
+  height: auto;
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom-color: var(--line-strong);
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table .right {
+  text-align: right;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.cards {
+  display: none;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.cards li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.cards li + li {
+  border-top: 1px solid var(--line);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-name {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+@container frame (max-width: 760px) {
+  .top {
+    height: 60px;
+    padding: 0 12px 0 16px;
+  }
+
+  .nav {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    justify-content: space-around;
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    background: var(--ink);
+  }
+
+  .nav a {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 52px;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+
+  .main {
+    margin-bottom: calc(58px + max(6px, env(safe-area-inset-bottom)));
+  }
+
+  .page {
+    padding: 24px 16px 40px;
+    gap: 24px;
+  }
+
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .narrow,
+  .inline-field,
+  .inline-form > .button {
+    width: 100%;
+  }
+
+  .table {
+    display: none;
+  }
+
+  .cards {
+    display: flex;
+  }
+}
+
+@media print {
+  .print-only {
+    display: block;
+  }
+
+  .recovery-key {
+    color: #000;
+    background: none;
+    border: 1px solid #000;
+  }
+}
