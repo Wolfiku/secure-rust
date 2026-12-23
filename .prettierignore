@@ -1,0 +1,12 @@
+designs
+screenshots
+assets
+docs
+target
+.tools
+dist
+packages/crypto/wasm
+tests/vectors
+CLAUDE.md
+PROMPT.md
+package-lock.json
