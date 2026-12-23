@@ -28,13 +28,22 @@ export const onSessionEnd = (listener: Listener): void => {
 export async function request(
   method: string,
   path: string,
-  { body, signal }: { body?: string | undefined; signal?: AbortSignal | undefined } = {},
+  {
+    body,
+    signal,
+    headers,
+  }: {
+    body?: string | undefined;
+    signal?: AbortSignal | undefined;
+    headers?: Record<string, string> | undefined;
+  } = {},
 ): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
-      ...(body !== undefined && { body, headers: { 'Content-Type': 'application/json' } }),
+      headers: { ...headers, ...(body !== undefined && { 'Content-Type': 'application/json' }) },
+      ...(body !== undefined && { body }),
       ...(signal && { signal }),
       credentials: 'same-origin',
       cache: 'no-store',

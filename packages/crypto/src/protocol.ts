@@ -59,6 +59,40 @@ export interface Vault {
   /** Hands the block key to the sealer, for an upload that may outlive the unlocked app. */
   lend(app: App, id: string): void;
   decryptBlock(app: App, id: string, index: number, length: number, data: ArrayBuffer): Bytes;
+  /** Seals what a link leads to. The key for the files goes to the sealer. */
+  newShare(content: ShareContent, password: string | null): SealedShare;
+}
+
+export interface SealedShare {
+  id: string;
+  /** Belongs behind the `#` and never to the server. */
+  secret: string;
+  header: string;
+  manifest: string;
+  proofHash: string;
+}
+
+export interface ShareFile {
+  name: string;
+  size: number;
+  /** Where it begins in the stream of all files. */
+  at: number;
+}
+
+export type ShareContent = { kind: 'text'; text: string } | { kind: 'files'; files: ShareFile[] };
+
+export interface ShareLook {
+  kind: ShareContent['kind'];
+  password: boolean;
+}
+
+/** Opens one link. Needs no account and knows nothing but this link. */
+export interface Recipient {
+  /** Reads the header, which tells what to expect before the link is opened. */
+  look(id: string, secret: string, header: string): ShareLook;
+  prove(password: string | null): string;
+  read(manifest: string): ShareContent;
+  decryptBlock(index: number, data: ArrayBuffer): Bytes;
 }
 
 export interface Sealer {

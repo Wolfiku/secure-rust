@@ -5,8 +5,8 @@ export interface ZipSource {
   path: string;
   date: Date;
   size: number;
-  /** Fails before anything is written if the content cannot be read. */
-  open(): Promise<Blob>;
+  /** Fails before anything is written if the content cannot be read. Null leaves it out. */
+  open(): Promise<Blob | null>;
 }
 
 /** Plain archives end at 4 GB, and several smaller ones do not have to fit into memory at once. */
@@ -42,7 +42,7 @@ export async function buildZip(
     else parts.push(new Blob([data as Uint8Array<ArrayBuffer>]));
   });
   for (const entry of entries) {
-    let content: Blob;
+    let content: Blob | null;
     try {
       content = await entry.open();
     } catch (error) {
@@ -50,6 +50,10 @@ export async function buildZip(
       if (!(error instanceof Error) || !['decrypt', 'damaged', 'not_found'].includes(error.message))
         throw error;
       step(entry, false);
+      continue;
+    }
+    if (!content) {
+      step(entry, true);
       continue;
     }
     // Pictures and most other large files are compressed already.
@@ -72,12 +76,16 @@ export async function saveZips(
   name: string,
   entries: ZipSource[],
   progress: (done: number, total: number) => void = () => {},
+  /** Adds one more file to each archive, for example a list of its content. */
+  describe?: (group: ZipSource[]) => ZipSource,
 ): Promise<{ archives: number; failed: number }> {
   const groups = split(entries);
   let done = 0;
   let failed = 0;
   for (const [index, group] of groups.entries()) {
-    const archive = await buildZip(group, (_, ok) => {
+    const extra = describe?.(group);
+    const archive = await buildZip(extra ? [...group, extra] : group, (entry, ok) => {
+      if (entry === extra) return;
       if (!ok) failed++;
       progress(++done, entries.length);
     });

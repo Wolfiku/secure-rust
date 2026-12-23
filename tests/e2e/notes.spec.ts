@@ -12,6 +12,7 @@ import {
   keepRecoveryKey,
   login,
   saved,
+  reach,
   setup,
   test,
   unlock,
@@ -376,42 +377,25 @@ test('open registration', async ({ page, server, browser }) => {
 });
 
 test('with the keyboard alone', async ({ page, server, browserName }) => {
-  const reach = async (name: RegExp, back = false) => {
-    for (let step = 0; step < 40; step++) {
-      const label = await page.evaluate(() => {
-        const { activeElement: active } = document;
-        const labels = (active as HTMLInputElement | null)?.labels;
-        return (
-          active?.getAttribute('aria-label') ??
-          labels?.[0]?.textContent ??
-          active?.textContent ??
-          ''
-        ).trim();
-      });
-      if (name.test(label)) return;
-      await page.keyboard.press(back ? 'Shift+Tab' : 'Tab');
-    }
-    throw new Error(`not reachable: ${name}`);
-  };
   await page.goto(server.url);
-  await reach(/^Einrichtungscode/);
+  await reach(page, /^Einrichtungscode/);
   await page.keyboard.type(server.run('code'));
-  await reach(/^Benutzername/);
+  await reach(page, /^Benutzername/);
   await page.keyboard.type('mira');
-  await reach(/^Passwort$/);
+  await reach(page, /^Passwort$/);
   await page.keyboard.type(PASSWORD);
-  await reach(/^Passwort wiederholen/);
+  await reach(page, /^Passwort wiederholen/);
   await page.keyboard.type(PASSWORD);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('group', { name: 'Wiederherstellungsschlüssel' })).toBeVisible({
     timeout: 20_000,
   });
-  await reach(/^Ich habe den Schlüssel/);
+  await reach(page, /^Ich habe den Schlüssel/);
   await page.keyboard.press('Space');
-  await reach(/^Weiter zu den Notizen/);
+  await reach(page, /^Weiter zu den Notizen/);
   await page.keyboard.press('Enter');
   await expect(page.getByText('Noch keine Notizen.')).toBeVisible();
-  await reach(/^Neue Notiz/);
+  await reach(page, /^Neue Notiz/);
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Titel', { exact: true })).toBeFocused();
   await page.keyboard.type('Getippt');
@@ -419,20 +403,20 @@ test('with the keyboard alone', async ({ page, server, browserName }) => {
   await expect(page.getByLabel('Text der Notiz')).toBeFocused();
   await page.keyboard.type('ohne Maus');
   await saved(page);
-  await reach(/^Fertig/, true);
+  await reach(page, /^Fertig/, true);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Getippt', level: 1 })).toBeVisible();
   // The menu comes before the note. Past the end of the page, some browsers leave the page.
   // Safari skips links unless a setting is on, which the test build does not offer.
   if (browserName === 'webkit') await page.getByRole('link', { name: 'Konto' }).focus();
-  else await reach(/^Konto$/, true);
+  else await reach(page, /^Konto$/, true);
   await page.keyboard.press('Enter');
-  await reach(/^Konto löschen/);
+  await reach(page, /^Konto löschen/);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog').getByLabel('Passwort')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Konto löschen' })).toBeFocused();
-  await reach(/^Sperren$/, true);
+  await reach(page, /^Sperren$/, true);
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Passwort', { exact: true })).toBeFocused();
   await page.keyboard.type(PASSWORD);
@@ -440,8 +424,7 @@ test('with the keyboard alone', async ({ page, server, browserName }) => {
   await expect(page.getByRole('heading', { name: 'Konto', level: 1 })).toBeVisible();
 });
 
-test('opens without a connection and says so', async ({ page, server, browserName }) => {
-  test.skip(browserName === 'webkit', 'WebKit refuses service workers with a test certificate');
+test('opens without a connection and says so', async ({ page, server }) => {
   await setup(page, server);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

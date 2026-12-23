@@ -1,7 +1,7 @@
 import { LOCK_CHOICES, api, bytes, count, duration, messageFor, useStore, when } from '@sr/client';
 import { Button, Dialog, Input, Problem, Select, toast } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useShell } from './app';
+import { useShell, type AppDefinition } from './app';
 import { Row, Section, passwordProblem, useAction, useTitle } from './parts';
 
 export function AccountPage() {
@@ -26,7 +26,7 @@ export function AccountPage() {
         <LockSection />
         <RecoverySection />
         <DevicesSection />
-        <Section title="Deine Daten" hint={app.texts.dataHint}>
+        <Section title={app.data ? 'Deine Daten' : 'Konto löschen'} hint={app.texts.dataHint}>
           <DataSection />
         </Section>
       </div>
@@ -207,6 +207,8 @@ function DevicesSection() {
     <Section title="Angemeldete Geräte">
       <Problem>{problem ?? error}</Problem>
       <div class="rows">
+        {/* Keeps the place, otherwise the buttons below move away under the pointer. */}
+        {!devices && !problem && <Row title="Wird geladen" />}
         {devices?.map((device) => (
           <Row
             key={device.id}
@@ -246,9 +248,37 @@ export const lowerDay = (text: string): string =>
 
 function DataSection() {
   const { app, session } = useShell();
+  const [deleting, setDeleting] = useState(false);
+  return (
+    <>
+      {app.data ? (
+        <DataActions data={app.data} onDelete={() => setDeleting(true)} />
+      ) : (
+        <Button onClick={() => setDeleting(true)}>Konto löschen</Button>
+      )}
+      {deleting && (
+        <PasswordDialog
+          title="Konto endgültig löschen?"
+          text={app.texts.deleteHint}
+          confirm="Konto löschen"
+          onConfirm={(password) => session.deleteAccount(password)}
+          onClose={() => setDeleting(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function DataActions({
+  data,
+  onDelete,
+}: {
+  data: NonNullable<AppDefinition['data']>;
+  onDelete(): void;
+}) {
+  const { app } = useShell();
   const [usage, setUsage] = useState<{ total: number; quota: number | null } | null>(null);
   const [progress, setProgress] = useState<[number, number] | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const files = useRef<HTMLInputElement>(null);
   const { busy, error, run } = useAction();
   useEffect(() => {
@@ -263,7 +293,7 @@ function DataSection() {
           onClick={() =>
             void run(async () => {
               try {
-                toast(await app.exportAll((done, total) => setProgress([done, total])));
+                toast(await data.exportAll((done, total) => setProgress([done, total])));
               } finally {
                 setProgress(null);
               }
@@ -275,21 +305,21 @@ function DataSection() {
         <Button busy={busy} onClick={() => files.current?.click()}>
           Importieren
         </Button>
-        <Button kind="text" onClick={() => setDeleting(true)}>
+        <Button kind="text" onClick={onDelete}>
           Konto löschen
         </Button>
       </div>
       <input
         ref={files}
         type="file"
-        accept={app.importAccept}
+        accept={data.importAccept}
         multiple
         hidden
         onChange={(event) => {
           const input = event.currentTarget;
           const chosen = [...(input.files ?? [])];
           input.value = '';
-          if (chosen.length > 0) void run(async () => toast(await app.importFiles(chosen)));
+          if (chosen.length > 0) void run(async () => toast(await data.importFiles(chosen)));
         }}
       />
       <p class="small" role="status">
@@ -298,15 +328,6 @@ function DataSection() {
           : usage &&
             `Belegt: ${bytes(usage.total)}${usage.quota === null ? '' : ` von ${bytes(usage.quota)}`}`}
       </p>
-      {deleting && (
-        <PasswordDialog
-          title="Konto endgültig löschen?"
-          text={app.texts.deleteHint}
-          confirm="Konto löschen"
-          onConfirm={(password) => session.deleteAccount(password)}
-          onClose={() => setDeleting(false)}
-        />
-      )}
     </>
   );
 }

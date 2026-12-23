@@ -65,6 +65,10 @@ a:hover {
   stroke-linejoin: round;
 }
 
+.icon.filled {
+  fill: currentColor;
+}
+
 .h1 {
   font-size: 30px;
   line-height: 1.15;
@@ -295,6 +299,111 @@ textarea.input {
   height: 22px;
   margin: 0;
   accent-color: var(--rust);
+}
+
+.search {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+
+.search .icon {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+}
+
+.search .input {
+  height: 44px;
+  padding: 0 12px 0 42px;
+}
+
+.range {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.range-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.range-head label {
+  font-weight: 500;
+}
+
+.range-head span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+input[type='range'] {
+  width: 100%;
+  height: var(--touch);
+  margin: 0;
+  accent-color: var(--rust);
+}
+
+/* Files and uploads */
+
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 190px;
+  padding: 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.drop:hover,
+.drop.over {
+  border-color: var(--rust);
+}
+
+.drop.over {
+  background: var(--select);
+}
+
+.drop:focus-within {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.drop .icon {
+  color: var(--rust-link);
+}
+
+.drop-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.progress {
+  height: 6px;
+  background: var(--line);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--rust);
+}
+
+.progress.done span {
+  background: var(--muted);
 }
 
 /* Messages */

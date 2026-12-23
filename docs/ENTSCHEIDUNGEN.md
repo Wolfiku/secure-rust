@@ -26,3 +26,20 @@
 | 2026-12-23 | Nach dem Entfernen gehören behaltene Daten root | Die Nummer des gelöschten Benutzers könnte später jemand anderem gehören |
 | 2026-12-23 | Installer verlangt `openssl` | Prüft Ed25519 ab Version 3. `ca-certificates` bringt es unter Debian und Ubuntu mit, ohne das `curl` kein HTTPS kann |
 | 2026-12-23 | Installertests aller Apps gesammelt vor Tools, die nächste App beginnt schon vorher (vom Nutzer entschieden) | WSL2 braucht einen Neustart, der gerade andere Arbeiten unterbrechen würde |
+| 2026-12-23 | Gallery: Jeder neue Versuch eines Bildes bekommt eine neue ID und einen neuen Schlüssel, fortgesetzt wird auf der Ebene ganzer Bilder | Kein Block entsteht zweimal mit derselben Nonce, und ein Bild ist schnell noch einmal gesendet |
+| 2026-12-23 | Gallery: Begonnene Uploads laufen nach dem Sperren weiter, mit einem Schlüssel nur für diese Dateien in einem eigenen Worker | Sperren bricht nichts ab, der Hauptschlüssel ist trotzdem weg. Noch nicht begonnene Bilder warten bis zum Entsperren, die Seite weist darauf hin |
+| 2026-12-23 | Gallery: Vorschaubilder sind eigene Objekte, verwaiste verschwinden nach 48 Stunden | Sie lassen sich neu erzeugen, ohne das Original anzufassen |
+| 2026-12-23 | Gallery: Doppelte Bilder erkennt der Browser an der SHA-256-Prüfsumme in den verschlüsselten Angaben | Der Server erfährt nicht, dass zwei Bilder gleich sind |
+| 2026-12-23 | Gallery: Bearbeitungen werden als Werte gespeichert, der Export legt sie in `gallery.json` dazu | Das Original bleibt unverändert, ein Import stellt alles wieder her |
+| 2026-12-23 | Gallery: Alben umbenennen und löschen, Bilder aus einem Album nehmen, Original laden | In den Entwürfen fehlt der Weg dorthin, ohne ihn wären Fehler nicht zu beheben |
+| 2026-12-23 | Share: Der Browser des Empfängers wählt das Download-Token, dasselbe Token kostet keine zweite Öffnung | Geht die Antwort unterwegs verloren, wäre ein einmaliger Link sonst verbraucht, ohne dass jemand den Inhalt sah |
+| 2026-12-23 | Share: Nach der letzten Öffnung bleiben Dateien bis zu einer Stunde für dieses Token, nie über das Verfallsdatum hinaus. „Schließen“ löscht sofort | Große Downloads brauchen Zeit, länger als angekündigt darf trotzdem nichts bleiben |
+| 2026-12-23 | Share: Der Eintrag in der eigenen Liste hat eine andere ID als der Link und entsteht vor ihm | Der Server kann beide nicht über die ID verbinden, und kein Link entsteht, den niemand mehr kennt |
+| 2026-12-23 | Share: IDs stehen im Link als Base64url | 22 statt 32 Zeichen, bei gleichen 128 Bit |
+| 2026-12-23 | Share: 5 falsche Passwörter je Adresse, 50 je Link insgesamt, dann eine Pause | Viele Adressen dürfen das Raten nicht beschleunigen, einzelne Vertipper sollen niemanden aussperren |
+| 2026-12-23 | Share: Die Vorschau fragt nach dem Passwort des Links und zählt nicht als Öffnung | Sie zeigt genau das, was der Empfänger sieht, und prüft das Passwort gleich mit |
+| 2026-12-23 | Share: Die Empfangsseite startet ohne Anmeldung und ohne den Rest des Programms, der Schlüssel verschwindet sofort aus der Adresszeile | Weniger Code neben dem Schlüssel, und er bleibt nicht im Verlauf |
+| 2026-12-23 | Share: Sicherung und Speichergrenze bleiben in der Verwaltung, obwohl die Entwürfe sie dort nicht zeigen | Konten und Namen der Links sind sonst nach einem Ausfall weg |
+| 2026-12-23 | Größen unter 1 MB in ganzen KB, ab 10 MB ohne Nachkommastelle | So stehen sie in den meisten Entwürfen |
+| 2026-12-23 | Antwortet ein Proxy mit 502 bis 504, zeigt der Service Worker die App statt der Fehlerseite | Hinter Caddy sähe man sonst nie den Hinweis auf die fehlende Verbindung |
+| 2026-12-23 | Einstellungen der Verwaltung werden nacheinander gespeichert | Sie gehen als Ganzes zum Server, gleichzeitig gesendet könnte ein älterer Stand gewinnen |

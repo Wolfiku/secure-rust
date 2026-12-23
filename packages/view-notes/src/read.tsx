@@ -1,6 +1,6 @@
 import { bytes, messageFor, navigate, readRaw, useStore, when } from '@sr/client';
 import { Link, useTitle } from '@sr/shell';
-import { Button, Icon, Problem, Segment } from '@sr/ui';
+import { Button, Icon, Problem, SearchField, Segment } from '@sr/ui';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Markdown, teaser } from './markdown';
 import type { Note, Notes } from './notes';
@@ -43,7 +43,7 @@ const matches = ({ note }: Entry, words: string[]): boolean => {
 export function NotesPage({ notes, id }: { notes: Notes; id: string | null }) {
   const entries = useEntries(notes);
   const loaded = useStore(notes.collection.loaded);
-  const problem = useStore(notes.problem);
+  const problem = useStore(notes.fresh.problem);
   const [query, setQuery] = useState('');
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const found = entries.filter((entry) => matches(entry, words));
@@ -54,17 +54,7 @@ export function NotesPage({ notes, id }: { notes: Notes; id: string | null }) {
       <section class="notes-list" aria-label="Alle Notizen">
         {!id && <h1 class="sr-only">Notizen</h1>}
         <div class="notes-tools">
-          <label class="search">
-            <Icon name="search" />
-            <input
-              class="input"
-              type="search"
-              aria-label="Notizen durchsuchen"
-              placeholder="Suchen"
-              value={query}
-              onInput={(event) => setQuery(event.currentTarget.value)}
-            />
-          </label>
+          <SearchField label="Notizen durchsuchen" value={query} onValue={setQuery} />
           <Button kind="primary" class="new-note" onClick={() => navigate('/notiz/neu')}>
             <Icon name="plus" />
             Neue Notiz

@@ -1163,10 +1163,42 @@ name = "sr-installer-gen"
 version = "0.1.0"
 
 [[package]]
+name = "sr-mod-gallery"
+version = "0.1.0"
+dependencies = [
+ "sr-core",
+]
+
+[[package]]
 name = "sr-mod-notes"
 version = "0.1.0"
 dependencies = [
  "sr-core",
+]
+
+[[package]]
+name = "sr-mod-share"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sr-core",
+ "tempfile",
+ "tokio",
+ "tower",
+]
+
+[[package]]
+name = "srg"
+version = "0.1.0"
+dependencies = [
+ "rust-embed",
+ "sr-core",
+ "sr-installer-gen",
+ "sr-mod-gallery",
 ]
 
 [[package]]
@@ -1177,6 +1209,16 @@ dependencies = [
  "sr-core",
  "sr-installer-gen",
  "sr-mod-notes",
+]
+
+[[package]]
+name = "srs"
+version = "0.1.0"
+dependencies = [
+ "rust-embed",
+ "sr-core",
+ "sr-installer-gen",
+ "sr-mod-share",
 ]
 
 [[package]]

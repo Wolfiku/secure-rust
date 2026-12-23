@@ -17,8 +17,9 @@ describe('German formats', () => {
   });
 
   test('sizes', () => {
-    expect(bytes(4096)).toBe('4,1 KB');
-    expect(bytes(200_000)).toBe('0,2 MB');
+    expect(bytes(4096)).toBe('5 KB');
+    expect(bytes(200_000)).toBe('200 KB');
+    expect(bytes(500_000_000)).toBe('500 MB');
     expect(bytes(6_400_000)).toBe('6,4 MB');
     expect(bytes(20_000_000_000)).toBe('20 GB');
     expect(bytes(41_300_000_000)).toBe('41 GB');

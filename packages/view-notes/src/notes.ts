@@ -1,6 +1,7 @@
 import {
   ApiError,
   Collection,
+  Fresh,
   OfflineError,
   Store,
   VaultError,
@@ -187,19 +188,22 @@ interface Sealed {
 /** All notes of the signed-in user together with everything not saved yet. */
 export class Notes {
   readonly collection = new Collection<Note>('notes');
-  readonly problem = new Store<string | null>(null);
+  readonly fresh: Fresh;
   readonly drafts = new Store<ReadonlyMap<string, Draft>>(new Map());
   /** Unsaved notes in encrypted form, waiting for the app to be unlocked again. */
   private sealed: Sealed[] = [];
 
   constructor(private session: Session) {
+    this.fresh = new Fresh(session, 'notes', async () => {
+      await this.collection.sync();
+      for (const draft of this.drafts.value.values()) draft.follow();
+    });
     session.onUnlock(() => void this.unlocked());
     session.onBeforeLock(() => this.secure());
     session.onLock(() => {
       for (const draft of this.drafts.value.values()) draft.stop();
       this.drafts.set(new Map());
       this.collection.clear();
-      this.problem.set(null);
       // What was typed there is a note of its own by now.
       if (location.pathname === '/notiz/neu') navigate('/', { replace: true });
     });
@@ -207,29 +211,10 @@ export class Notes {
     addEventListener('beforeunload', (event) => {
       if (this.sealed.length > 0 || this.pending().length > 0) event.preventDefault();
     });
-    addEventListener('online', () => void this.refresh());
-    document.addEventListener('visibilitychange', () => void this.refresh());
-    setInterval(() => void this.refresh(), 30_000);
   }
 
   private pending(): Draft[] {
     return [...this.drafts.value.values()].filter((draft) => draft.unsaved);
-  }
-
-  private get usable(): boolean {
-    const phase = this.session.phase.value;
-    return phase.name === 'open' && phase.account.modules.includes('notes');
-  }
-
-  async refresh(): Promise<void> {
-    if (!this.usable || document.visibilityState === 'hidden') return;
-    try {
-      await this.collection.sync();
-      this.problem.set(null);
-      for (const draft of this.drafts.value.values()) draft.follow();
-    } catch (error) {
-      if (this.usable) this.problem.set(messageFor(error));
-    }
   }
 
   /** Encrypts what is unsaved before trying to save it, because the time for both is limited. */
@@ -262,7 +247,7 @@ export class Notes {
         void this.leave(draft);
       });
     }
-    await this.refresh();
+    await this.fresh.refresh();
   }
 
   /** By the current id, which changes when a note is created again. */

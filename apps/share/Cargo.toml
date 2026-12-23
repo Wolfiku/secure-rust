@@ -1,0 +1,23 @@
+[package]
+name = "srs"
+description = "Secure Rust Share"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "srs"
+path = "server/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+rust-embed.workspace = true
+sr-core.workspace = true
+sr-mod-share.workspace = true
+
+[build-dependencies]
+sr-installer-gen.workspace = true

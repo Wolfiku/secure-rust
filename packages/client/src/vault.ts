@@ -1,11 +1,12 @@
 import type {
+  Recipient,
   Sealer,
   Vault,
   VaultErrorCode,
   WorkerRequest,
   WorkerResponse,
 } from '@sr/crypto/protocol';
-import { spawnSealer, spawnVault } from '@sr/crypto/spawn';
+import { spawnRecipient, spawnSealer, spawnVault } from '@sr/crypto/spawn';
 
 export class VaultError extends Error {
   constructor(readonly code: VaultErrorCode) {
@@ -79,6 +80,12 @@ class WorkerClient<T extends object> {
     for (const { reject } of waiting) reject(new VaultError(code));
   }
 }
+
+/** Opens one link. `lock` ends it like the others. */
+export const openRecipient = (): WorkerClient<Recipient> =>
+  new WorkerClient<Recipient>(spawnRecipient);
+
+export type RecipientClient = ReturnType<typeof openRecipient>;
 
 /** Encrypts running uploads and survives locking. Knows only the keys of these uploads. */
 export const sealer = new WorkerClient<Sealer>(spawnSealer);

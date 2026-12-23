@@ -30,18 +30,26 @@ function pause(signal: AbortSignal): Promise<void> {
   });
 }
 
-/** Sends objects that belong together. Only `prepare` needs the unlocked app. */
+/** What has to happen on the server for one upload. */
+export interface Plan {
+  /** Sent one after the other, before the first block. */
+  create: (() => Promise<unknown>)[];
+  /** `path` takes the blocks and the confirmation, `id` names the key in the sealer. */
+  contents: { id: string; path: string; source: Blob }[];
+  /** What it leaves behind disappears on the server after two days. */
+  discard(): Promise<unknown>;
+}
+
+/** Sends things that belong together. Nothing in here needs the unlocked app any more. */
 export class Upload {
   readonly sent = new Store(0);
   readonly offline = new Store(false);
   readonly total: number;
+  private started = false;
   private done = 0;
 
-  private constructor(
-    private pieces: Piece[],
-    private operations: Operation[],
-  ) {
-    this.total = pieces.reduce((sum, { source }) => sum + storedSize(source.size), 0);
+  constructor(private plan: Plan) {
+    this.total = plan.contents.reduce((sum, { source }) => sum + storedSize(source.size), 0);
   }
 
   static async prepare(pieces: Piece[]): Promise<Upload> {
@@ -59,30 +67,48 @@ export class Upload {
         chunks: blockCount(source.size),
       });
     }
-    return new Upload(pieces, operations);
+    return new Upload({
+      create: [() => writeBatch(operations)],
+      contents: pieces.map(({ id, source }) => ({ id, path: `/objects/${id}`, source })),
+      async discard() {
+        for (const { id } of pieces) await writeBatch([{ op: 'delete', id }]).catch(() => {});
+      },
+    });
   }
 
   /** Waits and tries again while the server cannot be reached. Every other problem ends it. */
   async run(signal: AbortSignal): Promise<void> {
+    // The keys are gone after the first run.
+    if (this.started) throw new Error('already used');
+    this.started = true;
     try {
-      await this.persist(signal, async () => {
-        try {
-          await writeBatch(this.operations);
-        } catch (error) {
-          // The ids are random, so they exist only if an earlier answer got lost.
-          if (!(error instanceof ApiError && error.code === 'exists')) throw error;
-        }
-      });
-      for (const piece of this.pieces) await this.send(piece, signal);
+      for (const create of this.plan.create) {
+        let unanswered = false;
+        await this.persist(signal, async () => {
+          try {
+            await create();
+          } catch (error) {
+            // Only a lost answer explains objects that exist already. In any other case they have
+            // a different key, and writing into them would destroy them.
+            const ours = unanswered && error instanceof ApiError && error.code === 'exists';
+            unanswered = error instanceof OfflineError;
+            if (!ours) throw error;
+          }
+        });
+      }
+      for (const content of this.plan.contents) await this.send(content, signal);
     } catch (error) {
-      if (!(error instanceof OfflineError)) void this.discard();
+      if (!(error instanceof OfflineError)) void this.plan.discard().catch(() => {});
       throw error;
     } finally {
-      for (const { id } of this.pieces) void sealer.call('release', id).catch(() => {});
+      for (const { id } of this.plan.contents) void sealer.call('release', id).catch(() => {});
     }
   }
 
-  private async send({ id, source }: Piece, signal: AbortSignal): Promise<void> {
+  private async send(
+    { id, path, source }: Plan['contents'][number],
+    signal: AbortSignal,
+  ): Promise<void> {
     const count = blockCount(source.size);
     for (let n = 0; n < count; n++) {
       const start = n * BLOCK_SIZE;
@@ -90,14 +116,14 @@ export class Upload {
         const end = start + blockLength(source.size, n);
         const plain = await source.slice(start, end).arrayBuffer();
         const block = await sealer.call('encrypt', id, n, n === count - 1, plain);
-        await putBytes(`/objects/${id}/chunks/${n}`, block, signal, (bytes) =>
+        await putBytes(`${path}/chunks/${n}`, block, signal, (bytes) =>
           this.sent.set(this.done + bytes),
         );
         this.done += block.length;
         this.sent.set(this.done);
       });
     }
-    await this.persist(signal, () => api.post(`/objects/${id}/finish`));
+    await this.persist(signal, () => api.post(`${path}/finish`));
   }
 
   private async persist(signal: AbortSignal, action: () => Promise<unknown>): Promise<void> {
@@ -112,13 +138,6 @@ export class Upload {
         this.offline.set(true);
         await pause(signal);
       }
-    }
-  }
-
-  /** What is left behind here disappears on the server after two days. */
-  private async discard(): Promise<void> {
-    for (const { id } of this.pieces) {
-      await writeBatch([{ op: 'delete', id }]).catch(() => {});
     }
   }
 }

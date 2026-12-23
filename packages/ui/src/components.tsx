@@ -1,5 +1,6 @@
 import type { ComponentChildren, InputHTMLAttributes, JSX } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { Icon } from './icons';
 
 type ButtonProps = Omit<JSX.IntrinsicElements['button'], 'class' | 'type'> & {
   kind?: 'primary' | 'secondary' | 'text';
@@ -187,6 +188,131 @@ export function Select<T extends string | number>({
         ))}
       </select>
     </Wrap>
+  );
+}
+
+export function SearchField({
+  label,
+  value,
+  onValue,
+}: {
+  label: string;
+  value: string;
+  onValue(value: string): void;
+}) {
+  return (
+    <label class="search">
+      <Icon name="search" />
+      <input
+        class="input"
+        type="search"
+        aria-label={label}
+        placeholder="Suchen"
+        value={value}
+        onInput={(event) => onValue(event.currentTarget.value)}
+      />
+    </label>
+  );
+}
+
+/** Takes files by click, keyboard or dropping them on it. */
+export function FileDrop({
+  title,
+  hint,
+  accept,
+  onFiles,
+}: {
+  title: string;
+  hint: string;
+  accept?: string;
+  onFiles(files: File[]): void;
+}) {
+  const [over, setOver] = useState(false);
+  const take = (files: FileList | null | undefined) => {
+    if (files && files.length > 0) onFiles([...files]);
+  };
+  return (
+    <label
+      class={over ? 'drop over' : 'drop'}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setOver(false);
+        take(event.dataTransfer?.files);
+      }}
+    >
+      <input
+        class="sr-only"
+        type="file"
+        multiple
+        accept={accept}
+        onChange={(event) => {
+          take(event.currentTarget.files);
+          event.currentTarget.value = '';
+        }}
+      />
+      <Icon name="upload" size={32} />
+      <span class="drop-title">{title}</span>
+      <span class="muted">{hint}</span>
+    </label>
+  );
+}
+
+/** `value` runs from 0 to 1. */
+export function Progress({ label, value, done }: { label: string; value: number; done?: boolean }) {
+  return (
+    <div
+      class={done ? 'progress done' : 'progress'}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value * 100)}
+    >
+      <span style={{ width: `${value * 100}%` }} />
+    </div>
+  );
+}
+
+/** Slider with its value written next to the name. */
+export function Range({
+  label,
+  text,
+  value,
+  min,
+  max,
+  onValue,
+}: {
+  label: string;
+  /** The value in words, also for screen readers. */
+  text: string;
+  value: number;
+  min: number;
+  max: number;
+  onValue(value: number): void;
+}) {
+  const id = useId();
+  return (
+    <div class="range">
+      <div class="range-head">
+        <label for={id}>{label}</label>
+        <span aria-hidden="true">{text}</span>
+      </div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={1}
+        value={value}
+        aria-valuetext={text}
+        onInput={(event) => onValue(event.currentTarget.valueAsNumber)}
+      />
+    </div>
   );
 }
 

@@ -36,11 +36,17 @@ export function Login({ phase }: { phase: Extract<Phase, { name: 'signedOut' }> 
           <h2>{app.texts.headline}</h2>
           <p>{app.texts.intro}</p>
         </div>
-        <div class="split-cipher" aria-hidden="true">
-          {cipher.slice(0, 215)}
-          <mark>{cipher.slice(215, 242)}</mark>
-          {cipher.slice(242)}
-        </div>
+        {typeof app.art?.login === 'string' ? (
+          <img class="split-art" src={app.art.login} alt="" />
+        ) : app.art ? (
+          app.art.login
+        ) : (
+          <div class="split-cipher" aria-hidden="true">
+            {cipher.slice(0, 215)}
+            <mark>{cipher.slice(215, 242)}</mark>
+            {cipher.slice(242)}
+          </div>
+        )}
       </aside>
       <main class="split-main">
         <form
@@ -76,8 +82,9 @@ export function Login({ phase }: { phase: Extract<Phase, { name: 'signedOut' }> 
             {busy ? 'Wird angemeldet' : 'Anmelden'}
           </Button>
           <p class="muted">
-            Passwort vergessen? Mit deinem{' '}
-            <Link to="/wiederherstellen">Wiederherstellungsschlüssel</Link> {app.texts.forgot}
+            {app.texts.forgotLead ?? 'Passwort vergessen? Mit deinem'}{' '}
+            <Link to="/wiederherstellen">Wiederherstellungsschlüssel</Link>
+            {app.texts.forgot}
           </p>
           {phase.open && (
             <p class="muted">
@@ -360,7 +367,7 @@ export function RecoveryKey({ phase }: { phase: Extract<Phase, { name: 'recovery
 }
 
 export function Locked({ phase }: { phase: Extract<Phase, { name: 'locked' }> }) {
-  const { session } = useShell();
+  const { app, session } = useShell();
   const [password, setPassword] = useState('');
   const [cipher] = useState(() => noise(9000));
   const minutes = useStore(session.autoLock);
@@ -373,9 +380,13 @@ export function Locked({ phase }: { phase: Extract<Phase, { name: 'locked' }> })
   }[phase.reason];
   return (
     <div class="locked">
-      <div class="locked-cipher" aria-hidden="true">
-        {cipher}
-      </div>
+      {app.art?.locked ? (
+        <img class="locked-art" src={app.art.locked} alt="" />
+      ) : (
+        <div class="locked-cipher" aria-hidden="true">
+          {cipher}
+        </div>
+      )}
       <main class="locked-card">
         <h1 class="h1">Gesperrt</h1>
         <p class="muted">

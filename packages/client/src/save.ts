@@ -24,6 +24,12 @@ export function safeName(name: string, fallback: string): string {
   return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(cleaned) ? `${cleaned}_` : cleaned;
 }
 
+/** Keeps the ending of names that somebody else has chosen. */
+export function fileName(name: string, fallback = 'datei'): string {
+  const ending = /\.[\p{L}\p{N}_-]{1,12}$/u.exec(name)?.[0] ?? '';
+  return safeName(name.slice(0, name.length - ending.length), fallback) + ending;
+}
+
 /** Adds a number until the name is free. Compared without case, like Windows and macOS do. */
 export function uniqueName(name: string, taken: Set<string>): string {
   let result = name;

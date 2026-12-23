@@ -29,6 +29,9 @@ const TEXTS: Record<string, string> = {
   backup_failed:
     'Die Sicherung ist fehlgeschlagen. Prüfe, ob der Ordner erreichbar ist und genug Platz hat.',
   wrong_origin: 'Diese Adresse passt nicht zur Einstellung des Servers.',
+  wrong_share_password: 'Dieses Passwort stimmt nicht. Der Link gilt weiter.',
+  share_limits:
+    'Der Server erlaubt diese Einstellung nicht mehr. Sieh dir die Auswahl noch einmal an.',
   weak_kdf:
     'Der Server verlangt eine zu schwache Verschlüsselung. Aus Sicherheitsgründen geht es hier nicht weiter.',
   decrypt: 'Dieser Inhalt ist beschädigt oder lässt sich nicht entschlüsseln.',

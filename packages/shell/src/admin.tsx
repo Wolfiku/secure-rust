@@ -1,7 +1,7 @@
 import { api, bytes, count, duration, since, when } from '@sr/client';
-import { Button, Dialog, Input, Problem, Radio, Select, toast } from '@sr/ui';
+import { Button, Checkbox, Dialog, Input, Problem, Radio, Select, toast } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { lowerDay } from './account';
 import { useShell } from './app';
 import { Link, Row, Section, useAction, useTitle } from './parts';
@@ -339,6 +339,9 @@ interface Settings {
   quota: number | null;
   backupSchedule: 'daily' | 'weekly' | 'off';
   backupKeep: number;
+  shareMaxSize: number;
+  shareMaxDays: number;
+  shareRequireLimit: boolean;
   [key: string]: unknown;
 }
 
@@ -354,6 +357,9 @@ interface Status {
   startedAt: number;
   database: number;
   free: number;
+  counts: Record<string, number>;
+  sizes: Record<string, number>;
+  lastCleanup: { at: number; removed: number } | null;
   backup: {
     last: { at: number; size: number } | null;
     running: boolean;
@@ -364,6 +370,7 @@ interface Status {
   events: ServerEvent[];
 }
 
+const MB = 1_000_000;
 const GB = 1_000_000_000;
 
 export function describeEvent({ kind, subject, amount }: ServerEvent, attempts: number): string {
@@ -378,38 +385,55 @@ export function describeEvent({ kind, subject, amount }: ServerEvent, attempts: 
     user_unblocked: `Zugang von ${subject} freigegeben`,
     user_promoted: `${subject} hat jetzt Zugang zur Verwaltung`,
     user_removed: `${subject} entfernt`,
+    shares_cleaned: `Aufgeräumt, ${count(amount ?? 0, 'Inhalt', 'Inhalte')} gelöscht`,
     invite_created: `Einladung für ${subject} erstellt`,
   };
   return texts[kind] ?? 'Unbekanntes Ereignis';
 }
 
 export function ServerPage() {
+  const { app } = useShell();
+  const cleaning = useAction();
   const [status, setStatus] = useState<Status | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const { busy, error, run } = useAction();
+  const { busy, error, setError, run } = useAction();
   const backup = useAction();
+  const wanted = useRef<Settings | null>(null);
+  const saving = useRef<Promise<void>>(Promise.resolve());
   const load = async () => {
+    await saving.current.catch(() => {});
     const [now, stored] = await Promise.all([
       api.get<Status>('/admin/status'),
       api.get<Settings>('/admin/settings'),
     ]);
     setStatus(now);
+    wanted.current = stored;
     setSettings(stored);
   };
   useEffect(() => void run(load), []);
-  const change = (part: Partial<Settings>) =>
-    void run(async () => {
-      if (!settings) return;
-      const next = { ...settings, ...part };
-      setSettings(next);
-      try {
-        await api.post('/admin/settings', next);
+  // The server takes all settings at once. Sent side by side, an older state could win.
+  const change = (part: Partial<Settings>) => {
+    if (!wanted.current) return;
+    const next = { ...wanted.current, ...part };
+    wanted.current = next;
+    setSettings(next);
+    const mine = saving.current.catch(() => {}).then(() => api.post('/admin/settings', next));
+    saving.current = mine;
+    mine.then(
+      () => {
+        if (saving.current !== mine) return;
+        setError(null);
         toast('Gespeichert');
-      } catch (problem) {
-        setSettings(settings);
-        throw problem;
-      }
-    });
+      },
+      (problem: unknown) => {
+        // Shows what really applies again.
+        void run(async () => {
+          await load();
+          throw problem;
+        });
+      },
+    );
+  };
   if (!status || !settings) {
     return (
       <AdminPage current="/verwaltung/server">
@@ -417,11 +441,19 @@ export function ServerPage() {
       </AdminPage>
     );
   }
+  const shares = app.modules.some(({ id }) => id === 'share');
   const facts = [
     ['Version', status.version],
     ['Läuft seit', since(status.startedAt)],
-    ['Datenbank', bytes(status.database)],
-    ['Freier Speicher', bytes(status.free)],
+    ...(shares && app.modules.length === 1
+      ? [
+          ['Aktive Links', (status.counts.share ?? 0).toLocaleString('de-DE')],
+          ['Belegt', bytes(status.sizes.share ?? 0)],
+        ]
+      : [
+          ['Datenbank', bytes(status.database)],
+          ['Freier Speicher', bytes(status.free)],
+        ]),
   ];
   const { last } = status.backup;
   return (
@@ -457,9 +489,79 @@ export function ServerPage() {
             ))}
           </fieldset>
         </Section>
+        {shares && (
+          <>
+            <Section
+              title="Grenzen für Links"
+              hint="Gilt für alle Benutzer. Kürzere Zeiten bedeuten weniger Daten auf dem Server."
+            >
+              <div class="narrow stack">
+                <Select
+                  label="Größe pro Link"
+                  value={settings.shareMaxSize}
+                  options={withCurrent(
+                    [50 * MB, 100 * MB, 500 * MB, GB, 2 * GB, 5 * GB],
+                    settings.shareMaxSize,
+                  ).map((size) => [size, bytes(size)])}
+                  onValue={(shareMaxSize) => change({ shareMaxSize })}
+                />
+                <Select
+                  label="Längste Laufzeit"
+                  value={settings.shareMaxDays}
+                  options={withCurrent([1, 7, 30, 90], settings.shareMaxDays).map((days) => [
+                    days,
+                    count(days, 'Tag', 'Tage'),
+                  ])}
+                  onValue={(shareMaxDays) => change({ shareMaxDays })}
+                />
+                <Checkbox
+                  label="Links ohne Öffnungsgrenze verbieten"
+                  checked={settings.shareRequireLimit}
+                  onValue={(shareRequireLimit) => change({ shareRequireLimit })}
+                />
+              </div>
+            </Section>
+            <Section
+              title="Aufräumen"
+              hint="Abgelaufene Inhalte werden gelöscht und nicht gesichert."
+            >
+              <Problem>{cleaning.error}</Problem>
+              <div class="rows">
+                <Row
+                  title="Letzter Durchlauf"
+                  detail={
+                    status.lastCleanup
+                      ? `${when(status.lastCleanup.at, { exact: true })}, ${
+                          status.lastCleanup.removed > 0
+                            ? `${count(status.lastCleanup.removed, 'Inhalt', 'Inhalte')} gelöscht`
+                            : 'nichts zu löschen'
+                        }`
+                      : 'Noch keiner'
+                  }
+                >
+                  <Button
+                    busy={cleaning.busy}
+                    onClick={() =>
+                      void cleaning.run(async () => {
+                        await api.post('/admin/shares/clean');
+                        await load();
+                      })
+                    }
+                  >
+                    Jetzt aufräumen
+                  </Button>
+                </Row>
+              </div>
+            </Section>
+          </>
+        )}
         <Section
           title="Sicherung"
-          hint="Die Dateien sind verschlüsselt und können auch auf fremdem Speicher liegen."
+          hint={
+            app.modules.length === 1 && shares
+              ? 'Gesichert werden Konten und die Namen der Links, nicht ihre Inhalte. Alles darin ist verschlüsselt.'
+              : 'Die Dateien sind verschlüsselt und können auch auf fremdem Speicher liegen.'
+          }
         >
           <Problem>{backup.error}</Problem>
           <div class="rows">

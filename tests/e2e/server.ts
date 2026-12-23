@@ -68,9 +68,16 @@ export class TestServer {
         to.writeHead(answer.statusCode ?? 502, answer.headers);
         answer.pipe(to);
       });
-      onward.on('error', () => to.writeHead(502).end());
+      onward.on('error', () => {
+        // A connection that breaks in the middle of an answer cannot turn into another answer.
+        if (to.headersSent) to.destroy();
+        else to.writeHead(502).end();
+      });
       from.pipe(onward);
     });
+    // Node gives up idle connections after five seconds, a request sent in that moment is lost.
+    // Real proxies wait for minutes.
+    front.keepAliveTimeout = 300_000;
     await new Promise<void>((resolve) => front.listen(0, 'localhost', resolve));
     this.front = front;
   }

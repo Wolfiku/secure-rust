@@ -14,6 +14,7 @@ import { DEFAULT_KDF, type KdfModule } from './kdf';
 import { decryptBlock, openMeta, sealMeta } from './objects';
 import { importAes } from './primitives';
 import type { LockedAccount, PasswordKeys, RecoveryKeys, Vault } from './protocol';
+import { createShare } from './recipient';
 import { formatRecovery, generateRecovery, parseRecovery } from './recovery';
 import type { LentKey } from './sealer';
 
@@ -220,6 +221,11 @@ export function createVault(
       const ref = { userId: open.userId, objectId: fromHex(id), app };
       const key = await importAes(blockKey(id));
       return decryptBlock(key, ref, index, length, new Uint8Array(data));
+    },
+
+    async newShare(content, password) {
+      opened();
+      return createShare(kdf, content, password, handOver);
     },
   };
 }

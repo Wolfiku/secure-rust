@@ -4,13 +4,22 @@ import { TestServer } from './server';
 export const PASSWORD = 'nur fuer diesen Test 4711';
 
 /** Every test gets a server of its own. WebKit keeps secure cookies only with HTTPS. */
-export const test = base.extend<{ server: TestServer }>({
-  server: async ({ browserName }, use) => {
-    const server = await TestServer.create('srn', browserName === 'webkit');
-    await use(server);
-    await server.destroy();
-  },
-});
+const testFor = (short: string) =>
+  base.extend<{ server: TestServer }>({
+    server: async ({ browserName }, use) => {
+      const server = await TestServer.create(short, browserName === 'webkit');
+      await use(server);
+      await server.destroy();
+    },
+  });
+
+export const test = testFor('srn');
+export const galleryTest = testFor('srg');
+export const shareTest = testFor('srs');
+
+/** What the first page of each app offers, visible as soon as the app is open. */
+const opened = (page: Page) =>
+  expect(page.locator('main').getByText(/^(Neue Notiz|Hochladen|Link erstellen)$/)).toBeVisible();
 
 export { expect };
 
@@ -36,7 +45,7 @@ export async function setup(page: Page, server: TestServer, name = 'mira'): Prom
   await page.getByLabel('Benutzername').fill(name);
   await fillNewPassword(page, PASSWORD);
   const key = await keepRecoveryKey(page);
-  await expect(page.getByRole('button', { name: 'Neue Notiz' })).toBeVisible();
+  await opened(page);
   return key;
 }
 
@@ -73,7 +82,7 @@ export async function invite(admin: Page, browser: Browser, name: string): Promi
   await expect(guest.getByLabel('Benutzername')).toHaveValue(name);
   await fillNewPassword(guest, PASSWORD);
   await keepRecoveryKey(guest);
-  await expect(guest.getByRole('button', { name: 'Neue Notiz' })).toBeVisible();
+  await opened(guest);
   return guest;
 }
 
@@ -98,3 +107,22 @@ export const saved = (page: Page): Promise<void> =>
 
 export const item = (page: Page, title: string) =>
   page.locator('.note-item').filter({ hasText: title });
+
+/** Presses Tab until something with this name has the focus. */
+export async function reach(page: Page, name: RegExp, back = false): Promise<void> {
+  for (let step = 0; step < 40; step++) {
+    const label = await page.evaluate(() => {
+      const { activeElement: active } = document;
+      const labels = (active as HTMLInputElement | null)?.labels;
+      return (
+        active?.getAttribute('aria-label') ??
+        labels?.[0]?.textContent ??
+        active?.textContent ??
+        ''
+      ).trim();
+    });
+    if (name.test(label)) return;
+    await page.keyboard.press(back ? 'Shift+Tab' : 'Tab');
+  }
+  throw new Error(`not reachable: ${name}`);
+}

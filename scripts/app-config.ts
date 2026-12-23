@@ -81,9 +81,11 @@ function licences(app: string, modules: Iterable<string>): string {
       version: string;
       license: string;
     };
-    const file = readdirSync(folder).find((entry) => /^licen[sc]e/i.test(entry));
-    if (!file) throw new Error(`no licence text for ${name}`);
-    return `${name} ${version} (${license})\n\n${readFileSync(join(folder, file), 'utf8').trim()}`;
+    const own = readdirSync(folder).find((entry) => /^licen[sc]e/i.test(entry));
+    // Packages that name their licence only in the source have the text in the repository.
+    const file = own ? join(folder, own) : join(root, 'scripts', 'licences', `${name}.txt`);
+    if (!existsSync(file)) throw new Error(`no licence text for ${name}`);
+    return `${name} ${version} (${license})\n\n${readFileSync(file, 'utf8').trim()}`;
   });
   for (const [title, file] of [
     ['Schibsted Grotesk', 'schibsted-grotesk-LICENSE.txt'],

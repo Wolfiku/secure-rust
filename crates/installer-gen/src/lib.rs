@@ -16,13 +16,29 @@ pub struct Program {
     pub path: &'static str,
 }
 
-pub const PROGRAMS: &[Program] = &[Program {
-    id: "notes",
-    name: "Notes",
-    short: "srn",
-    port: 8421,
-    path: "tools/notes",
-}];
+pub const PROGRAMS: &[Program] = &[
+    Program {
+        id: "notes",
+        name: "Notes",
+        short: "srn",
+        port: 8421,
+        path: "tools/notes",
+    },
+    Program {
+        id: "gallery",
+        name: "Gallery",
+        short: "srg",
+        port: 8422,
+        path: "tools/gallery",
+    },
+    Program {
+        id: "share",
+        name: "Share",
+        short: "srs",
+        port: 8423,
+        path: "tools/share",
+    },
+];
 
 /// Where releases come from and the key they are signed with.
 #[derive(Default)]

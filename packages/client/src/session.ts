@@ -213,6 +213,15 @@ export class Session {
     return phase.account;
   }
 
+  /** Limits may have changed since the page was loaded, unlocking does not ask for them. */
+  async refreshAccount(): Promise<void> {
+    const account = await this.current();
+    const phase = this.phase.value;
+    if (account && phase.name === 'open' && phase.account.id === account.id) {
+      this.phase.set({ name: 'open', account });
+    }
+  }
+
   async changePassword(current: string, next: string): Promise<void> {
     const keys = await this.withPassword(() =>
       vault.call('changePassword', this.lockedAccount(), current, next),

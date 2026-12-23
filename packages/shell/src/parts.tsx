@@ -3,21 +3,27 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useShell } from './app';
 
-export function Logo({ size = 26 }: { size?: number }) {
+export interface BrandInfo {
+  name: string;
+  /** Outline of the logo with its keyhole cut out. */
+  logo: string;
+}
+
+/** For pages that open without the shell, everything else uses `Brand`. */
+export function BrandMark({ name, logo, size = 26 }: BrandInfo & { size?: number }) {
   return (
-    <svg class="logo" width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
-      <path fill-rule="evenodd" d={useShell().app.logo} />
-    </svg>
+    <div class="brand">
+      <svg class="logo" width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
+        <path fill-rule="evenodd" d={logo} />
+      </svg>
+      <span>Secure Rust {name}</span>
+    </div>
   );
 }
 
 export function Brand({ size = 26 }: { size?: number }) {
-  return (
-    <div class="brand">
-      <Logo size={size} />
-      <span>Secure Rust {useShell().app.name}</span>
-    </div>
-  );
+  const { app } = useShell();
+  return <BrandMark name={app.name} logo={app.logo} size={size} />;
 }
 
 /** Stays inside the app and still works with a middle click or a keyboard. */

@@ -31,8 +31,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
   } else if (request.mode === 'navigate') {
     // Always asks the server first, an update must not wait for the next visit.
+    // A proxy in front of a stopped server answers with a page of its own.
     event.respondWith(
-      fetch(request).catch(async () => (await caches.match('/')) ?? Response.error()),
+      fetch(request).then(
+        async (answer) =>
+          answer.status >= 502 && answer.status <= 504
+            ? ((await caches.match('/')) ?? answer)
+            : answer,
+        async () => (await caches.match('/')) ?? Response.error(),
+      ),
     );
   }
 });

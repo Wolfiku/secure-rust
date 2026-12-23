@@ -12,7 +12,7 @@ start((session) => {
     texts: {
       headline: 'Mehr sieht der Server nicht.',
       intro: 'Deine Notizen werden im Browser verschlüsselt, bevor sie gespeichert werden.',
-      forgot: 'kommst du wieder an deine Notizen.',
+      forgot: ' kommst du wieder an deine Notizen.',
       recoverIntro: 'Der Schlüssel öffnet deine Notizen, danach gilt das neue Passwort.',
       recoveryLoss: 'deine Notizen',
       continue: 'Weiter zu den Notizen',
@@ -26,8 +26,10 @@ start((session) => {
     },
     view: notes.view,
     bare: notes.isEditor,
-    exportAll: notes.exportAll,
-    importFiles: notes.importFiles,
-    importAccept: '.md,.markdown,.txt,.zip',
+    data: {
+      exportAll: notes.exportAll,
+      importFiles: notes.importFiles,
+      importAccept: '.md,.markdown,.txt,.zip',
+    },
   };
 }, 'srn');
