@@ -25,3 +25,4 @@
 | 2026-12-23 | Rückkehr nach fehlgeschlagenem Update über eine Kopie der Datenbank bei angehaltenem Dienst, zusätzlich zur Sicherung | Sie entspricht genau dem letzten Stand, die Sicherung entsteht schon vorher |
 | 2026-12-23 | Nach dem Entfernen gehören behaltene Daten root | Die Nummer des gelöschten Benutzers könnte später jemand anderem gehören |
 | 2026-12-23 | Installer verlangt `openssl` | Prüft Ed25519 ab Version 3. `ca-certificates` bringt es unter Debian und Ubuntu mit, ohne das `curl` kein HTTPS kann |
+| 2026-12-23 | Installertests aller Apps gesammelt vor Tools, die nächste App beginnt schon vorher (vom Nutzer entschieden) | WSL2 braucht einen Neustart, der gerade andere Arbeiten unterbrechen würde |

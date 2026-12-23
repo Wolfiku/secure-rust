@@ -9,9 +9,11 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 - [ ] 4 Files
 - [ ] 5 Tools
 
-**Gerade in Arbeit:** Installer. Die Vorlage liegt in `installer/template.sh`, der Generator in `crates/installer-gen`. Das Skript ist noch nie gelaufen, nur mit `shellcheck` und `dash -n` geprüft.
+**Gerade in Arbeit:** Gallery.
 
-**Als Nächstes:** Sobald WSL2 läuft: Wegwerf-Container mit systemd für Debian und Ubuntu, darin die acht Tests aus `INSTALLER.md`, dann den Rest der Abnahme. Erst danach Gallery.
+**Verschoben:** Die Installertests für Notes, Gallery, Share und Files laufen gesammelt, bevor Tools beginnt. So hat es der Nutzer am 2026-12-23 entschieden. Bis dahin ist keine App abgenommen. Die Vorlage liegt in `installer/template.sh`, der Generator in `crates/installer-gen`.
+
+**Vor Tools:** WSL2 einrichten, Testskript nach `installer/` schreiben, die acht Tests aus `INSTALLER.md` für jede App in Wegwerf-Containern mit systemd ausführen.
 
 ## Abnahme Notes
 
