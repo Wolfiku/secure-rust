@@ -1,3 +1,6 @@
-/** Bundlers only recognise the worker when its address is written out exactly like this. */
+/** Bundlers only recognise a worker when its address is written out exactly like this. */
 export const spawnVault = (): Worker =>
   new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+
+export const spawnSealer = (): Worker =>
+  new Worker(new URL('./sealer-worker.ts', import.meta.url), { type: 'module' });

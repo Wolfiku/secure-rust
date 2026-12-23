@@ -1,5 +1,5 @@
 import type { App } from '@sr/crypto';
-import { api } from './api';
+import { ApiError, api } from './api';
 import { Store } from './store';
 import { vault } from './vault';
 
@@ -152,6 +152,74 @@ export class Collection<T> {
     const old = this.items.value.get(id);
     if (era !== this.era || !written || !old) return;
     this.put({ ...old, rev: written.rev, updatedAt: written.updatedAt, value });
+  }
+
+  /** Applies a change to the newest version of each object, also when another device was faster.
+   *  Objects deleted in the meantime are left out. */
+  async change(ids: Iterable<string>, edit: (value: T, id: string) => T): Promise<void> {
+    const all = [...ids];
+    for (let start = 0; start < all.length; start += 200) {
+      const part = all.slice(start, start + 200);
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await this.changePart(part, edit);
+          break;
+        } catch (error) {
+          const lost = error instanceof ApiError && ['stale', 'not_found'].includes(error.code);
+          if (!lost || attempt === 4) throw error;
+          await this.sync();
+        }
+      }
+    }
+  }
+
+  private async changePart(ids: string[], edit: (value: T, id: string) => T): Promise<void> {
+    const era = this.era;
+    const operations: Operation[] = [];
+    const next = new Map<string, Stored<T>>();
+    for (const id of ids) {
+      const item = this.items.value.get(id);
+      if (!item?.value) continue;
+      const value = edit(item.value, id);
+      if (value === item.value) continue;
+      const meta = await vault.call('seal', this.app, id, value);
+      operations.push({ op: 'update', id, rev: item.rev, meta });
+      next.set(id, { ...item, value });
+    }
+    if (operations.length === 0) return;
+    const written = await writeBatch(operations);
+    if (era !== this.era) return;
+    const items = new Map(this.items.value);
+    for (const { id, rev, updatedAt } of written) {
+      const item = next.get(id);
+      if (item && (items.get(id)?.rev ?? rev) < rev) items.set(id, { ...item, rev, updatedAt });
+    }
+    this.items.set(items);
+  }
+
+  /** Deletes what is still there. */
+  async removeMany(ids: Iterable<string>): Promise<void> {
+    const era = this.era;
+    const all = [...ids];
+    for (let start = 0; start < all.length; start += 500) {
+      const part = all.slice(start, start + 500);
+      for (let attempt = 0; ; attempt++) {
+        const present = part.filter((id) => this.items.value.has(id));
+        try {
+          if (present.length > 0) await writeBatch(present.map((id) => ({ op: 'delete', id })));
+        } catch (error) {
+          const lost = error instanceof ApiError && error.code === 'not_found';
+          if (!lost || attempt === 4) throw error;
+          await this.sync();
+          continue;
+        }
+        if (era !== this.era) return;
+        const next = new Map(this.items.value);
+        for (const id of present) next.delete(id);
+        this.items.set(next);
+        break;
+      }
+    }
   }
 
   async remove(id: string, rev?: number): Promise<void> {

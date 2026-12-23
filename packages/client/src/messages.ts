@@ -33,7 +33,8 @@ const TEXTS: Record<string, string> = {
     'Der Server verlangt eine zu schwache Verschlüsselung. Aus Sicherheitsgründen geht es hier nicht weiter.',
   decrypt: 'Dieser Inhalt ist beschädigt oder lässt sich nicht entschlüsseln.',
   locked: 'Die App ist gesperrt.',
-  unsaved: 'Eine Änderung ist noch nicht gespeichert. Entsperre die App, dann wird sie nachgeholt.',
+  unsaved:
+    'Es ist noch nicht alles gespeichert. Warte einen Moment oder entsperre die App, dann wird es nachgeholt.',
 };
 
 export const OFFLINE_TEXT = 'Keine Verbindung zum Server.';

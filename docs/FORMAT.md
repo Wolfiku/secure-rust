@@ -48,7 +48,7 @@ Der `meta`-Schlüssel ist bei jedem Speichern neu. Aufgefüllter Inhalt: `Länge
 
 ## Objekt: Blöcke
 
-Der Blockschlüssel ist ein eigener Zufallsschlüssel und steht im verschlüsselten `meta`. So lässt sich `meta` ändern, ohne die Blöcke neu zu verschlüsseln.
+Der Blockschlüssel ist ein eigener Zufallsschlüssel und steht im verschlüsselten `meta` als `key` auf oberster Ebene. Der Worker nimmt ihn beim Entschlüsseln heraus, die Oberfläche bekommt ihn nie. So lässt sich `meta` ändern, ohne die Blöcke neu zu verschlüsseln.
 
 - Block `n` enthält 4 MiB Klartext. Der letzte ist mit Nullbytes auf 4 KiB, 256 KiB oder 4 MiB aufgefüllt. Die wahre Länge steht in `meta`. Leerer Inhalt ist ein aufgefüllter Block.
 - Nonce: `7 Nullbytes || n (u32) || Kennzeichen (u8)`, das Kennzeichen ist beim letzten Block 1, sonst 0.

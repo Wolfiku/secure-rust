@@ -1,0 +1,163 @@
+import { BLOCK_SIZE, blockCount, blockLength, storedSize, type App } from '@sr/crypto';
+import { ApiError, OfflineError, api, putBytes, request } from './api';
+import { writeBatch, type Operation } from './objects';
+import { Store } from './store';
+import { sealer, vault } from './vault';
+
+/** One object with content in blocks, waiting to be sent. */
+export interface Piece {
+  id: string;
+  app: App;
+  kind: 'content' | 'aux';
+  source: Blob;
+  value: object;
+}
+
+const RETRY = 3000;
+
+/** Resolves after a while or as soon as the browser reports a connection. */
+function pause(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      removeEventListener('online', done);
+      signal.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, RETRY);
+    addEventListener('online', done);
+    signal.addEventListener('abort', done);
+  });
+}
+
+/** Sends objects that belong together. Only `prepare` needs the unlocked app. */
+export class Upload {
+  readonly sent = new Store(0);
+  readonly offline = new Store(false);
+  readonly total: number;
+  private done = 0;
+
+  private constructor(
+    private pieces: Piece[],
+    private operations: Operation[],
+  ) {
+    this.total = pieces.reduce((sum, { source }) => sum + storedSize(source.size), 0);
+  }
+
+  static async prepare(pieces: Piece[]): Promise<Upload> {
+    const operations: Operation[] = [];
+    for (const { id, app, kind, source, value } of pieces) {
+      await vault.call('newBlockKey', id);
+      const meta = await vault.call('seal', app, id, value);
+      await vault.call('lend', app, id);
+      operations.push({
+        op: 'create',
+        id,
+        module: app,
+        kind,
+        meta,
+        chunks: blockCount(source.size),
+      });
+    }
+    return new Upload(pieces, operations);
+  }
+
+  /** Waits and tries again while the server cannot be reached. Every other problem ends it. */
+  async run(signal: AbortSignal): Promise<void> {
+    try {
+      await this.persist(signal, async () => {
+        try {
+          await writeBatch(this.operations);
+        } catch (error) {
+          // The ids are random, so they exist only if an earlier answer got lost.
+          if (!(error instanceof ApiError && error.code === 'exists')) throw error;
+        }
+      });
+      for (const piece of this.pieces) await this.send(piece, signal);
+    } catch (error) {
+      if (!(error instanceof OfflineError)) void this.discard();
+      throw error;
+    } finally {
+      for (const { id } of this.pieces) void sealer.call('release', id).catch(() => {});
+    }
+  }
+
+  private async send({ id, source }: Piece, signal: AbortSignal): Promise<void> {
+    const count = blockCount(source.size);
+    for (let n = 0; n < count; n++) {
+      const start = n * BLOCK_SIZE;
+      await this.persist(signal, async () => {
+        const end = start + blockLength(source.size, n);
+        const plain = await source.slice(start, end).arrayBuffer();
+        const block = await sealer.call('encrypt', id, n, n === count - 1, plain);
+        await putBytes(`/objects/${id}/chunks/${n}`, block, signal, (bytes) =>
+          this.sent.set(this.done + bytes),
+        );
+        this.done += block.length;
+        this.sent.set(this.done);
+      });
+    }
+    await this.persist(signal, () => api.post(`/objects/${id}/finish`));
+  }
+
+  private async persist(signal: AbortSignal, action: () => Promise<unknown>): Promise<void> {
+    for (;;) {
+      signal.throwIfAborted();
+      try {
+        await action();
+        this.offline.set(false);
+        return;
+      } catch (error) {
+        if (!(error instanceof OfflineError) || signal.aborted) throw error;
+        this.offline.set(true);
+        await pause(signal);
+      }
+    }
+  }
+
+  /** What is left behind here disappears on the server after two days. */
+  private async discard(): Promise<void> {
+    for (const { id } of this.pieces) {
+      await writeBatch([{ op: 'delete', id }]).catch(() => {});
+    }
+  }
+}
+
+/** Decrypted content, block by block, so that large files never lie in memory as a whole. */
+export async function* readBlocks(
+  app: App,
+  id: string,
+  length: number,
+  signal?: AbortSignal,
+): AsyncGenerator<Uint8Array<ArrayBuffer>> {
+  for (let n = 0; n < blockCount(length); n++) {
+    const response = await request('GET', `/objects/${id}/chunks/${n}`, { signal });
+    let data: ArrayBuffer;
+    try {
+      data = await response.arrayBuffer();
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw new OfflineError();
+    }
+    yield await vault.call('decryptBlock', app, id, n, length, data);
+  }
+}
+
+export async function readObject(
+  app: App,
+  id: string,
+  length: number,
+  type: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const parts: Blob[] = [];
+  // Browsers may move blobs to the disk, unlike arrays.
+  for await (const block of readBlocks(app, id, length, signal)) parts.push(new Blob([block]));
+  return new Blob(parts, { type });
+}
+
+/** The first block exactly as it lies on the server. */
+export async function readRawBlock(id: string, signal?: AbortSignal): Promise<Uint8Array> {
+  const response = await request('GET', `/objects/${id}/chunks/0`, { signal });
+  return new Uint8Array(await response.arrayBuffer());
+}

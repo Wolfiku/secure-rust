@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { createVault, LockedError } from '../src/vault';
 import { DecryptError } from '../src/format';
+import { createSealer, type LentKey } from '../src/sealer';
 import { WeakKdfError, type KdfModule } from '../src/kdf';
 import { loadKdf } from './load-kdf';
 
@@ -90,5 +91,44 @@ describe('vault', () => {
       WeakKdfError,
     );
     expect(await vault.recoverProof('ABCD')).toBeNull();
+  });
+
+  test('block keys stay inside, also when meta is written again', async () => {
+    const lent: LentKey[] = [];
+    const vault = createVault(kdf, (key) => lent.push(key));
+    const account = await vault.register(PASSWORD);
+    await vault.newBlockKey(NOTE);
+    const meta = await vault.seal('gallery', NOTE, { title: 'Bild' });
+    await vault.lend('gallery', NOTE);
+    const secret = Buffer.from(lent[0]!.key).toString('base64url');
+
+    const sealer = createSealer();
+    // Asked for before the key has arrived.
+    const waiting = sealer.encrypt(NOTE, 0, true, new Uint8Array([1, 2, 3]).buffer);
+    sealer.accept(lent[0]!);
+    const block = await waiting;
+
+    const device = createVault(kdf);
+    await device.loginProof(PASSWORD, account.salt, account.kdf);
+    await device.open(account.id, account.wrappedKey);
+    const opened = await device.openMany('gallery', [{ id: NOTE, meta }]);
+    expect(opened).toEqual([{ ok: true, value: { title: 'Bild' } }]);
+    expect(JSON.stringify(opened)).not.toContain(secret);
+    expect([...(await device.decryptBlock('gallery', NOTE, 0, 3, block.slice().buffer))]).toEqual([
+      1, 2, 3,
+    ]);
+
+    const renamed = await device.seal('gallery', NOTE, { title: 'Neu' });
+    const third = createVault(kdf);
+    await third.loginProof(PASSWORD, account.salt, account.kdf);
+    await third.open(account.id, account.wrappedKey);
+    await third.openMany('gallery', [{ id: NOTE, meta: renamed }]);
+    expect((await third.decryptBlock('gallery', NOTE, 0, 3, block.slice().buffer)).length).toBe(3);
+    await expect(third.decryptBlock('files', NOTE, 0, 3, block.slice().buffer)).rejects.toThrow(
+      DecryptError,
+    );
+    await expect(
+      third.decryptBlock('gallery', 'cd'.repeat(16), 0, 3, block.slice().buffer),
+    ).rejects.toThrow(DecryptError);
   });
 });

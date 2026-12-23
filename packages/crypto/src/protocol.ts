@@ -1,3 +1,4 @@
+import type { Bytes } from './bytes';
 import type { App } from './format';
 import type { KdfParams } from './kdf';
 
@@ -53,16 +54,26 @@ export interface Vault {
   ): PasswordKeys & RecoveryKeys & { proof: string; recovery: string };
   seal(app: App, id: string, value: unknown): string;
   openMany(app: App, items: SealedItem[]): Opened[];
+  /** Creates the key for the blocks of a new object. `seal` puts it into meta from then on. */
+  newBlockKey(id: string): void;
+  /** Hands the block key to the sealer, for an upload that may outlive the unlocked app. */
+  lend(app: App, id: string): void;
+  decryptBlock(app: App, id: string, index: number, length: number, data: ArrayBuffer): Bytes;
+}
+
+export interface Sealer {
+  encrypt(id: string, index: number, last: boolean, data: ArrayBuffer): Bytes;
+  release(id: string): void;
 }
 
 export type VaultErrorCode = 'decrypt' | 'too_large' | 'weak_kdf' | 'locked' | 'internal';
 
-export interface VaultRequest {
+export interface WorkerRequest {
   n: number;
-  method: keyof Vault;
+  method: string;
   args: unknown[];
 }
 
-export type VaultResponse = { n: number } & (
+export type WorkerResponse = { n: number } & (
   { ok: true; result: unknown } | { ok: false; code: VaultErrorCode }
 );

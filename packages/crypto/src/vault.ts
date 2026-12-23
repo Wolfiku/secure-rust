@@ -9,11 +9,13 @@ import {
   type Credentials,
 } from './account';
 import { fromBase64Url, fromHex, randomBytes, toBase64Url, toHex, type Bytes } from './bytes';
-import { DecryptError, ID_SIZE, decodeJson, encodeJson } from './format';
+import { DecryptError, ID_SIZE, KEY_SIZE, decodeJson, encodeJson } from './format';
 import { DEFAULT_KDF, type KdfModule } from './kdf';
-import { openMeta, sealMeta } from './objects';
+import { decryptBlock, openMeta, sealMeta } from './objects';
+import { importAes } from './primitives';
 import type { LockedAccount, PasswordKeys, RecoveryKeys, Vault } from './protocol';
 import { formatRecovery, generateRecovery, parseRecovery } from './recovery';
+import type { LentKey } from './sealer';
 
 type Async<T> = {
   [K in keyof T]: T[K] extends (...args: infer A) => infer R ? (...args: A) => Promise<R> : never;
@@ -27,14 +29,20 @@ export class LockedError extends Error {
 }
 
 /** Holds the keys. Runs inside the worker, terminating the worker is what locks the app. */
-export function createVault(kdf: KdfModule): Async<Vault> {
+export function createVault(
+  kdf: KdfModule,
+  handOver: (lent: LentKey) => void = () => {},
+): Async<Vault> {
   let keys: AppKeys | null = null;
   let userId: Bytes | null = null;
   /** Kept between proving the password to the server and receiving the wrapped key. */
   let pending: Credentials | null = null;
+  /** Block keys by object. They stand in meta as `key` and never leave the worker with it. */
+  const blockKeys = new Map<string, Bytes>();
 
   async function unlock(id: Bytes, accountKey: Bytes): Promise<void> {
     keys = await deriveAppKeys(accountKey);
+    blockKeys.clear();
     userId = id;
     accountKey.fill(0);
   }
@@ -76,6 +84,27 @@ export function createVault(kdf: KdfModule): Async<Vault> {
   function opened(): { keys: AppKeys; userId: Bytes } {
     if (!keys || !userId) throw new LockedError();
     return { keys, userId };
+  }
+
+  function blockKey(id: string): Bytes {
+    const key = blockKeys.get(id);
+    if (!key) throw new DecryptError();
+    return key;
+  }
+
+  function withoutKey(id: string, value: unknown): unknown {
+    if (typeof value !== 'object' || value === null || !('key' in value)) return value;
+    const { key, ...rest } = value;
+    if (typeof key !== 'string') throw new DecryptError();
+    let raw: Bytes;
+    try {
+      raw = fromBase64Url(key);
+    } catch {
+      throw new DecryptError();
+    }
+    if (raw.length !== KEY_SIZE) throw new DecryptError();
+    blockKeys.set(id, raw);
+    return rest;
   }
 
   return {
@@ -155,7 +184,9 @@ export function createVault(kdf: KdfModule): Async<Vault> {
     async seal(app, id, value) {
       const open = opened();
       const ref = { userId: open.userId, objectId: fromHex(id), app };
-      return toBase64Url(await sealMeta(open.keys[app], ref, encodeJson(value)));
+      const key = blockKeys.get(id);
+      const complete = key ? { ...(value as object), key: toBase64Url(key) } : value;
+      return toBase64Url(await sealMeta(open.keys[app], ref, encodeJson(complete)));
     },
 
     async openMany(app, items) {
@@ -165,13 +196,30 @@ export function createVault(kdf: KdfModule): Async<Vault> {
           try {
             const ref = { userId: open.userId, objectId: fromHex(id), app };
             const plain = await openMeta(open.keys[app], ref, fromBase64Url(meta));
-            return { ok: true as const, value: decodeJson(plain) };
+            return { ok: true as const, value: withoutKey(id, decodeJson(plain)) };
           } catch (error) {
             if (error instanceof DecryptError) return { ok: false as const };
             throw error;
           }
         }),
       );
+    },
+
+    async newBlockKey(id) {
+      opened();
+      blockKeys.set(id, randomBytes(KEY_SIZE));
+    },
+
+    async lend(app, id) {
+      const open = opened();
+      handOver({ id, app, userId: open.userId.slice(), key: blockKey(id).slice() });
+    },
+
+    async decryptBlock(app, id, index, length, data) {
+      const open = opened();
+      const ref = { userId: open.userId, objectId: fromHex(id), app };
+      const key = await importAes(blockKey(id));
+      return decryptBlock(key, ref, index, length, new Uint8Array(data));
     },
   };
 }

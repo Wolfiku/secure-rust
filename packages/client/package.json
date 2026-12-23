@@ -6,6 +6,10 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.ts",
-    "./save": "./src/save.ts"
+    "./save": "./src/save.ts",
+    "./zip": "./src/zip.ts"
+  },
+  "dependencies": {
+    "fflate": "0.8.4"
   }
 }
