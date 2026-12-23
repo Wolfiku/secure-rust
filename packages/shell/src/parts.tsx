@@ -55,7 +55,7 @@ export function Link({
 }
 
 /** Runs one action at a time and keeps its error as readable text. */
-export function useAction() {
+export function useAction(describe: (error: unknown) => string = messageFor) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const alive = useRef(true);
@@ -72,7 +72,7 @@ export function useAction() {
     try {
       await action();
     } catch (problem) {
-      if (alive.current) setError(messageFor(problem));
+      if (alive.current) setError(describe(problem));
     } finally {
       if (alive.current) setBusy(false);
     }

@@ -1163,6 +1163,13 @@ name = "sr-installer-gen"
 version = "0.1.0"
 
 [[package]]
+name = "sr-mod-files"
+version = "0.1.0"
+dependencies = [
+ "sr-core",
+]
+
+[[package]]
 name = "sr-mod-gallery"
 version = "0.1.0"
 dependencies = [
@@ -1189,6 +1196,16 @@ dependencies = [
  "tempfile",
  "tokio",
  "tower",
+]
+
+[[package]]
+name = "srf"
+version = "0.1.0"
+dependencies = [
+ "rust-embed",
+ "sr-core",
+ "sr-installer-gen",
+ "sr-mod-files",
 ]
 
 [[package]]

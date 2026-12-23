@@ -38,6 +38,13 @@ pub const PROGRAMS: &[Program] = &[
         port: 8423,
         path: "tools/share",
     },
+    Program {
+        id: "files",
+        name: "Files",
+        short: "srf",
+        port: 8424,
+        path: "tools/files",
+    },
 ];
 
 /// Where releases come from and the key they are signed with.

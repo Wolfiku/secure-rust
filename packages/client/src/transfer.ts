@@ -1,8 +1,8 @@
 import { BLOCK_SIZE, blockCount, blockLength, storedSize, type App } from '@sr/crypto';
 import { ApiError, OfflineError, api, putBytes, request } from './api';
-import { writeBatch, type Operation } from './objects';
+import { newId, writeBatch, type Operation } from './objects';
 import { Store } from './store';
-import { sealer, vault } from './vault';
+import { hasher, sealer, vault } from './vault';
 
 /** One object with content in blocks, waiting to be sent. */
 export interface Piece {
@@ -35,7 +35,7 @@ export interface Plan {
   /** Sent one after the other, before the first block. */
   create: (() => Promise<unknown>)[];
   /** `path` takes the blocks and the confirmation, `id` names the key in the sealer. */
-  contents: { id: string; path: string; source: Blob }[];
+  contents: { id: string; path: string; source: Blob; present?: ReadonlySet<number> }[];
   /** What it leaves behind disappears on the server after two days. */
   discard(): Promise<unknown>;
 }
@@ -76,6 +76,20 @@ export class Upload {
     });
   }
 
+  /** Goes on with an object that exists already. Its key has to be the one of exactly this content,
+   *  so whoever calls this has compared the fingerprint. */
+  static async resume(app: App, id: string, source: Blob, begun: boolean): Promise<Upload> {
+    const path = `/objects/${id}`;
+    const present = new Set(begun ? await api.get<number[]>(`${path}/chunks`) : []);
+    await vault.call('lend', app, id);
+    return new Upload({
+      create: [],
+      contents: [{ id, path, source, present }],
+      // Stays on the server, so that the next attempt has less to do.
+      discard: () => Promise.resolve(),
+    });
+  }
+
   /** Waits and tries again while the server cannot be reached. Every other problem ends it. */
   async run(signal: AbortSignal): Promise<void> {
     // The keys are gone after the first run.
@@ -106,12 +120,17 @@ export class Upload {
   }
 
   private async send(
-    { id, path, source }: Plan['contents'][number],
+    { id, path, source, present }: Plan['contents'][number],
     signal: AbortSignal,
   ): Promise<void> {
     const count = blockCount(source.size);
     for (let n = 0; n < count; n++) {
       const start = n * BLOCK_SIZE;
+      if (present?.has(n)) {
+        this.done += storedSize(blockLength(source.size, n));
+        this.sent.set(this.done);
+        continue;
+      }
       await this.persist(signal, async () => {
         const end = start + blockLength(source.size, n);
         const plain = await source.slice(start, end).arrayBuffer();
@@ -142,6 +161,31 @@ export class Upload {
   }
 }
 
+/** SHA-256 of a whole file as hex. Fails if the file cannot be read. */
+export async function fingerprint(
+  source: Blob,
+  signal: AbortSignal,
+  progress: (share: number) => void = () => {},
+): Promise<string> {
+  const id = newId();
+  for (let at = 0; at < source.size; at += BLOCK_SIZE) {
+    signal.throwIfAborted();
+    await hasher.call('add', id, await source.slice(at, at + BLOCK_SIZE).arrayBuffer());
+    progress(Math.min(1, (at + BLOCK_SIZE) / source.size));
+  }
+  return hasher.call('finish', id);
+}
+
+async function fetchBlock(id: string, n: number, signal?: AbortSignal): Promise<ArrayBuffer> {
+  const response = await request('GET', `/objects/${id}/chunks/${n}`, { signal });
+  try {
+    return await response.arrayBuffer();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new OfflineError();
+  }
+}
+
 /** Decrypted content, block by block, so that large files never lie in memory as a whole. */
 export async function* readBlocks(
   app: App,
@@ -150,15 +194,36 @@ export async function* readBlocks(
   signal?: AbortSignal,
 ): AsyncGenerator<Uint8Array<ArrayBuffer>> {
   for (let n = 0; n < blockCount(length); n++) {
-    const response = await request('GET', `/objects/${id}/chunks/${n}`, { signal });
-    let data: ArrayBuffer;
-    try {
-      data = await response.arrayBuffer();
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      throw new OfflineError();
-    }
+    const data = await fetchBlock(id, n, signal);
     yield await vault.call('decryptBlock', app, id, n, length, data);
+  }
+}
+
+/** Like `readBlocks`, but goes on while the app is locked and waits for a lost connection. */
+export async function* readDetached(
+  app: App,
+  id: string,
+  length: number,
+  signal: AbortSignal,
+): AsyncGenerator<Uint8Array<ArrayBuffer>> {
+  const as = newId();
+  await vault.call('lend', app, id, as);
+  try {
+    for (let n = 0; n < blockCount(length); n++) {
+      let data: ArrayBuffer | null = null;
+      while (!data) {
+        signal.throwIfAborted();
+        try {
+          data = await fetchBlock(id, n, signal);
+        } catch (error) {
+          if (!(error instanceof OfflineError)) throw error;
+          await pause(signal);
+        }
+      }
+      yield await sealer.call('decrypt', as, n, length, data);
+    }
+  } finally {
+    void sealer.call('release', as).catch(() => {});
   }
 }
 

@@ -211,9 +211,9 @@ export function createVault(
       blockKeys.set(id, randomBytes(KEY_SIZE));
     },
 
-    async lend(app, id) {
+    async lend(app, id, as = id) {
       const open = opened();
-      handOver({ id, app, userId: open.userId.slice(), key: blockKey(id).slice() });
+      handOver({ as, id, app, userId: open.userId.slice(), key: blockKey(id).slice() });
     },
 
     async decryptBlock(app, id, index, length, data) {

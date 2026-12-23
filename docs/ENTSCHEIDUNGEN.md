@@ -43,3 +43,16 @@
 | 2026-12-23 | Größen unter 1 MB in ganzen KB, ab 10 MB ohne Nachkommastelle | So stehen sie in den meisten Entwürfen |
 | 2026-12-23 | Antwortet ein Proxy mit 502 bis 504, zeigt der Service Worker die App statt der Fehlerseite | Hinter Caddy sähe man sonst nie den Hinweis auf die fehlende Verbindung |
 | 2026-12-23 | Einstellungen der Verwaltung werden nacheinander gespeichert | Sie gehen als Ganzes zum Server, gleichzeitig gesendet könnte ein älterer Stand gewinnen |
+| 2026-12-23 | Files: Eine neue Datei und ihr Eintrag im Ordner entstehen in einer Transaktion, noch vor dem ersten Block. Als aktuell gilt die neueste vollständige Version | Ein Upload kann nach dem Sperren enden, ohne dass jemand den Ordner noch einmal schreiben muss, und ein halber Upload verdeckt nie den alten Inhalt |
+| 2026-12-23 | Files: Fortsetzen auch nach dem Schließen des Fensters, wenn dieselbe Datei noch einmal gewählt wird. Die SHA-256-Prüfsumme muss stimmen | Der Browser darf eine Datei nach dem Neuladen nicht von selbst wieder lesen |
+| 2026-12-23 | Files: Einträge haben eine feste ID, die über alle Versionen gleich bleibt | Links, Auswahl und Papierkorb zeigen nach einer neuen Version weiter auf dieselbe Datei |
+| 2026-12-23 | Files: Mehrere Wurzel- oder Papierkorbobjekte gelten zusammen als eines | Zwei neue Geräte können beide gleichzeitig das erste anlegen |
+| 2026-12-23 | Files: Dateien und Ordner ohne lesbares Verzeichnis erscheinen unter „Wiedergefunden“ | Ein beschädigter Ordner darf seinen Inhalt nicht mitreißen |
+| 2026-12-23 | Files: Groß- und Kleinschreibung unterscheidet keine Namen. Beim Verschieben auf einen belegten Namen kommt eine Zahl dazu, beim Hochladen fragt ein Dialog | Sonst überschreiben sich Dateien, wenn ein Export unter Windows oder macOS entpackt wird |
+| 2026-12-23 | Files: Papierkorb und alte Versionen räumt der Browser auf, gerechnet nach der Uhr des Servers | Der Server weiß nicht, was im Papierkorb liegt, und eine falsch gestellte Uhr am Gerät darf nichts zu früh löschen |
+| 2026-12-23 | Files: Ab 50 MB reicht der Service Worker den Download stückweise an den Browser weiter und speichert nichts. Safari bekommt weiter ein Blob | So bleibt der Arbeitsspeicher frei. In Safari ist dieser Weg nicht zuverlässig |
+| 2026-12-23 | Files: HTML und SVG erscheinen nur als Text | Inhalte aus Dateien dürfen in der App nie ausgeführt werden |
+| 2026-12-23 | Files: Vorschau bis 100 MB bei Bildern, 200 MB bei PDF, 300 MB bei Ton und Film, bei Text die ersten 500 KB | Die Vorschau braucht den ganzen Inhalt im Arbeitsspeicher |
+| 2026-12-23 | Files: „Umbenennen“ in der Auswahl, Abbrechen und Wiederholen je Datei in der Liste der Uploads | In den Entwürfen fehlt der Weg, einen Ordner umzubenennen oder einen Upload zu stoppen |
+| 2026-12-23 | Tools entsteht vor den gesammelten Installertests, sie laufen am Ende für alle fünf Programme | Der Nutzer wollte ohne Neustart mit dem nächsten Programm weitermachen, und der Installer von Tools braucht dieselben Tests |
+| 2026-12-23 | Der Export von Files enthält weder Papierkorb noch frühere Versionen | Er soll ohne die App lesbar sein, als gewöhnliche Ordner und Dateien |

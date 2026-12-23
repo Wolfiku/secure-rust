@@ -46,7 +46,7 @@ So nutzen die Apps den Speicher:
 
 - **Notes:** ein Objekt pro Notiz, Titel und Text in `meta`.
 - **Gallery:** Objekt mit Originalblöcken, dazu ein kleines und ein mittleres Vorschaubild als `aux`. Bearbeitungen als Werte speichern, nicht als neues Original. Alben sind eigene kleine Objekte mit Verweisen, ein Bild kann in mehreren liegen.
-- **Files:** Dateien als Blöcke, der Verzeichnisbaum in verschlüsselten Verzeichnisobjekten, eines pro Ordner. Umbenennen und Verschieben ändert nur diese Objekte. Beim Verschieben sind zwei Ordner betroffen, also beide in einer Transaktion mit `rev`-Prüfung schreiben.
+- **Files:** Dateien als Blöcke, der Verzeichnisbaum in verschlüsselten Verzeichnisobjekten, eines pro Ordner. Umbenennen und Verschieben ändert nur diese Objekte. Beim Verschieben sind zwei Ordner betroffen, also beide in einer Transaktion mit `rev`-Prüfung schreiben. Vier Arten von Objekten, unterschieden durch `type` in `meta`: `root` und `folder` mit den Einträgen eines Ordners, `trash` mit den gelöschten Einträgen samt Herkunft und Zeitpunkt, `file` mit den Blöcken einer Version. Ein Eintrag nennt Name und Versionen, neueste zuerst. Die Typen stehen in `packages/view-files/src/model.ts`.
 - **Share:** braucht eigene Tabellen und Endpunkte, siehe `SICHERHEIT.md`.
 
 ## Datenordner und Übergang zu Tools

@@ -58,6 +58,25 @@ const pairs = {
     ['Benutzer', 'Benutzer-Mobil', 'Benutzer-Einladung'],
     ['Server', 'Server-Mobil', 'Server'],
   ],
+  files: [
+    ['Main', 'Login-Mobil', 'Login'],
+    ['Einrichtung', 'Einrichtung-Mobil', 'Einrichtung'],
+    ['Schluessel', 'Schluessel-Mobil', 'Schluessel'],
+    ['Wiederherstellen', 'Wiederherstellen-Mobil', 'Wiederherstellen'],
+    ['Dateien', 'Dateien-Mobil', 'Dateien'],
+    ['DateienServer', 'DateienServer-Mobil', 'DateienServer'],
+    ['Ordner', 'Ordner-Mobil', 'Ordner'],
+    ['Auswahl', 'Auswahl-Mobil', 'Auswahl'],
+    ['Verschieben', 'Verschieben-Mobil', 'Verschieben'],
+    ['Hochladen', 'Hochladen-Mobil', 'Hochladen'],
+    ['Datei', 'Datei-Mobil', 'Datei'],
+    ['DateiServer', 'DateiServer-Mobil', 'DateiServer'],
+    ['Papierkorb', 'Papierkorb-Mobil', 'Papierkorb'],
+    ['Gesperrt', 'Gesperrt-Mobil', 'Gesperrt'],
+    ['Konto', 'Konto-Mobil', 'Konto'],
+    ['Benutzer', 'Benutzer-Mobil', 'Benutzer-Einladung'],
+    ['Server', 'Server-Mobil', 'Server'],
+  ],
 }[app];
 
 const image = (file) =>

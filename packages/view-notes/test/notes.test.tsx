@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { ComponentChildren, VNode } from 'preact';
 import { formatChange, type Format } from '../src/format';
-import { Markdown, teaser } from '../src/markdown';
+import { Markdown, teaser } from '@sr/markdown';
 import { fromMarkdown, pack, toMarkdown, unpack } from '../src/transfer';
 
 /** Flattens elements to something readable, without needing a browser. */

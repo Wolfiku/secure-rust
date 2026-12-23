@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import { Fragment, h, type ComponentChildren } from 'preact';
+import './markdown.css';
 
 type Token = ReturnType<InstanceType<typeof MarkdownIt>['parse']>[number];
 
@@ -33,7 +34,7 @@ function open(token: Token, children: ComponentChildren[]): ComponentChildren {
   if (token.tag === 'a') return link(token.attrGet('href'), children);
   const heading = /^h([1-6])$/.exec(token.tag);
   if (heading) {
-    // The note title is the only first-level heading on the page.
+    // The title of the page is the only first-level heading on the page.
     const level = Number(heading[1]);
     return h(level <= 2 ? 'h2' : token.tag, { class: `md-h${level}` }, children);
   }
@@ -60,14 +61,14 @@ function leaf(token: Token): ComponentChildren {
     case 'hr':
       return h('hr', null);
     case 'image':
-      // Loading it would tell a foreign server who reads this note and when.
+      // Loading it would tell a foreign server who reads this and when.
       return link(token.attrGet('src'), token.content || 'Bild');
     default:
       return token.content;
   }
 }
 
-/** Turns tokens into elements. No HTML text is involved, so nothing in a note can become code. */
+/** Turns tokens into elements. No HTML text is involved, so nothing in it can become code. */
 function build(tokens: Token[]): ComponentChildren[] {
   const root: ComponentChildren[] = [];
   const stack: { token: Token; children: ComponentChildren[] }[] = [];

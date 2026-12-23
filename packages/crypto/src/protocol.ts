@@ -56,8 +56,8 @@ export interface Vault {
   openMany(app: App, items: SealedItem[]): Opened[];
   /** Creates the key for the blocks of a new object. `seal` puts it into meta from then on. */
   newBlockKey(id: string): void;
-  /** Hands the block key to the sealer, for an upload that may outlive the unlocked app. */
-  lend(app: App, id: string): void;
+  /** Hands the block key to the sealer, for a transfer that may outlive the unlocked app. */
+  lend(app: App, id: string, as?: string): void;
   decryptBlock(app: App, id: string, index: number, length: number, data: ArrayBuffer): Bytes;
   /** Seals what a link leads to. The key for the files goes to the sealer. */
   newShare(content: ShareContent, password: string | null): SealedShare;
@@ -97,7 +97,13 @@ export interface Recipient {
 
 export interface Sealer {
   encrypt(id: string, index: number, last: boolean, data: ArrayBuffer): Bytes;
+  decrypt(id: string, index: number, length: number, data: ArrayBuffer): Bytes;
   release(id: string): void;
+}
+
+export interface Hasher {
+  add(id: string, data: ArrayBuffer): void;
+  finish(id: string): string;
 }
 
 export type VaultErrorCode = 'decrypt' | 'too_large' | 'weak_kdf' | 'locked' | 'internal';

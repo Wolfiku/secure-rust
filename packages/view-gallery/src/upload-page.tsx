@@ -1,10 +1,10 @@
-import { bytes, count, useStore } from '@sr/client';
+import { bytes, count, useStore, type EntryState } from '@sr/client';
 import { Link, useShell, useTitle } from '@sr/shell';
 import { Button, Checkbox, FileDrop, Icon, Progress, Select } from '@sr/ui';
 import { useState } from 'preact/hooks';
 import { fromFile } from './archive';
 import type { Gallery } from './gallery';
-import type { Entry, EntryState } from './uploads';
+import type { Entry } from './uploads';
 
 /** More rows help nobody and only make the page slow. */
 const ROWS = 200;
@@ -109,12 +109,12 @@ function describe(state: EntryState): string {
   switch (state.name) {
     case 'waiting':
       return 'Wartet';
-    case 'encrypting':
+    case 'preparing':
       return 'Wird verschlüsselt';
     case 'sending':
       return state.offline ? 'Keine Verbindung, wartet' : 'Wird hochgeladen';
     case 'saved':
-      return state.preview ? 'Gespeichert' : 'Gespeichert, ohne Vorschau';
+      return state.note ? `Gespeichert, ${state.note}` : 'Gespeichert';
     case 'known':
       return 'Schon vorhanden';
     case 'failed':

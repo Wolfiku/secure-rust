@@ -335,6 +335,7 @@ fn describe(state: &AppState, tx: &Connection, user: Id) -> ApiResult<Value> {
                     "maxDays": settings.share_max_days,
                     "requireLimit": settings.share_require_limit,
                 },
+                "files": { "versionDays": settings.file_version_days },
             }))
         },
     )?)

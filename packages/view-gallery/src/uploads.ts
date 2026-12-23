@@ -1,10 +1,9 @@
 import {
-  ApiError,
-  OfflineError,
+  Refused,
+  QueueEntry,
   Store,
   Upload,
-  VaultError,
-  messageFor,
+  UploadQueue,
   newId,
   type Piece,
   type Session,
@@ -15,8 +14,6 @@ import type { PhotoMeta, PreviewMeta, PreviewRef } from './model';
 import { decode, previews } from './render';
 
 export const MAX_SIZE = 100_000_000;
-const PARALLEL = 3;
-const RETRY = 5000;
 
 /** A picture on its way in, from the disk or from an archive. */
 export interface Incoming {
@@ -33,43 +30,16 @@ export interface Incoming {
   >;
 }
 
-export type EntryState =
-  | { name: 'waiting' }
-  | { name: 'encrypting' }
-  | { name: 'sending'; progress: number; offline: boolean }
-  | { name: 'saved'; preview: boolean }
-  /** The same picture is here already. */
-  | { name: 'known' }
-  | { name: 'failed'; message: string; final: boolean };
-
-export class Entry {
-  readonly key = newId();
-  readonly state = new Store<EntryState>({ name: 'waiting' });
+export class Entry extends QueueEntry {
   readonly thumb = new Store<string | null>(null);
-  readonly abort = new AbortController();
-  size: number;
 
   constructor(readonly source: Incoming) {
-    this.size = source.size;
+    super(source.name, source.size);
   }
 
-  get active(): boolean {
-    return ['waiting', 'encrypting', 'sending'].includes(this.state.value.name);
-  }
-
-  dropThumb(): void {
+  override drop(): void {
     if (this.thumb.value) URL.revokeObjectURL(this.thumb.value);
     this.thumb.set(null);
-  }
-}
-
-class Refused extends Error {
-  /** Final ones fail again however often they are tried. */
-  constructor(
-    message: string,
-    readonly final = true,
-  ) {
-    super(message);
   }
 }
 
@@ -106,17 +76,9 @@ export function previewPieces(
   };
 }
 
-/** Works through chosen pictures one after the other. What has started finishes while the app is
- *  locked, the rest waits until it is unlocked. */
-export class Uploads {
-  readonly entries = new Store<Entry[]>([]);
-  /** Changes whenever the number of finished pictures does. */
-  readonly saved = new Store(0);
-  /** Why nothing goes on, for example because the storage is full. */
-  readonly problem = new Store<string | null>(null);
-  private workers = 0;
+/** Brings pictures in and puts them into their albums. */
+export class Uploads extends UploadQueue<Entry> {
   private turn: Promise<unknown> = Promise.resolve();
-  private owner: string | null = null;
   /** Pictures that still have to be put into their album. */
   private unfiled = new Map<string, Set<string>>();
 
@@ -124,129 +86,26 @@ export class Uploads {
     private gallery: Gallery,
     session: Session,
   ) {
-    session.onUnlock(() => {
-      const { id } = session.account;
-      if (this.owner !== null && this.owner !== id) this.cancelAll();
-      this.owner = id;
-      this.start();
-    });
-    session.onLock(() => {
-      for (const entry of this.entries.value) entry.dropThumb();
-      this.clearDone();
-    });
-    session.onLogout(() => !this.unfinished);
-    addEventListener('beforeunload', (event) => {
-      if (this.unfinished) event.preventDefault();
-    });
+    super(session);
     addEventListener('online', () => void this.file());
   }
 
-  private get unfinished(): boolean {
+  protected get usable(): boolean {
+    return this.gallery.fresh.usable;
+  }
+
+  protected override get unfinished(): boolean {
     return this.active || this.unfiled.size > 0;
   }
 
-  get active(): boolean {
-    return this.entries.value.some((entry) => entry.active);
-  }
-
   add(sources: Incoming[]): void {
-    const entries = sources.map((source) => new Entry(source));
-    this.entries.set([...this.entries.value, ...entries]);
-    this.problem.set(null);
-    this.start();
+    this.push(sources.map((source) => new Entry(source)));
   }
 
-  cancel(entry: Entry): void {
-    entry.abort.abort();
-    entry.dropThumb();
-    this.entries.set(this.entries.value.filter((other) => other !== entry));
-    this.count();
-  }
-
-  cancelAll(): void {
-    for (const entry of this.entries.value) if (entry.active) this.cancel(entry);
-    this.problem.set(null);
-  }
-
-  retry(entry?: Entry): void {
-    for (const one of entry ? [entry] : this.entries.value) {
-      if (one.state.value.name === 'failed' && !one.state.value.final)
-        one.state.set({ name: 'waiting' });
-    }
-    this.problem.set(null);
-    this.start();
-  }
-
-  clearDone(): void {
-    for (const entry of this.entries.value) if (!entry.active) entry.dropThumb();
-    this.entries.set(this.entries.value.filter((entry) => entry.active));
-    this.count();
-  }
-
-  private count(): void {
-    const done = this.entries.value.filter(({ state }) =>
-      ['saved', 'known'].includes(state.value.name),
-    );
-    this.saved.set(done.length);
-    // Whether anything is still running depends on the states of the entries.
-    this.entries.set([...this.entries.value]);
-  }
-
-  private start(): void {
+  protected override start(): void {
     void this.file();
-    for (let n = this.workers; n < PARALLEL; n++) void this.work();
+    super.start();
   }
-
-  private async work(): Promise<void> {
-    this.workers++;
-    try {
-      while (await this.step());
-    } finally {
-      this.workers--;
-    }
-  }
-
-  /** Returns whether there may be more to do. */
-  private async step(): Promise<boolean> {
-    if (!this.gallery.fresh.usable || this.problem.value) return false;
-    const entry = this.entries.value.find(({ state }) => state.value.name === 'waiting');
-    if (!entry) return false;
-    entry.state.set({ name: 'encrypting' });
-    try {
-      await this.handle(entry);
-    } catch (error) {
-      if (entry.abort.signal.aborted) return true;
-      if (this.waits(error)) {
-        entry.state.set({ name: 'waiting' });
-        return false;
-      }
-      const message = error instanceof Refused ? error.message : messageFor(error);
-      entry.state.set({
-        name: 'failed',
-        message,
-        final: error instanceof Refused && error.final,
-      });
-      // The next ones would fail for the same reason.
-      if (error instanceof ApiError && ['quota_exceeded', 'server_full'].includes(error.code)) {
-        this.problem.set(message);
-        return false;
-      }
-    } finally {
-      this.count();
-    }
-    return true;
-  }
-
-  /** Locked, signed out or offline: goes on by itself later. */
-  private waits(error: unknown): boolean {
-    if (error instanceof OfflineError) {
-      setTimeout(() => this.start(), RETRY);
-      return true;
-    }
-    if (error instanceof VaultError) return error.code === 'locked';
-    return error instanceof ApiError && error.status === 401;
-  }
-
   /** Decoding large pictures needs a lot of memory, so only one at a time. */
   private alone<T>(action: () => Promise<T>): Promise<T> {
     const result = this.turn.then(action);
@@ -254,26 +113,15 @@ export class Uploads {
     return result;
   }
 
-  private async handle(entry: Entry): Promise<void> {
+  protected async handle(entry: Entry): Promise<void> {
     const prepared = await this.alone(() => this.prepare(entry));
     if (!prepared) {
       entry.state.set({ name: 'known' });
       return;
     }
     const { id, upload, preview } = prepared;
-    const show = () =>
-      entry.state.set({
-        name: 'sending',
-        progress: upload.sent.value / upload.total,
-        offline: upload.offline.value,
-      });
-    const stops = [upload.sent.subscribe(show), upload.offline.subscribe(show)];
-    try {
-      await upload.run(entry.abort.signal);
-    } finally {
-      for (const stop of stops) stop();
-    }
-    entry.state.set({ name: 'saved', preview });
+    await this.send(entry, upload);
+    entry.state.set({ name: 'saved', ...(!preview && { note: 'ohne Vorschau' }) });
     this.putInto(entry.source.albums, id);
     await this.gallery.fresh.refresh();
     if (!this.active) await this.file();

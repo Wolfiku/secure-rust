@@ -23,6 +23,10 @@ const PATHS = {
   send: 'M4 12L20 4l-5 16-4-7zM11 13l9-9',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  folder: 'M3 5h7l2 3h9v11H3z',
+  newFolder: 'M3 5h7l2 3h9v11H3zM12 11v5M9.5 13.5h5',
+  move: 'M3 5h7l2 3h9v11H3zM8 13.5h7M12.5 11l2.5 2.5-2.5 2.5',
+  blocks: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 } as const;
 

@@ -10,6 +10,8 @@ export interface Account extends LockedAccount {
   admin: boolean;
   modules: string[];
   quota: number | null;
+  /** Days that earlier versions of a file are kept, 0 for not at all. */
+  files: { versionDays: number };
   share: { maxSize: number; maxDays: number; requireLimit: boolean };
 }
 

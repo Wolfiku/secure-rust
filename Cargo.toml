@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/kdf-wasm", "crates/format-vectors", "crates/mod-notes", "crates/mod-gallery", "crates/mod-share", "crates/installer-gen", "apps/notes", "apps/gallery", "apps/share"]
+members = ["crates/core", "crates/kdf-wasm", "crates/format-vectors", "crates/mod-notes", "crates/mod-gallery", "crates/mod-share", "crates/mod-files", "crates/installer-gen", "apps/notes", "apps/gallery", "apps/share", "apps/files"]
 
 [workspace.package]
 version = "0.1.0"
@@ -20,6 +20,7 @@ rust-embed = "8.14.0"
 sr-core = { path = "crates/core" }
 sr-installer-gen = { path = "crates/installer-gen" }
 sr-mod-gallery = { path = "crates/mod-gallery" }
+sr-mod-files = { path = "crates/mod-files" }
 sr-mod-share = { path = "crates/mod-share" }
 sr-mod-notes = { path = "crates/mod-notes" }
 rusqlite = { version = "0.44.0", features = ["bundled"] }

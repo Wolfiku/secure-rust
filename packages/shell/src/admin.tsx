@@ -342,6 +342,7 @@ interface Settings {
   shareMaxSize: number;
   shareMaxDays: number;
   shareRequireLimit: boolean;
+  fileVersionDays: number;
   [key: string]: unknown;
 }
 
@@ -442,6 +443,7 @@ export function ServerPage() {
     );
   }
   const shares = app.modules.some(({ id }) => id === 'share');
+  const files = app.modules.some(({ id }) => id === 'files');
   const facts = [
     ['Version', status.version],
     ['Läuft seit', since(status.startedAt)],
@@ -451,7 +453,9 @@ export function ServerPage() {
           ['Belegt', bytes(status.sizes.share ?? 0)],
         ]
       : [
-          ['Datenbank', bytes(status.database)],
+          files
+            ? ['Belegt', bytes(Object.values(status.sizes).reduce((sum, size) => sum + size, 0))]
+            : ['Datenbank', bytes(status.database)],
           ['Freier Speicher', bytes(status.free)],
         ]),
   ];
@@ -632,8 +636,15 @@ export function ServerPage() {
             />
           </div>
         </Section>
-        <Section title="Speichergrenze" hint="Gilt für jeden Benutzer einzeln.">
-          <div class="narrow">
+        <Section
+          title={files ? 'Speicherplatz' : 'Speichergrenze'}
+          hint={
+            files
+              ? 'Gilt für jeden Benutzer einzeln. Papierkorb und frühere Versionen zählen mit.'
+              : 'Gilt für jeden Benutzer einzeln.'
+          }
+        >
+          <div class="narrow stack">
             <Select
               label="Speicher je Benutzer"
               value={settings.quota ?? 0}
@@ -646,6 +657,19 @@ export function ServerPage() {
               ]}
               onValue={(quota) => change({ quota: quota || null })}
             />
+            {files && (
+              <Select
+                label="Frühere Versionen aufheben"
+                value={settings.fileVersionDays}
+                options={[
+                  ...withCurrent([30, 90], settings.fileVersionDays || null).map(
+                    (days): [number, string] => [days, count(days, 'Tag', 'Tage')],
+                  ),
+                  [0, 'Gar nicht'],
+                ]}
+                onValue={(fileVersionDays) => change({ fileVersionDays })}
+              />
+            )}
           </div>
         </Section>
         <Section title="Letzte Ereignisse">

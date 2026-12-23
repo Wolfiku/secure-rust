@@ -8,7 +8,6 @@
     ".": "./src/index.tsx"
   },
   "dependencies": {
-    "fflate": "0.8.4",
-    "markdown-it": "15.2.1"
+    "fflate": "0.8.4"
   }
 }

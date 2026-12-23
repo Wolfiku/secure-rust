@@ -2,6 +2,7 @@ import { Zip, ZipPassThrough } from 'fflate';
 import { saveFile } from './save';
 
 export interface ZipSource {
+  /** Folders end with a slash and have no content. */
   path: string;
   date: Date;
   size: number;
@@ -98,11 +99,24 @@ export async function saveZips(
 export interface ZipItem {
   path: string;
   size: number;
+  /** As local time, archives know no other. */
+  modified: number;
   read(): Promise<Blob>;
 }
 
-/** Lists an archive without loading it. Returns null if it is none or a kind not supported. */
-export async function readZip(file: Blob): Promise<ZipItem[] | null> {
+const dosTime = (time: number, date: number): number =>
+  new Date(
+    1980 + (date >> 9),
+    ((date >> 5) & 15) - 1,
+    date & 31,
+    time >> 11,
+    (time >> 5) & 63,
+    (time & 31) * 2,
+  ).getTime();
+
+/** Lists an archive without loading it. Returns null if it is none or a kind not supported.
+ *  Folders come with a slash at the end if `folders` is set. */
+export async function readZip(file: Blob, folders = false): Promise<ZipItem[] | null> {
   const tail = file.slice(Math.max(0, file.size - 65_557));
   const end = new DataView(await tail.arrayBuffer());
   let at = end.byteLength - 22;
@@ -119,17 +133,23 @@ export async function readZip(file: Blob): Promise<ZipItem[] | null> {
     if (p + 46 > list.byteLength || list.getUint32(p, true) !== 0x02014b50) return null;
     const flags = list.getUint16(p + 8, true);
     const method = list.getUint16(p + 10, true);
+    const modified = dosTime(list.getUint16(p + 12, true), list.getUint16(p + 14, true));
     const packed = list.getUint32(p + 20, true);
     const size = list.getUint32(p + 24, true);
     const nameLength = list.getUint16(p + 28, true);
     const local = list.getUint32(p + 42, true);
     const path = text.decode(new Uint8Array(list.buffer, p + 46, nameLength));
     p += 46 + nameLength + list.getUint16(p + 30, true) + list.getUint16(p + 32, true);
+    if (folders && path.endsWith('/')) {
+      items.push({ path, size: 0, modified, read: () => Promise.resolve(new Blob([])) });
+      continue;
+    }
     // Folders, encrypted entries and rare methods.
     if (path.endsWith('/') || flags & 1 || ![0, 8].includes(method)) continue;
     items.push({
       path,
       size,
+      modified,
       async read() {
         const head = new DataView(await file.slice(local, local + 30).arrayBuffer());
         const start = local + 30 + head.getUint16(26, true) + head.getUint16(28, true);

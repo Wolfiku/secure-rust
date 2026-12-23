@@ -16,6 +16,7 @@ const testFor = (short: string) =>
 export const test = testFor('srn');
 export const galleryTest = testFor('srg');
 export const shareTest = testFor('srs');
+export const filesTest = testFor('srf');
 
 /** What the first page of each app offers, visible as soon as the app is open. */
 const opened = (page: Page) =>

@@ -1,0 +1,312 @@
+/* Pages about one picture or file, and what goes with a selection. */
+
+.button.with-icon {
+  padding: 0 16px 0 12px;
+}
+
+.button.primary.with-icon:hover {
+  color: #fff;
+}
+
+.button.back-link {
+  align-self: flex-start;
+  gap: 4px;
+  padding: 0 10px 0 0;
+}
+
+.button.back-link:hover {
+  text-decoration: none;
+}
+
+.damaged {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+/* Selection */
+
+.selection {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 68px;
+  margin-bottom: 16px;
+  padding: 0 24px;
+  color: #f4f6f6;
+  background: var(--slate);
+}
+
+.selection p {
+  margin-right: auto;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* On its own because it moves to the bottom of the screen on a phone. */
+.selection-actions {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  align-items: center;
+  width: fit-content;
+  height: 68px;
+  margin: -84px 24px 16px auto;
+}
+
+.selection .button.text,
+.dark-actions .button.text,
+.viewer-bar .button.text {
+  color: #f4f6f6;
+}
+
+.selection .button:hover,
+.dark-actions .button:hover,
+.viewer-bar .button:hover {
+  text-decoration: none;
+  background: rgb(255 255 255 / 0.1);
+}
+
+.dark-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.dark-actions .button.text {
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.dark-actions .button.text[aria-disabled='true'] {
+  color: var(--muted-dark);
+  background: none;
+}
+
+.selection :focus-visible,
+.viewer-bar :focus-visible,
+.viewer-side :focus-visible {
+  outline-color: var(--rust-light);
+}
+
+/* One picture */
+
+.viewer {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  color: #f4f6f6;
+  background: var(--ink);
+}
+
+.viewer .bar,
+.viewer .notice {
+  color: var(--ink);
+}
+
+.viewer > .notice {
+  border-radius: 0;
+}
+
+.viewer-bar {
+  flex: none;
+  min-height: 64px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewer-bar .back-link {
+  align-self: center;
+  max-width: 40%;
+  gap: 8px;
+  padding: 0 14px 0 8px;
+}
+
+.viewer-bar .back-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewer-bar > p {
+  margin: 0 auto;
+  font-size: 15px;
+  color: var(--muted-dark);
+}
+
+.viewer-main {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+}
+
+.viewer-side {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  background: var(--ink-deep);
+  touch-action: pan-y pinch-zoom;
+}
+
+.stage > img,
+.stage > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.stage > canvas {
+  image-rendering: pixelated;
+}
+
+.stage-text {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 16px 72px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted-dark);
+}
+
+.viewer-info {
+  flex: none;
+  width: 336px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  overflow-y: auto;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+.viewer-info h1,
+.edit-panel h1 {
+  font-size: 25px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.viewer-info .segment,
+.edit-panel .segment {
+  background: var(--segment);
+}
+
+.viewer-info .raw-text {
+  font-size: 16px;
+}
+
+.viewer-facts {
+  align-self: stretch;
+}
+
+.viewer-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  font-size: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.viewer-facts dt {
+  flex: none;
+  color: var(--muted);
+}
+
+.viewer-facts dd {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@container frame (max-width: 760px) {
+  .selection {
+    height: 60px;
+    padding: 0 16px;
+  }
+
+  /* Takes the place of the main navigation. */
+  .dark-actions {
+    position: absolute;
+    top: auto;
+    width: auto;
+    height: auto;
+    margin: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    background: var(--ink);
+  }
+
+  .dark-actions .button.text {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0 2px;
+    font-size: 13px;
+  }
+
+  .viewer {
+    padding-bottom: calc(64px + max(0px, env(safe-area-inset-bottom) - 6px));
+  }
+
+  .viewer-bar > p {
+    margin: 0 auto;
+    padding-right: 10%;
+  }
+
+  .viewer-main {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .viewer-side {
+    flex: none;
+  }
+
+  .stage {
+    flex: none;
+    height: 400px;
+  }
+
+  .viewer-info {
+    flex: 1 0 auto;
+    width: 100%;
+    padding: 20px 16px 32px;
+    overflow-y: visible;
+  }
+}

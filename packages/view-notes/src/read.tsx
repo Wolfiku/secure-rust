@@ -1,8 +1,8 @@
 import { bytes, messageFor, navigate, readRaw, useStore, when } from '@sr/client';
+import { Markdown, teaser } from '@sr/markdown';
 import { Link, useTitle } from '@sr/shell';
 import { Button, Icon, Problem, SearchField, Segment } from '@sr/ui';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { Markdown, teaser } from './markdown';
 import type { Note, Notes } from './notes';
 
 interface Entry {

@@ -93,8 +93,36 @@ function licences(app: string, modules: Iterable<string>): string {
   ] as const) {
     parts.push(`${title}\n\n${read('designs', 'fonts', file).toString('utf8').trim()}`);
   }
+  if (names.has('pdfjs-dist')) parts.push(...pdfLicences());
   parts.push(...rustLicences(app));
   return parts.join(`\n\n${'-'.repeat(72)}\n\n`) + '\n';
+}
+
+/** Fonts, character tables and decoders that pdf.js fetches only for documents that need them. */
+const PDF_FOLDERS = ['cmaps', 'iccs', 'standard_fonts', 'wasm'];
+
+function pdfFiles(): [string, Uint8Array][] {
+  return PDF_FOLDERS.flatMap((folder) => {
+    const from = join(root, 'node_modules', 'pdfjs-dist', folder);
+    return readdirSync(from)
+      .filter((file) => !/^quickjs|_nowasm_|^LICENSE/.test(file))
+      .map((file): [string, Uint8Array] => [
+        `pdf/${folder}/${file}`,
+        readFileSync(join(from, file)),
+      ]);
+  });
+}
+
+function pdfLicences(): string[] {
+  return PDF_FOLDERS.flatMap((folder) => {
+    const from = join(root, 'node_modules', 'pdfjs-dist', folder);
+    return readdirSync(from)
+      .filter((file) => file.startsWith('LICENSE') && !file.includes('QUICKJS'))
+      .map((file) => {
+        const text = readFileSync(join(from, file), 'utf8').replaceAll('\r', '').trim();
+        return `pdf.js: ${folder}, ${file}\n\n${text}`;
+      });
+  });
 }
 
 function programFiles(app: AppInfo): Plugin {
@@ -118,6 +146,9 @@ function programFiles(app: AppInfo): Plugin {
         const emit = (fileName: string, source: string | Uint8Array) =>
           this.emitFile({ type: 'asset', fileName, source });
         const modules = new Set<string>(this.getModuleIds());
+        if (Array.from(modules).some((id) => id.includes('pdfjs-dist'))) {
+          for (const [fileName, source] of pdfFiles()) emit(fileName, source);
+        }
         emit('licenses.txt', licences(app.id, modules));
         emit('icon.svg', read('assets', 'logos', `${app.id}.svg`));
         for (const size of [180, 192, 512]) {
@@ -144,7 +175,8 @@ function programFiles(app: AppInfo): Plugin {
           }),
         );
         const files = Object.keys(bundle)
-          .filter((name) => name.startsWith('assets/'))
+          // The PDF preview is large and loaded only when somebody opens one.
+          .filter((name) => name.startsWith('assets/') && !name.startsWith('assets/pdf'))
           .map((name) => `/${name}`)
           .sort();
         const version = createHash('sha256').update(files.join()).digest('hex').slice(0, 12);

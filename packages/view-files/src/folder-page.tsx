@@ -1,0 +1,690 @@
+import { bytes, count, messageFor, navigate, useStore, when, type Stored } from '@sr/client';
+import { Link, useAction, useTitle } from '@sr/shell';
+import { Button, Dialog, Icon, Input, Problem, SearchField, Segment, toast } from '@sr/ui';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { exportNodes, follow, fromFile, readDrop } from './archive';
+import { ConflictDialog, MoveDialog, RenameDialog } from './dialogs';
+import { textFor, type Files } from './files';
+import {
+  LOST,
+  ROOT,
+  childCount,
+  nameKey,
+  nameProblem,
+  pathOf,
+  pathText,
+  search,
+  shownFiles,
+  type FileNode,
+  type FolderNode,
+  type Meta,
+  type Node,
+  type Tree,
+} from './model';
+import { Tray } from './tray';
+import { interrupted, type Incoming } from './uploads';
+
+/** Longer lists are extended on demand. */
+const ROWS = 500;
+/** With more folders than this only the way to the open one is unfolded. */
+const UNFOLDED = 60;
+
+export const linkTo = (node: { kind: Node['kind']; id: string }): string =>
+  node.id === ROOT ? '/' : `/${node.kind === 'folder' ? 'ordner' : 'datei'}/${node.id}`;
+
+export const elements = (folder: FolderNode): string =>
+  count(childCount(folder), 'Element', 'Elemente');
+
+const changedAt = (node: Node): number =>
+  node.kind === 'folder' ? node.at : (node.current?.modified ?? 0);
+
+export function FolderPage({ files, id }: { files: Files; id: string }) {
+  const tree = useStore(files.tree);
+  const query = useStore(files.query);
+  const loaded = useStore(files.collection.loaded);
+  const offline = useStore(files.fresh.problem);
+  useStore(files.uploads.entries);
+  const [raw, setRaw] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [incoming, setIncoming] = useState<{
+    sources: Incoming[];
+    conflicts: Set<Incoming>;
+  } | null>(null);
+  const [over, setOver] = useState(false);
+  const last = useRef<string | null>(null);
+  /** Entered minus left elements. Has to outlast the drawing that a change of `over` causes. */
+  const depth = useRef(0);
+  const folder = tree.folders.get(id);
+  const searching = query.trim() !== '';
+  const nodes = useMemo<Node[]>(() => {
+    if (searching) return search(tree, query);
+    return folder ? [...folder.folders, ...shownFiles(folder)] : [];
+  }, [tree, query, folder]);
+  const chosen = nodes.filter((node) => selected.has(node.id));
+  const cut = interrupted(folder && !searching ? folder.files : [], files.uploads);
+  const writable = !!folder && !folder.damaged && id !== LOST;
+  useTitle(raw ? 'Auf dem Server' : searching ? 'Suche' : (folder?.name ?? 'Ordner'));
+
+  const none = () => setSelected(new Set());
+
+  useEffect(() => {
+    const end = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) none();
+    };
+    addEventListener('keydown', end);
+    return () => removeEventListener('keydown', end);
+  }, []);
+
+  /** Asks first if something would get into the way of what is there. */
+  const take = (sources: Incoming[]) => {
+    if (!folder) return;
+    const conflicts = new Set(
+      sources.filter((source) => {
+        const place = follow(folder, source.path);
+        return (
+          place && shownFiles(place).some(({ name }) => nameKey(name) === nameKey(source.name))
+        );
+      }),
+    );
+    if (conflicts.size > 0) setIncoming({ sources, conflicts });
+    else files.uploads.add(sources);
+  };
+
+  const drop = async (data: DataTransfer) => {
+    try {
+      const { files: dropped, folders } = await readDrop(data);
+      if (folders.length > 0) await files.createPaths(id, folders);
+      take(dropped.map(({ file, path }) => fromFile(file, id, 'both', path)));
+    } catch (error) {
+      toast(messageFor(error));
+    }
+  };
+
+  useEffect(() => {
+    if (!writable) return;
+    const has = (event: DragEvent) => event.dataTransfer?.types.includes('Files');
+    const enter = (event: DragEvent) => {
+      if (has(event)) setOver(++depth.current > 0);
+    };
+    const leave = (event: DragEvent) => {
+      if (has(event)) setOver(--depth.current > 0);
+    };
+    const move = (event: DragEvent) => {
+      if (has(event)) event.preventDefault();
+    };
+    const end = (event: DragEvent) => {
+      if (!event.dataTransfer || !has(event)) return;
+      event.preventDefault();
+      depth.current = 0;
+      setOver(false);
+      void drop(event.dataTransfer);
+    };
+    addEventListener('dragenter', enter);
+    addEventListener('dragleave', leave);
+    addEventListener('dragover', move);
+    addEventListener('drop', end);
+    return () => {
+      removeEventListener('dragenter', enter);
+      removeEventListener('dragleave', leave);
+      removeEventListener('dragover', move);
+      removeEventListener('drop', end);
+    };
+  });
+
+  const toggle = (node: Node, range: boolean) => {
+    const next = new Set(selected);
+    const from = nodes.findIndex((one) => one.id === last.current);
+    const to = nodes.indexOf(node);
+    if (range && from >= 0) {
+      for (const one of nodes.slice(Math.min(from, to), Math.max(from, to) + 1)) next.add(one.id);
+    } else if (!next.delete(node.id)) next.add(node.id);
+    // Finds are only a place, not a folder.
+    next.delete(LOST);
+    last.current = node.id;
+    setSelected(next);
+  };
+
+  let content: ComponentChildren;
+  if (raw) content = <ServerView files={files} />;
+  else if (!folder && !searching && loaded) {
+    content = (
+      <>
+        <h1 class="h1">Diesen Ordner gibt es nicht mehr</h1>
+        <p class="muted">Er wurde gelöscht oder liegt im Papierkorb.</p>
+        <div>
+          <Button onClick={() => navigate('/')}>Zu den Dateien</Button>
+        </div>
+      </>
+    );
+  } else {
+    content = (
+      <>
+        <div class="folder-title">
+          {!searching && <Crumbs tree={tree} id={id} />}
+          <h1>{searching ? 'Suche' : (folder?.name ?? 'Dateien')}</h1>
+          {id === LOST && !searching && (
+            <p class="muted">
+              Hier liegt, was in keinem Ordner mehr stand. Verschiebe es an einen Ort deiner Wahl.
+            </p>
+          )}
+        </div>
+        {creating && (
+          <NewFolder
+            files={files}
+            parent={writable ? id : ROOT}
+            onClose={() => setCreating(false)}
+          />
+        )}
+        {folder?.damaged && !searching && (
+          <p class="notice" role="alert">
+            Das Verzeichnis dieses Ordners ist beschädigt. Was sich von seinem Inhalt noch lesen
+            lässt, liegt unter „Wiedergefunden“.
+          </p>
+        )}
+        <Interrupted files={files} list={cut} />
+        {id === ROOT && tree.unknown.length > 0 && <Unknown files={files} />}
+        <Listing
+          key={searching ? 'search' : id}
+          tree={tree}
+          nodes={nodes}
+          selected={selected}
+          searching={searching}
+          onToggle={toggle}
+        />
+        <p class="muted" role="status">
+          {!loaded && !offline && 'Dateien werden geladen und entschlüsselt.'}
+          {loaded &&
+            nodes.length === 0 &&
+            cut.length === 0 &&
+            (searching
+              ? 'Nichts gefunden. Gesucht wird nur in deinem Browser, nicht auf dem Server.'
+              : folder?.damaged
+                ? ''
+                : 'Hier ist noch nichts. Lade Dateien hoch oder ziehe sie in dieses Fenster.')}
+        </p>
+      </>
+    );
+  }
+
+  return (
+    <div class="files">
+      <Sidebar files={files} tree={tree} current={raw || searching ? null : id} />
+      <div class="files-main">
+        {chosen.length > 0 && !raw ? (
+          <SelectionBar files={files} nodes={chosen} onEnd={none} />
+        ) : (
+          <div class="files-tools">
+            <SearchField
+              label="Alle Dateien durchsuchen"
+              value={query}
+              onValue={(value) => {
+                setRaw(false);
+                none();
+                files.query.set(value);
+              }}
+            />
+            <label class={writable ? 'button primary with-icon pick' : 'button with-icon pick off'}>
+              <Icon name="upload" />
+              Hochladen
+              <input
+                class="sr-only"
+                type="file"
+                multiple
+                disabled={!writable}
+                onChange={(event) => {
+                  const picked = [...(event.currentTarget.files ?? [])];
+                  event.currentTarget.value = '';
+                  take(picked.map((file) => fromFile(file, id)));
+                }}
+              />
+            </label>
+            <Segment
+              label="Ansicht"
+              value={raw ? 'raw' : 'plain'}
+              options={[
+                ['plain', 'Lesbar'],
+                ['raw', 'Auf dem Server'],
+              ]}
+              onValue={(value) => setRaw(value === 'raw')}
+            />
+            <Button
+              class="with-icon new-folder"
+              aria-label="Neuer Ordner"
+              disabled={!writable}
+              onClick={() => {
+                setRaw(false);
+                files.query.set('');
+                setCreating(true);
+              }}
+            >
+              <Icon name="newFolder" />
+              <span>Neuer Ordner</span>
+            </Button>
+          </div>
+        )}
+        <Problem>{offline}</Problem>
+        <UploadNote files={files} />
+        {content}
+      </div>
+      <Tray uploads={files.uploads} />
+      {over && <div class="drop-over">Loslassen, um hier hochzuladen</div>}
+      {incoming && <ConflictDialog files={files} {...incoming} onClose={() => setIncoming(null)} />}
+    </div>
+  );
+}
+
+function UploadNote({ files }: { files: Files }) {
+  const entries = useStore(files.uploads.entries);
+  const saved = useStore(files.uploads.saved);
+  const shown = useStore(files.uploads.shown);
+  if (shown || !files.uploads.active) return null;
+  return (
+    <p class="notice plain damaged">
+      <span>
+        Wird hochgeladen, {saved} von {entries.length} gespeichert.
+      </span>
+      <Button kind="text" onClick={() => files.uploads.shown.set(true)}>
+        Ansehen
+      </Button>
+    </p>
+  );
+}
+
+function Crumbs({ tree, id }: { tree: Tree; id: string }) {
+  const path = pathOf(tree, id).slice(0, -1);
+  if (path.length === 0) return null;
+  return (
+    <nav class="crumbs" aria-label="Pfad">
+      {path.map((folder) => (
+        <span key={folder.id}>
+          <Link to={linkTo(folder)}>{folder.name}</Link>
+          <Icon name="next" size={14} />
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+function Sidebar({ files, tree, current }: { files: Files; tree: Tree; current: string | null }) {
+  const usage = useStore(files.usage);
+  const all = tree.folders.size <= UNFOLDED;
+  const way = new Set(pathOf(tree, current).map(({ id }) => id));
+  const branch = (folder: FolderNode, level: number): ComponentChildren => (
+    <li key={folder.id}>
+      <Link
+        to={linkTo(folder)}
+        class={`tree-node level-${Math.min(level, 8)}`}
+        aria-current={folder.id === current ? 'page' : undefined}
+      >
+        <Icon name="folder" size={16} filled />
+        <span>{folder.name}</span>
+      </Link>
+      {folder.folders.length > 0 && (all || level === 0 || way.has(folder.id)) && (
+        <ul>{folder.folders.map((child) => branch(child, level + 1))}</ul>
+      )}
+    </li>
+  );
+  return (
+    <div class="files-side">
+      <nav aria-label="Ordner">
+        <ul>{branch(tree.root, 0)}</ul>
+      </nav>
+      {usage && (
+        <div class="files-usage">
+          <p>
+            {usage.quota
+              ? `${bytes(usage.total)} von ${bytes(usage.quota)} belegt`
+              : `${bytes(usage.total)} belegt`}
+          </p>
+          {usage.quota && (
+            <div class="usage-bar" aria-hidden="true">
+              <span style={{ width: `${Math.min(100, (usage.total / usage.quota) * 100)}%` }} />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NewFolder({ files, parent, onClose }: { files: Files; parent: string; onClose(): void }) {
+  const [name, setName] = useState('');
+  const [wrong, setWrong] = useState<string | null>(null);
+  const { busy, error, run } = useAction(textFor);
+  return (
+    <form
+      class="inline-form new-folder-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const problem = nameProblem(name);
+        setWrong(problem);
+        if (!problem) {
+          void run(() => files.createFolder(parent, name).then(onClose));
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose();
+      }}
+    >
+      <div class="inline-field">
+        <Input
+          label="Name des Ordners"
+          value={name}
+          onValue={setName}
+          error={wrong ?? error}
+          maxLength={200}
+          autoComplete="off"
+          autoFocus
+        />
+      </div>
+      <div class="buttons">
+        <Button kind="primary" type="submit" class="tall" busy={busy}>
+          Anlegen
+        </Button>
+        <Button class="tall" onClick={onClose}>
+          Abbrechen
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Listing({
+  tree,
+  nodes,
+  selected,
+  searching,
+  onToggle,
+}: {
+  tree: Tree;
+  nodes: Node[];
+  selected: ReadonlySet<string>;
+  searching: boolean;
+  onToggle(node: Node, range: boolean): void;
+}) {
+  const [limit, setLimit] = useState(ROWS);
+  if (nodes.length === 0) return null;
+  return (
+    <>
+      <div class="listing">
+        <Heads />
+        <ul class="listing-rows">
+          {nodes.slice(0, limit).map((node) => {
+            const size = node.kind === 'folder' ? elements(node) : bytes(node.current?.size ?? 0);
+            const at = changedAt(node);
+            const date = at > 0 ? when(at) : '';
+            return (
+              <li key={node.id} class={selected.has(node.id) ? 'entry selected' : 'entry'}>
+                <label class="entry-check">
+                  <input
+                    type="checkbox"
+                    aria-label={`${node.name} auswählen`}
+                    checked={selected.has(node.id)}
+                    disabled={node.id === LOST}
+                    onClick={(event) => {
+                      onToggle(node, event.shiftKey);
+                    }}
+                  />
+                </label>
+                <Link class="entry-link" to={linkTo(node)}>
+                  <NodeIcon kind={node.kind} />
+                  <span class="entry-name">
+                    <span>{node.name}</span>
+                    {searching && node.parent && (
+                      <span class="small">In {pathText(tree, node.parent)}</span>
+                    )}
+                    {node.damaged && <span class="small bad">Beschädigt</span>}
+                    <span class="small entry-meta">{[date, size].filter(Boolean).join(', ')}</span>
+                  </span>
+                </Link>
+                <span class="entry-date">{date}</span>
+                <span class="entry-size">{size}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <More total={nodes.length} limit={limit} onMore={() => setLimit(limit + ROWS)} />
+    </>
+  );
+}
+
+const Heads = () => (
+  <div class="listing-heads" aria-hidden="true">
+    <span>Name</span>
+    <span>Geändert</span>
+    <span>Größe</span>
+  </div>
+);
+
+export const NodeIcon = ({ kind }: { kind: Node['kind'] }) => (
+  <span class={kind === 'folder' ? 'node-icon folder' : 'node-icon'}>
+    <Icon name={kind} size={kind === 'folder' ? 22 : 24} filled={kind === 'folder'} />
+  </span>
+);
+
+function More({ total, limit, onMore }: { total: number; limit: number; onMore(): void }) {
+  if (total <= limit) return null;
+  return (
+    <div class="page-head">
+      <p class="muted">
+        {limit} von {total.toLocaleString('de-DE')} werden gezeigt.
+      </p>
+      <Button onClick={onMore}>Weitere anzeigen</Button>
+    </div>
+  );
+}
+
+function ServerView({ files }: { files: Files }) {
+  const items = useStore(files.collection.items);
+  const [limit, setLimit] = useState(ROWS);
+  const rows = useMemo<Stored<Meta>[]>(
+    () => [...items.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
+    [items],
+  );
+  return (
+    <>
+      <div class="folder-title">
+        <h1>So sieht es der Server</h1>
+        <p class="muted server-hint">
+          Keine Namen, keine Ordner, keine Dateitypen. Der Server kennt nur Zeitpunkt und gerundete
+          Größe jedes Blocks.
+        </p>
+      </div>
+      {rows.length > 0 && (
+        <div class="listing">
+          <Heads />
+          <ul class="listing-rows">
+            {rows.slice(0, limit).map(({ id, updatedAt, size }) => (
+              <li key={id} class="entry">
+                <span class="entry-check" />
+                <span class="entry-link">
+                  <span class="node-icon blocks">
+                    <Icon name="blocks" size={22} filled />
+                  </span>
+                  <span class="entry-name">
+                    <span class="mono">{id}</span>
+                    <span class="small entry-meta">
+                      {when(updatedAt)}, {bytes(size)}
+                    </span>
+                  </span>
+                </span>
+                <span class="entry-date">{when(updatedAt)}</span>
+                <span class="entry-size">{bytes(size)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <More total={rows.length} limit={limit} onMore={() => setLimit(limit + ROWS)} />
+      {rows.length === 0 && <p class="muted">Auf dem Server liegt noch nichts von dir.</p>}
+    </>
+  );
+}
+
+function SelectionBar({ files, nodes, onEnd }: { files: Files; nodes: Node[]; onEnd(): void }) {
+  const [open, setOpen] = useState<'move' | 'rename' | null>(null);
+  const { busy, run } = useAction(textFor);
+  const [only] = nodes.length === 1 ? nodes : [];
+  const act = (action: () => Promise<unknown>) => void run(() => files.attempt(action));
+  const finish = (done: boolean) => {
+    setOpen(null);
+    if (done) onEnd();
+  };
+  return (
+    <>
+      <div class="files-selection">
+        <div class="selection">
+          <Button kind="text" square aria-label="Auswahl aufheben" onClick={onEnd}>
+            <Icon name="close" />
+          </Button>
+          <p role="status">{nodes.length.toLocaleString('de-DE')} ausgewählt</p>
+        </div>
+        <div class="dark-actions">
+          <Button
+            kind="text"
+            busy={busy}
+            onClick={() =>
+              act(async () => {
+                if (only?.kind === 'file' && only.current) {
+                  await files.download(only, only.current);
+                } else toast(await exportNodes(files, nodes, only?.name ?? 'dateien'));
+              })
+            }
+          >
+            <Icon name="download" />
+            <span>Laden</span>
+          </Button>
+          {only && (
+            <Button kind="text" busy={busy} onClick={() => setOpen('rename')}>
+              <Icon name="edit" />
+              <span>Umbenennen</span>
+            </Button>
+          )}
+          <Button kind="text" busy={busy} onClick={() => setOpen('move')}>
+            <Icon name="move" />
+            <span>Verschieben</span>
+          </Button>
+          <Button
+            kind="text"
+            busy={busy}
+            onClick={() =>
+              act(async () => {
+                await discard(files, nodes);
+                onEnd();
+              })
+            }
+          >
+            <Icon name="trash" />
+            <span>Löschen</span>
+          </Button>
+        </div>
+      </div>
+      {open === 'move' && <MoveDialog files={files} nodes={nodes} onClose={finish} />}
+      {open === 'rename' && only && <RenameDialog files={files} node={only} onClose={finish} />}
+    </>
+  );
+}
+
+export async function discard(files: Files, nodes: Node[]): Promise<void> {
+  const ids = nodes.map(({ id }) => id);
+  await files.discard(ids);
+  const text = nodes.length === 1 ? `„${nodes[0]!.name}“ liegt` : `${nodes.length} Elemente liegen`;
+  toast(`${text} im Papierkorb.`, {
+    label: 'Rückgängig',
+    run: () => void files.attempt(() => files.restore(ids)),
+  });
+}
+
+/** Uploads that were cut off, for example because the window was closed. */
+function Interrupted({ files, list }: { files: Files; list: FileNode[] }) {
+  const { busy, error, run } = useAction(textFor);
+  return (
+    <>
+      {list.slice(0, 5).map((file) => {
+        const version = file.open.find(({ id }) => !files.uploads.isClaimed(id))!;
+        return (
+          <div class="notice plain damaged" key={version.id}>
+            <span>
+              „{file.name}“ ist noch nicht vollständig hochgeladen. Läuft das nicht gerade auf einem
+              anderen Gerät, dann wähle dieselbe Datei noch einmal, und es geht an derselben Stelle
+              weiter.
+            </span>
+            <div class="buttons">
+              <label class="button pick">
+                Datei wählen
+                <input
+                  class="sr-only"
+                  type="file"
+                  aria-label={`Datei für „${file.name}“ wählen`}
+                  onChange={(event) => {
+                    const [picked] = event.currentTarget.files ?? [];
+                    event.currentTarget.value = '';
+                    if (!picked) return;
+                    const source = fromFile(picked, file.parent, 'version');
+                    files.uploads.add([{ ...source, name: file.name, resume: version.id }]);
+                  }}
+                />
+              </label>
+              <Button
+                kind="text"
+                busy={busy}
+                aria-label={`Upload von „${file.name}“ verwerfen`}
+                onClick={() => void run(() => files.dropVersion(file.id, version.id))}
+              >
+                Verwerfen
+              </Button>
+            </div>
+          </div>
+        );
+      })}
+      {list.length > 5 && (
+        <p class="muted">
+          Dazu {count(list.length - 5, 'weiterer Upload', 'weitere Uploads')}, die nicht vollständig
+          sind. Nach zwei Tagen räumt der Server sie auf.
+        </p>
+      )}
+      <Problem>{error}</Problem>
+    </>
+  );
+}
+
+function Unknown({ files }: { files: Files }) {
+  const { unknown } = useStore(files.tree);
+  const [asking, setAsking] = useState(false);
+  const { busy, error, run } = useAction(textFor);
+  return (
+    <div class="notice damaged">
+      <span>
+        {unknown.length === 1
+          ? 'Ein Eintrag auf dem Server ist beschädigt und lässt sich keiner Datei zuordnen.'
+          : `${unknown.length} Einträge auf dem Server sind beschädigt und lassen sich keiner Datei zuordnen.`}{' '}
+        Alles, was du hier siehst, ist davon nicht betroffen.
+      </span>
+      <Button kind="text" onClick={() => setAsking(true)}>
+        Entfernen
+      </Button>
+      {asking && (
+        <Dialog title="Beschädigte Einträge entfernen?" onClose={() => setAsking(false)}>
+          <p class="muted">
+            Vielleicht gibt es eine Sicherung des Servers, in der sie noch heil sind. Nach dem
+            Entfernen sind sie hier endgültig weg.
+          </p>
+          <Problem>{error}</Problem>
+          <div class="actions">
+            <Button onClick={() => setAsking(false)}>Abbrechen</Button>
+            <Button
+              kind="primary"
+              busy={busy}
+              onClick={() => void run(() => files.removeUnknown())}
+            >
+              Entfernen
+            </Button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}

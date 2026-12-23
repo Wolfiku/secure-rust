@@ -74,7 +74,14 @@ export async function createShare(
       new Uint8Array(await crypto.subtle.digest('SHA-256', keys.proof)) as Bytes,
     ),
   };
-  if (blockKey) handOver({ id: sealed.id, app: 'share', userId: ZERO_ID.slice(), key: blockKey });
+  if (blockKey)
+    handOver({
+      as: sealed.id,
+      id: sealed.id,
+      app: 'share',
+      userId: ZERO_ID.slice(),
+      key: blockKey,
+    });
   return sealed;
 }
 

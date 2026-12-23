@@ -212,6 +212,8 @@ enum Operation {
         id: Id,
         rev: i64,
         meta: Blob,
+        /// A file turns into an old version of itself and back.
+        kind: Option<Kind>,
     },
     Delete {
         id: Id,
@@ -225,6 +227,15 @@ enum Operation {
 enum Kind {
     Content,
     Aux,
+}
+
+impl Kind {
+    fn name(&self) -> &'static str {
+        match self {
+            Kind::Content => "content",
+            Kind::Aux => "aux",
+        }
+    }
 }
 
 /// All operations succeed together or none does. Moving a file touches two folders, and a crash
@@ -282,10 +293,7 @@ fn apply(state: &AppState, tx: &Connection, user: Id, operation: Operation) -> A
                     id,
                     user,
                     module,
-                    match kind {
-                        Kind::Content => "content",
-                        Kind::Aux => "aux",
-                    },
+                    kind.name(),
                     if chunks == 0 { "ready" } else { "open" },
                     next_seq(tx)?,
                     now,
@@ -297,9 +305,14 @@ fn apply(state: &AppState, tx: &Connection, user: Id, operation: Operation) -> A
             if inserted == 0 {
                 return Err(ApiError::conflict("exists").with("id", id.to_string()));
             }
-            Ok(json!({ "id": id, "rev": 1, "updatedAt": now }))
+            Ok(json!({ "id": id, "rev": 1, "updatedAt": now, "size": size }))
         }
-        Operation::Update { id, rev, meta } => {
+        Operation::Update {
+            id,
+            rev,
+            meta,
+            kind,
+        } => {
             check_meta(&meta)?;
             let row = find(state, tx, user, id)?;
             if row.rev != rev {
@@ -315,12 +328,21 @@ fn apply(state: &AppState, tx: &Connection, user: Id, operation: Operation) -> A
                 check_quota(tx, user, new - old)?;
                 state.blobs.has_room(meta.0.len())?;
             }
+            let size = size - old + new;
             tx.execute(
-                "UPDATE objects SET meta = ?2, rev = ?3, seq = ?4, updated_at = ?5, size = ?6
-                 WHERE id = ?1",
-                params![id, meta, rev + 1, next_seq(tx)?, now, size - old + new],
+                "UPDATE objects SET meta = ?2, rev = ?3, seq = ?4, updated_at = ?5, size = ?6,
+                 kind = ifnull(?7, kind) WHERE id = ?1",
+                params![
+                    id,
+                    meta,
+                    rev + 1,
+                    next_seq(tx)?,
+                    now,
+                    size,
+                    kind.as_ref().map(Kind::name)
+                ],
             )?;
-            Ok(json!({ "id": id, "rev": rev + 1, "updatedAt": now }))
+            Ok(json!({ "id": id, "rev": rev + 1, "updatedAt": now, "size": size }))
         }
         Operation::Delete { id, rev } => {
             let row = find(state, tx, user, id)?;

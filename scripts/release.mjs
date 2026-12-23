@@ -23,7 +23,7 @@ import { root, rustEnv } from './rust-env.mjs';
 
 const out = join(root, 'dist');
 const TARGETS = { x86_64: 'x86_64-unknown-linux-musl', aarch64: 'aarch64-unknown-linux-musl' };
-const APPS = { notes: 'srn', gallery: 'srg', share: 'srs' };
+const APPS = { notes: 'srn', gallery: 'srg', share: 'srs', files: 'srf' };
 
 const stop = (message) => {
   console.error(message);

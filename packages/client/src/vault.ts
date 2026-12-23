@@ -1,4 +1,5 @@
 import type {
+  Hasher,
   Recipient,
   Sealer,
   Vault,
@@ -6,7 +7,7 @@ import type {
   WorkerRequest,
   WorkerResponse,
 } from '@sr/crypto/protocol';
-import { spawnRecipient, spawnSealer, spawnVault } from '@sr/crypto/spawn';
+import { spawnHasher, spawnRecipient, spawnSealer, spawnVault } from '@sr/crypto/spawn';
 
 export class VaultError extends Error {
   constructor(readonly code: VaultErrorCode) {
@@ -87,8 +88,11 @@ export const openRecipient = (): WorkerClient<Recipient> =>
 
 export type RecipientClient = ReturnType<typeof openRecipient>;
 
-/** Encrypts running uploads and survives locking. Knows only the keys of these uploads. */
+/** Encrypts and decrypts running transfers and survives locking. Knows only their keys. */
 export const sealer = new WorkerClient<Sealer>(spawnSealer);
+
+/** Fingerprints files. */
+export const hasher = new WorkerClient<Hasher>(spawnHasher);
 
 /** Holds the keys of the account. */
 export const vault: WorkerClient<Vault> = new WorkerClient<Vault>(() => {

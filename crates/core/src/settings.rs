@@ -36,6 +36,8 @@ pub struct Settings {
     pub share_max_size: i64,
     pub share_max_days: i64,
     pub share_require_limit: bool,
+    /// How long the browser keeps earlier versions of a file, 0 for not at all.
+    pub file_version_days: i64,
 }
 
 impl Default for Settings {
@@ -50,6 +52,7 @@ impl Default for Settings {
             share_max_size: 500 * MB,
             share_max_days: 30,
             share_require_limit: false,
+            file_version_days: 30,
         }
     }
 }
@@ -63,6 +66,7 @@ impl Settings {
             && (1..=365).contains(&self.backup_keep)
             && (MB..=10 * GB).contains(&self.share_max_size)
             && (1..=365).contains(&self.share_max_days)
+            && (0..=3650).contains(&self.file_version_days)
             && self
                 .disabled_modules
                 .iter()

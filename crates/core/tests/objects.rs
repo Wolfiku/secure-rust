@@ -80,6 +80,44 @@ async fn a_batch_is_all_or_nothing() {
 }
 
 #[tokio::test]
+async fn an_old_version_no_longer_counts_as_a_file() {
+    let server = Server::new();
+    let user = server.admin().await;
+    server.create(&user, &hex(50), "files", 0).await;
+    let update = |rev: i64, extra: Value| {
+        let mut change = json!({ "op": "update", "id": hex(50), "rev": rev, "meta": meta(2) });
+        change
+            .as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        operation(change)
+    };
+    for (rev, extra, kind) in [
+        (1, json!({ "kind": "aux" }), "aux"),
+        (2, json!({}), "aux"),
+        (3, json!({ "kind": "content" }), "content"),
+    ] {
+        let answer = server
+            .post("/api/objects/batch", &user, update(rev, extra))
+            .await;
+        assert_eq!(answer.status, 200);
+        let list = server.get("/api/objects?module=files", &user).await.json();
+        assert_eq!(list["items"][0]["kind"], kind);
+        assert_eq!(list["items"][0]["size"], answer.json()[0]["size"]);
+    }
+    let users = server.get("/api/admin/users", &user).await.json();
+    assert_eq!(users[0]["counts"]["files"], 1);
+    let wrong = server
+        .post(
+            "/api/objects/batch",
+            &user,
+            update(4, json!({ "kind": "folder" })),
+        )
+        .await;
+    assert!(wrong.status.is_client_error());
+}
+
+#[tokio::test]
 async fn uploads_resume_and_blocks_never_change() {
     let server = Server::new();
     let user = server.admin().await;

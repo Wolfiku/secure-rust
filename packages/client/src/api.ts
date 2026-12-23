@@ -25,6 +25,11 @@ export const onSessionEnd = (listener: Listener): void => {
   ended = listener;
 };
 
+let ahead = 0;
+
+/** Deadlines must not depend on a wrong clock in this device. */
+export const serverNow = (): number => Date.now() + ahead;
+
 export async function request(
   method: string,
   path: string,
@@ -52,6 +57,12 @@ export async function request(
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new OfflineError();
+  }
+  const date = Date.parse(response.headers.get('date') ?? '');
+  if (date) {
+    const difference = date - Date.now();
+    // The header knows only whole seconds, which must not shake the order of what happens here.
+    ahead = Math.abs(difference) < 5000 ? 0 : difference;
   }
   if (response.ok) return response;
   throw failure(path, response.status, await response.text().catch(() => ''));

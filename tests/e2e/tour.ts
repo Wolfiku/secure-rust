@@ -24,6 +24,10 @@ const SCROLLERS = [
   '.viewer-info',
   '.edit-main',
   '.edit-panel',
+  '.files-main',
+  '.files-side nav',
+  '.sheets',
+  '.tray-body',
 ].join(', ');
 
 interface Words {

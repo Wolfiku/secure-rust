@@ -11,6 +11,8 @@ export interface Stored<T> {
   updatedAt: number;
   chunks: number;
   size: number;
+  /** False while blocks are missing. Only collections that ask for them have such objects. */
+  ready: boolean;
   /** Null when the content cannot be decrypted. */
   value: T | null;
 }
@@ -37,6 +39,7 @@ interface Written {
   id: string;
   rev: number;
   updatedAt: number;
+  size: number;
 }
 
 export type Operation =
@@ -48,7 +51,7 @@ export type Operation =
       meta: string;
       chunks?: number;
     }
-  | { op: 'update'; id: string; rev: number; meta: string }
+  | { op: 'update'; id: string; rev: number; meta: string; kind?: 'content' | 'aux' }
   | { op: 'delete'; id: string; rev?: number };
 
 export const writeBatch = (operations: Operation[]): Promise<Written[]> =>
@@ -58,6 +61,20 @@ export const newId = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
+
+/** One step of a transaction. */
+export type Change<T> =
+  | {
+      op: 'create';
+      id: string;
+      kind: 'content' | 'aux';
+      value: T;
+      /** For content in blocks. Gives the object a key for them and leaves it open. */
+      chunks?: number;
+    }
+  | { op: 'update'; id: string; value: T; kind?: 'content' | 'aux' }
+  /** With `guard` only if nobody has changed it meanwhile. */
+  | { op: 'delete'; id: string; guard?: boolean };
 
 export type Items<T> = ReadonlyMap<string, Stored<T>>;
 
@@ -70,7 +87,11 @@ export class Collection<T> {
   /** Grows with every clear, so that late answers cannot fill an emptied collection. */
   private era = 0;
 
-  constructor(readonly app: App) {}
+  constructor(
+    readonly app: App,
+    /** Also show uploads that are not finished. */
+    private withOpen = false,
+  ) {}
 
   /** Fetches changes since the last call. Parallel calls share one request. */
   sync(): Promise<void> {
@@ -84,7 +105,9 @@ export class Collection<T> {
     const era = this.era;
     for (;;) {
       const page = await api.get<Page>(`/objects?module=${this.app}&since=${this.cursor}`);
-      const ready = page.items.filter((item) => item.state === 'ready');
+      const ready = page.items.filter(
+        ({ state }) => state === 'ready' || (state === 'open' && this.withOpen),
+      );
       const opened = await vault.call(
         'openMany',
         this.app,
@@ -97,9 +120,10 @@ export class Collection<T> {
         // An answer to an older request must not undo what was written meanwhile.
         if ((next.get(item.id)?.rev ?? 0) > item.rev) return;
         const result = opened[index];
-        const { id, kind, rev, createdAt, updatedAt, chunks, size } = item;
+        const { id, kind, state, rev, createdAt, updatedAt, chunks, size } = item;
+        const ready = state === 'ready';
         const value = result?.ok ? (result.value as T) : null;
-        next.set(id, { id, kind, rev, createdAt, updatedAt, chunks, size, value });
+        next.set(id, { id, kind, ready, rev, createdAt, updatedAt, chunks, size, value });
       });
       this.cursor = page.cursor;
       if (page.items.length > 0) this.items.set(next);
@@ -116,11 +140,12 @@ export class Collection<T> {
     this.put({
       id,
       kind,
+      ready: true,
       rev: written.rev,
       createdAt: written.updatedAt,
       updatedAt: written.updatedAt,
       chunks: 0,
-      size: 0,
+      size: written.size,
       value,
     });
   }
@@ -195,6 +220,95 @@ export class Collection<T> {
       if (item && (items.get(id)?.rev ?? rev) < rev) items.set(id, { ...item, rev, updatedAt });
     }
     this.items.set(items);
+  }
+
+  private turn: Promise<unknown> = Promise.resolve();
+
+  /** Writes all changes or none. `build` sees the newest state and is asked again when another
+   *  device was faster, so it must not do anything but describe the changes. */
+  transact(build: (items: Items<T>) => Change<T>[]): Promise<void> {
+    const result = this.turn.then(async () => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await this.write(build(this.items.value));
+        } catch (error) {
+          const lost = error instanceof ApiError && ['stale', 'not_found'].includes(error.code);
+          if (!lost || attempt === 4) throw error;
+          await this.sync();
+        }
+      }
+    });
+    this.turn = result.catch(() => {});
+    return result;
+  }
+
+  private async write(changes: Change<T>[]): Promise<void> {
+    const era = this.era;
+    const operations: Operation[] = [];
+    for (const change of changes) {
+      const { id } = change;
+      const rev = this.items.value.get(id)?.rev;
+      if (change.op === 'delete') {
+        operations.push({ op: 'delete', id, ...(change.guard && rev && { rev }) });
+        continue;
+      }
+      if (change.op === 'create' && change.chunks) await vault.call('newBlockKey', id);
+      const meta = await vault.call('seal', this.app, id, change.value);
+      if (change.op === 'create') {
+        const { kind, chunks } = change;
+        operations.push({
+          op: 'create',
+          id,
+          module: this.app,
+          kind,
+          meta,
+          ...(chunks && { chunks }),
+        });
+      } else {
+        const { kind } = change;
+        operations.push({ op: 'update', id, rev: rev ?? 0, meta, ...(kind && { kind }) });
+      }
+    }
+    if (operations.length === 0) return;
+    const written = await writeBatch(operations);
+    if (era !== this.era) return;
+    const items = new Map(this.items.value);
+    changes.forEach((change, index) => {
+      const { id } = change;
+      const answer = written[index];
+      if (change.op === 'delete' || !answer) {
+        items.delete(id);
+        return;
+      }
+      const { rev, updatedAt, size } = answer;
+      const old = items.get(id);
+      if ((old?.rev ?? 0) >= rev) return;
+      items.set(id, {
+        id,
+        kind: change.kind ?? old?.kind ?? 'content',
+        ready: old?.ready ?? !(change.op === 'create' && change.chunks),
+        rev,
+        createdAt: old?.createdAt ?? updatedAt,
+        updatedAt,
+        chunks: old?.chunks ?? (change.op === 'create' ? (change.chunks ?? 0) : 0),
+        size,
+        value: change.value,
+      });
+    });
+    this.items.set(items);
+  }
+
+  /** Notes that all blocks of these have arrived, before the next sync says so. */
+  finished(ids: Iterable<string>): void {
+    const items = new Map(this.items.value);
+    let changed = false;
+    for (const id of ids) {
+      const item = items.get(id);
+      if (!item || item.ready) continue;
+      items.set(id, { ...item, ready: true });
+      changed = true;
+    }
+    if (changed) this.items.set(items);
   }
 
   /** Deletes what is still there. */
