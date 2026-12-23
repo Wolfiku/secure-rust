@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bild bearbeiten</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0;background:#EDF0F1}
+a{color:#97331A}a:hover{color:#6E2411}
+:focus-visible{outline:3px solid #A3381A;outline-offset:2px}
+@media (max-width:760px){.eb{flex-direction:column}.es{flex:none!important;padding:20px!important}.ep{width:auto!important;padding:24px 16px 40px!important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; color: #172024; background: #EDF0F1">
+<header style="min-height: 64px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #CCD4D7">
+<a href="Bild.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; font: inherit; font-size: 15px; font-weight: 500; color: #97331A; background: none; border: 0; text-decoration: none; cursor: pointer; margin-right: auto; padding: 0 10px 0 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg><span>Zurück</span></a>
+<button type="button" onClick="{{ reset }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; font: inherit; font-size: 15px; font-weight: 500; color: #97331A; background: none; border: 0; text-decoration: none; cursor: pointer">Zurücksetzen</button>
+<a href="Bild.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #A3381A; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer">Speichern</a>
+</header>
+<div class="eb" style="flex: 1 1 auto; display: flex">
+<div class="es" style="flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 40px; display: flex; align-items: center; justify-content: center; background: #0E1518; overflow: hidden">
+<div style="position: relative; width: 100%; max-width: 800px; aspect-ratio: 3 / 2; transform: {{ rot }}">
+<img src="img/a01.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.32; filter: {{ fil }}">
+<img src="img/a01.jpg" alt="Waldkamm im Dunst, Bildausschnitt" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: {{ clip }}; filter: {{ fil }}">
+<div aria-hidden="true" style="position: absolute; top: {{ iy }}; bottom: {{ iy }}; left: {{ ix }}; right: {{ ix }}; box-sizing: border-box; border: 2px solid #FFFFFF"><span style="position: absolute; left: 33.33%; top: 0; bottom: 0; width: 1px; background: #FFFFFF; opacity: 0.6"></span><span style="position: absolute; left: 66.66%; top: 0; bottom: 0; width: 1px; background: #FFFFFF; opacity: 0.6"></span><span style="position: absolute; top: 33.33%; left: 0; right: 0; height: 1px; background: #FFFFFF; opacity: 0.6"></span><span style="position: absolute; top: 66.66%; left: 0; right: 0; height: 1px; background: #FFFFFF; opacity: 0.6"></span></div>
+</div>
+</div>
+<main class="ep" style="flex: none; width: 360px; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 22px">
+<h1 style="margin: 0; font-size: 25px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em">Bild bearbeiten</h1>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px; font-weight: 500">Zuschneiden</span>
+<div role="group" aria-label="Seitenverhältnis" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 2px; background: #DCE2E4; border-radius: 5px"><sc-for list="{{ ratios }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ r.pick }}" aria-pressed="{{ r.p }}" style="min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 500; border: 0; border-radius: 3px; cursor: pointer; white-space: nowrap; padding: 0 4px; color: {{ r.f }}; background: {{ r.b }}">{{ r.l }}</button></sc-for></div></div>
+<button type="button" onClick="{{ turn }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5"></path></svg><span>Um 90 Grad drehen</span></button>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; justify-content: space-between; font-size: 15px"><label for="hell" style="font-weight: 500">Helligkeit</label><span style="color: #4C5A61">{{ hellT }}</span></span><input id="hell" type="range" min="-50" max="50" value="{{ hell }}" onChange="{{ hellOn }}" style="width: 100%; height: 32px; margin: 0; accent-color: #A3381A"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="display: flex; justify-content: space-between; font-size: 15px"><label for="kon" style="font-weight: 500">Kontrast</label><span style="color: #4C5A61">{{ konT }}</span></span><input id="kon" type="range" min="-50" max="50" value="{{ kon }}" onChange="{{ konOn }}" style="width: 100%; height: 32px; margin: 0; accent-color: #A3381A"></div>
+<div style="display: flex; flex-direction: column; gap: 16px; padding-top: 22px; border-top: 1px solid #CCD4D7">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="ti" style="font-size: 15px; font-weight: 500">Titel</label>
+<input id="ti" type="text" defaultValue="Waldkamm im Dunst" autocomplete="off" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ea" style="font-size: 15px; font-weight: 500">Album</label><select id="ea" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px"><option>Berge</option><option>Küste</option><option>Bei Nacht</option><option>Dünen</option><option>Kein Album</option></select></div>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4C5A61">Das Original bleibt erhalten. Mit „Zurücksetzen“ kommst du jederzeit dorthin zurück.</p>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { r: 1, deg: 0, hell: 8, kon: 12 }; }
+
+renderVals() {
+const s = this.state, base = 1.5, t = s.r, v = (x) => (x > 0 ? '+' : '') + x;
+const ix = t < base ? (1 - t / base) * 50 + '%' : '0%', iy = t > base ? (1 - base / t) * 50 + '%' : '0%';
+return { ix, iy, clip: 'inset(' + iy + ' ' + ix + ')', rot: 'rotate(' + s.deg + 'deg) scale(' + (s.deg % 180 ? 0.66 : 1) + ')', fil: 'brightness(' + (1 + s.hell / 100) + ') contrast(' + (1 + s.kon / 100) + ')', hell: s.hell, kon: s.kon, hellT: v(s.hell), konT: v(s.kon), hellOn: (e) => this.setState({ hell: +e.target.value }), konOn: (e) => this.setState({ kon: +e.target.value }), turn: () => this.setState({ deg: s.deg + 90 }), reset: () => this.setState({ r: 1.5, deg: 0, hell: 0, kon: 0 }), ratios: [['Original', 1.5], ['1:1', 1], ['4:5', 0.8], ['16:9', 16 / 9]].map(([l, r]) => ({ l, p: String(r === t), b: r === t ? '#172024' : 'transparent', f: r === t ? '#FFFFFF' : '#172024', pick: () => this.setState({ r }) })) };
+}
+}
+</script>
+</body>
+</html>

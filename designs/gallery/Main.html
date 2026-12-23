@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Anmelden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0;background:#EDF0F1}
+a{color:#97331A}a:hover{color:#6E2411}
+:focus-visible{outline:3px solid #A3381A;outline-offset:2px}
+@media (max-width:760px){
+.split{flex-direction:column!important}
+.side{flex:0 0 auto!important;gap:20px!important}
+.intro{padding:24px 20px 0!important;gap:20px!important}
+.side h2{font-size:26px!important}
+.pic{flex:none!important;height:150px!important}
+.main{padding:32px 20px!important;align-items:flex-start!important}
+}
+</style>
+</helmet>
+<div class="split" style="min-height: 100vh; display: flex; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; color: #172024; background: #EDF0F1">
+<section class="side" style="flex: 1 1 54%; min-width: 0; background: #172024; color: #F4F6F6; display: flex; flex-direction: column; gap: 36px; overflow: hidden">
+<div class="intro" style="padding: 40px 48px 0; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M1 4h26v20H1z" fill="#D8674A"></path><circle cx="14" cy="12" r="3.4" fill="#172024"></circle><path d="M12.4 13.5h3.2l1 6.5h-5.2z" fill="#172024"></path></svg>
+<span style="font-size: 17px; font-weight: 600">Secure Rust Gallery</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 520px">
+<h2 style="margin: 0; font-size: 44px; line-height: 1.08; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance">Der Server sieht nur Rauschen.</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #B9C5CA">Deine Bilder werden im Browser verschlüsselt, bevor sie hochgeladen werden.</p>
+</div>
+</div>
+<div class="pic" style="flex: 1 1 0; height: 520px; min-height: 0; overflow: hidden"><img src="img/login.jpg" alt="Berglandschaft, die nach rechts in verschlüsseltes Rauschen übergeht" style="display: block; width: 100%; height: 100%; object-fit: cover; object-position: 40% 60%"></div>
+</section>
+<main class="main" style="flex: 1 1 46%; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; align-items: center; justify-content: center">
+<form style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0 0 8px; font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em">Anmelden</h1>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="user" style="font-size: 15px; font-weight: 500">Benutzername</label>
+<input id="user" type="text" defaultValue="mara" autocomplete="username" style="height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pass" style="font-size: 15px; font-weight: 500">Passwort</label>
+<div style="position: relative; display: flex">
+<input id="pass" type="{{ passType }}" defaultValue="beispielpasswort" autocomplete="current-password" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 108px 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+<button type="button" onClick="{{ toggle }}" style="position: absolute; right: 2px; top: 2px; height: 44px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 500; color: #97331A; background: none; border: 0; cursor: pointer">{{ passLabel }}</button>
+</div>
+</div>
+<a href="Bilder.html" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: #FFFFFF; background: #A3381A; border-radius: 4px; text-decoration: none">Anmelden</a>
+<p style="margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: #4C5A61">Passwort vergessen? Mit deinem <a href="Wiederherstellen.html">Wiederherstellungsschlüssel</a> kommst du wieder an deine Bilder.</p>
+</form>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { show: false }; }
+renderVals() {
+const show = this.state.show;
+return { passType: show ? 'text' : 'password', passLabel: show ? 'Verbergen' : 'Anzeigen', toggle: () => this.setState({ show: !show }) };
+}
+}
+</script>
+</body>
+</html>

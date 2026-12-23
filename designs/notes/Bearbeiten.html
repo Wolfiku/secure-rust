@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Notiz bearbeiten</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0;background:#EDF0F1}
+a{color:#97331A}a:hover{color:#6E2411}
+:focus-visible{outline:3px solid #A3381A;outline-offset:2px}
+@media (max-width:760px){.ebar{padding:8px 12px!important;flex-wrap:wrap}.ebar p{order:9;width:100%;margin:0!important}.ebar button{margin-left:auto}.ed{padding:20px 16px!important}.ti{font-size:27px!important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; color: #172024; background: #FCFDFD">
+<header class="ebar" style="min-height: 64px; box-sizing: border-box; padding: 8px 24px; display: flex; align-items: center; gap: 12px; background: #EDF0F1; border-bottom: 1px solid #CCD4D7">
+<a href="Notizen.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; font: inherit; font-size: 15px; font-weight: 500; color: #97331A; background: none; border: 0; text-decoration: none; cursor: pointer; padding: 0 10px 0 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg><span>Notizen</span></a>
+<p role="status" style="margin: 0 auto; display: flex; align-items: center; gap: 8px; font-size: 14px; color: #4C5A61"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><span>{{ status }}</span></p>
+<button type="button" onClick="{{ ask }}" aria-label="Notiz löschen" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px; text-decoration: none; cursor: pointer; width: 44px; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"></path></svg></button>
+<a href="Notizen.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #A3381A; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer">Fertig</a>
+</header>
+<sc-if value="{{ del }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; background: #F3DDD5; font-size: 15px"><span style="font-weight: 500">Notiz endgültig löschen?</span><button type="button" onClick="{{ cancel }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px; text-decoration: none; cursor: pointer">Abbrechen</button><a href="Notizen.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #A3381A; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer">Löschen</a></div>
+</sc-if>
+<main class="ed" style="flex: 1 1 auto; width: 100%; max-width: 760px; box-sizing: border-box; margin: 0 auto; padding: 36px 24px 24px; display: flex; flex-direction: column; gap: 12px">
+<input class="ti" aria-label="Titel" defaultValue="Server-Wartung Januar" onInput="{{ typed }}" style="width: 100%; box-sizing: border-box; padding: 4px 0; font: inherit; font-size: 36px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: #172024; background: transparent; border: 0">
+<div class="tools" role="toolbar" aria-label="Formatierung" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0; border-top: 1px solid #CCD4D7; border-bottom: 1px solid #CCD4D7">
+<button type="button" onClick="{{ head }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; padding: 0 14px 0 0">Überschrift</button>
+<button type="button" onClick="{{ bold }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; font-weight: 700">Fett</button>
+<button type="button" onClick="{{ list }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer">Liste</button>
+<button type="button" onClick="{{ code }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; font-family: 'JetBrains Mono', Menlo, monospace; font-size: 14px">Code</button>
+</div>
+<textarea aria-label="Text der Notiz" ref="{{ area }}" defaultValue="{{ body }}" onInput="{{ typed }}" style="flex: 1 1 auto; width: 100%; min-height: 540px; box-sizing: border-box; padding: 12px 0; font: inherit; font-size: 17px; line-height: 1.65; color: #172024; background: transparent; border: 0; resize: none"></textarea>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { busy: false, del: false }; }
+touch() { clearTimeout(this.timer); this.setState({ busy: true }); this.timer = setTimeout(() => this.setState({ busy: false }), 900); }
+componentWillUnmount() { clearTimeout(this.timer); }
+wrap(a, b) { const t = this.area.current; if (!t) return; const i = t.selectionStart, j = t.selectionEnd, sel = t.value.slice(i, j); t.setRangeText(a + sel + b, i, j, 'end'); t.setSelectionRange(i + a.length, i + a.length + sel.length); t.focus(); this.touch(); }
+renderVals() {
+const s = this.state;
+if (!this.area) this.area = { current: null };
+return { area: this.area, body: "Termin: Sonntag, 10. Januar, ab 9 Uhr. Dauert etwa eine Stunde.\n\n## Vorher\n- Vollständige Sicherung anlegen und testweise zurückspielen\n- Freien Speicherplatz prüfen\n- Allen Benutzern Bescheid geben\n\n## Ablauf\n- Dienst anhalten\n- Neue Version einspielen\n- Datenbank migrieren lassen\n- Anmeldung mit einem Testkonto prüfen\n\nWenn etwas schiefgeht: alte Version starten und die Sicherung von vorher einspielen.", status: s.busy ? 'Wird verschlüsselt' : 'Verschlüsselt gespeichert', typed: () => this.touch(), del: s.del, ask: () => this.setState({ del: true }), cancel: () => this.setState({ del: false }), head: () => this.wrap('## ', ''), bold: () => this.wrap('**', '**'), list: () => this.wrap('- ', ''), code: () => this.wrap('`', '`') };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+/* Farben und Maße aus den Entwürfen. Grundlage für packages/ui. */
+:root {
+  --ground: #EDF0F1;      /* Seitenhintergrund */
+  --surface: #FCFDFD;     /* Karten, Felder, Tabellen */
+  --segment: #DCE2E4;     /* Umschalter, inaktive Fensterleiste */
+  --line: #CCD4D7;        /* Trennlinien */
+  --line-strong: #7C8A91; /* Rahmen von Feldern und Knöpfen */
+  --ink: #172024;         /* Text, dunkle Flächen */
+  --ink-deep: #0E1518;    /* Terminal */
+  --slate: #33424A;       /* aktive Fensterleiste, aktive Navigation */
+  --muted: #4C5A61;       /* Nebentext auf hell */
+  --muted-dark: #B9C5CA;  /* Nebentext auf dunkel */
+  --rust: #A3381A;        /* Hauptaktion */
+  --rust-link: #97331A;   /* Links, Textknöpfe */
+  --rust-link-hover: #6E2411;
+  --rust-light: #D8674A;  /* Zeichen auf dunklem Grund */
+  --select: #F3DDD5;      /* Auswahl, Warnfläche */
+  --radius: 4px;
+  --touch: 44px;          /* kleinste Bedienfläche */
+  --font: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', Menlo, monospace;
+}
+/* Umbruch zur Handyfassung: max-width 760px */

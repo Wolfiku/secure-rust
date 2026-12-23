@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Bilder auswählen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0;background:#EDF0F1}
+a{color:#97331A}a:hover{color:#6E2411}
+:focus-visible{outline:3px solid #A3381A;outline-offset:2px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0!important}
+.cards{display:none}
+@media (max-width:760px){
+.top{padding:0 12px 0 16px!important;height:60px!important}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#172024;padding:6px 8px;justify-content:space-around}
+.nav a{flex:1 1 0;flex-direction:column;gap:2px!important;font-size:13px!important;min-height:52px!important;padding:0 4px!important}
+.page{padding:24px 16px 104px!important;gap:24px!important}
+.sec{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+.wide{display:none!important}.cards{display:flex!important}
+.full{width:100%!important}
+.g{--h:128px!important}
+.tb{padding:16px!important;gap:10px!important}
+.tb .q{flex:1 1 170px!important;width:auto!important}
+.tb .gap,.tb .size{display:none!important}
+.tb .pick{margin-left:auto}
+.gal{padding:0 4px 96px!important}
+.gal h2{padding-left:12px!important;padding-right:12px!important}
+.head{padding:20px 16px 4px!important}
+.acts{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#172024;padding:6px 4px;gap:0!important}
+.acts>*{flex:1 1 0;flex-direction:column;gap:2px!important;font-size:13px!important;min-height:52px!important;padding:0 2px!important}
+.sb{padding:8px 16px!important;z-index:7!important}
+.view{height:auto!important;min-height:100vh}
+.vbar{padding:6px 8px!important}
+.vmid{flex-direction:column!important}
+.stage{flex:none!important;height:400px!important}
+.info{width:auto!important;padding:20px 16px 96px!important;border-left:0!important}
+}
+</style>
+</helmet>
+<div style="background: #EDF0F1">
+<sc-if value="{{ grid }}" hint-placeholder-val="{{ true }}">
+<div class="app" style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; color: #172024; background: #EDF0F1">
+<header class="top" style="height: 64px; box-sizing: border-box; padding: 0 24px; display: flex; align-items: center; gap: 32px; background: #172024; color: #F4F6F6">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path d="M1 4h26v20H1z" fill="#D8674A"></path><circle cx="14" cy="12" r="3.4" fill="#172024"></circle><path d="M12.4 13.5h3.2l1 6.5h-5.2z" fill="#172024"></path></svg>
+<span style="font-size: 16px; font-weight: 600; white-space: nowrap">Secure Rust Gallery</span>
+</div>
+<nav class="nav" aria-label="Hauptmenü" style="display: flex; gap: 4px">
+<a href="Bilder-Mobil.html" aria-current="page" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 4px; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #33424A; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14"></rect><path d="M3 16l5-5 4 4 3-3 6 5"></path><path d="M15.5 9h.01"></path></svg><span>Bilder</span></a>
+<a href="Alben-Mobil.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 4px; font-size: 15px; font-weight: 500; color: #B9C5CA; background: transparent; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h13v13H7z"></path><path d="M4 8v12h12"></path></svg><span>Alben</span></a>
+<a href="Konto-Mobil.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 4px; font-size: 15px; font-weight: 500; color: #B9C5CA; background: transparent; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg><span>Konto</span></a>
+<a href="Benutzer-Mobil.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 4px; font-size: 15px; font-weight: 500; color: #B9C5CA; background: transparent; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7"></rect><rect x="4" y="13" width="16" height="7"></rect><path d="M8 7.5h.01M8 16.5h.01"></path></svg><span>Verwaltung</span></a>
+</nav>
+<a href="Gesperrt-Mobil.html" style="margin-left: auto; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; font-size: 15px; font-weight: 500; color: #F4F6F6; border: 1px solid #6B7C84; box-sizing: border-box; border-radius: 4px; text-decoration: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><span>Sperren</span></a>
+</header>
+<sc-if value="{{ browse }}" hint-placeholder-val="{{ true }}">
+<div class="tb" style="padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<label class="q" style="position: relative; width: 300px; min-width: 0; display: flex; align-items: center; color: #4C5A61"><span style="position: absolute; left: 12px; display: flex"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg></span><input type="search" aria-label="Bilder durchsuchen" placeholder="Suchen" value="{{ q }}" onChange="{{ onQ }}" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px; height: 44px; padding: 0 12px 0 42px"></label>
+<a class="up" href="Hochladen-Mobil.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #A3381A; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; padding: 0 16px 0 12px; flex: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M4 20h16"></path></svg><span>Hochladen</span></a>
+<span class="gap" style="flex: 1 1 0"></span>
+<label class="size" style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: #4C5A61">Bildgröße<input type="range" min="1" max="3" step="1" value="{{ size }}" onChange="{{ onSize }}" style="width: 110px; accent-color: #A3381A"></label>
+<div role="group" aria-label="Anzeigen" style="display: flex; flex: none; padding: 2px; background: #DCE2E4; border-radius: 5px"><button type="button" onClick="{{ all }}" aria-pressed="{{ ap }}" style="min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 500; border: 0; border-radius: 3px; cursor: pointer; white-space: nowrap; color: {{ af }}; background: {{ ab }}">Alle</button><button type="button" onClick="{{ favs }}" aria-pressed="{{ fp }}" style="min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 500; border: 0; border-radius: 3px; cursor: pointer; white-space: nowrap; color: {{ ff }}; background: {{ fb }}">Favoriten</button></div>
+<button type="button" class="pick" onClick="{{ start }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px; text-decoration: none; cursor: pointer">Auswählen</button>
+</div>
+</sc-if>
+<sc-if value="{{ selecting }}" hint-placeholder-val="{{ false }}">
+<div class="sb" style="position: sticky; top: 0; z-index: 4; margin-bottom: 16px; padding: 12px 24px; display: flex; align-items: center; gap: 16px; background: #33424A; color: #FFFFFF">
+<button type="button" onClick="{{ stop }}" aria-label="Auswahl beenden" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; width: 44px; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<p role="status" style="margin: 0 auto 0 0; font-size: 16px; font-weight: 600">{{ count }}</p>
+<div class="acts" style="display: flex; gap: 4px">
+<button type="button" onClick="{{ favSel }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="none" d="M12 20C5 15 3 12 3 8.8 3 6 5 4.500 7.500 4.500c2 0 3.500 1 4.500 2.700 1-1.700 2.500-2.700 4.500-2.700C19 4.500 21 6 21 8.800 21 12 19 15 12 20z"></path></svg><span>Favorit</span></button>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h13v13H7z"></path><path d="M4 8v12h12"></path></svg><span>Zu Album</span></button>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"></path></svg><span>Laden</span></button>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"></path></svg><span>Löschen</span></button>
+</div>
+</div>
+</sc-if>
+<main class="gal" style="padding: 0 24px 48px; display: flex; flex-direction: column; gap: 28px">
+<h1 style="position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%)">Bilder</h1>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 19px; font-weight: 600">{{ g.m }}<span style="font-size: 15px; font-weight: 400; color: #4C5A61">{{ g.n }}</span></h2>
+<div class="g" style="--h: {{ gh }}; display: flex; flex-wrap: wrap; gap: 4px">
+<sc-for list="{{ g.items }}" as="p" hint-placeholder-count="6">
+<button type="button" onClick="{{ p.click }}" aria-label="{{ p.label }}" aria-pressed="{{ p.pressed }}" style="position: relative; flex: {{ p.r }} 1 {{ p.basis }}; min-width: 0; aspect-ratio: {{ p.r }}; box-sizing: border-box; padding: {{ p.pad }}; border: 0; background: {{ p.bg }}; cursor: pointer; overflow: hidden">
+<img src="{{ p.src }}" alt="" loading="eager" style="display: block; width: 100%; height: 100%; object-fit: cover">
+<sc-if value="{{ selecting }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 8px; top: 8px; width: 28px; height: 28px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 4px; border: 2px solid #FFFFFF; background: #172024; color: #FFFFFF"><sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><span style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #A3381A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span></sc-if></span></sc-if>
+<sc-if value="{{ p.fav }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 8px; bottom: 8px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: #172024; color: #FFFFFF"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Favorit"><path fill="currentColor" d="M12 20C5 15 3 12 3 8.8 3 6 5 4.500 7.500 4.500c2 0 3.500 1 4.500 2.700 1-1.700 2.500-2.700 4.500-2.700C19 4.500 21 6 21 8.800 21 12 19 15 12 20z"></path></svg></span></sc-if>
+</button>
+</sc-for>
+<span aria-hidden="true" style="flex: 40 1 0; height: 0"></span>
+</div>
+</section>
+</sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4C5A61; padding: 24px 0">Kein Bild gefunden. Gesucht wird nur in deinem Browser, nicht auf dem Server.</p></sc-if>
+</main>
+</div>
+</sc-if>
+<sc-if value="{{ viewing }}" hint-placeholder-val="{{ false }}">
+<div class="view" style="height: 100vh; min-height: 640px; display: flex; flex-direction: column; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; color: #F4F6F6; background: #172024">
+<header class="vbar" style="flex: none; min-height: 64px; box-sizing: border-box; padding: 8px 16px; display: flex; align-items: center; gap: 8px">
+<button type="button" onClick="{{ back }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; padding: 0 14px 0 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg><span>{{ backL }}</span></button>
+<p style="margin: 0 auto; font-size: 15px; color: #B9C5CA">{{ pos }}</p>
+<div class="acts" style="display: flex; gap: 4px">
+<button type="button" onClick="{{ favT }}" aria-pressed="{{ favP }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="{{ favFill }}" d="M12 20C5 15 3 12 3 8.8 3 6 5 4.500 7.500 4.500c2 0 3.500 1 4.500 2.700 1-1.700 2.500-2.700 4.500-2.700C19 4.500 21 6 21 8.800 21 12 19 15 12 20z"></path></svg><span>Favorit</span></button>
+<a href="Bearbeiten-Mobil.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"></path></svg><span>Bearbeiten</span></a>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"></path></svg><span>Laden</span></button>
+<button type="button" onClick="{{ ask }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"></path></svg><span>Löschen</span></button>
+</div>
+</header>
+<sc-if value="{{ del }}" hint-placeholder-val="{{ false }}"><div role="alert" style="flex: none; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; color: #172024; background: #F3DDD5; font-size: 15px"><span style="font-weight: 500">Bild endgültig löschen?</span><button type="button" onClick="{{ cancel }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px; text-decoration: none; cursor: pointer">Abbrechen</button><button type="button" onClick="{{ back }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #A3381A; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer">Löschen</button></div></sc-if>
+<div class="vmid" style="flex: 1 1 0; min-height: 0; display: flex">
+<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column">
+<div class="stage" style="position: relative; flex: 1 1 0; min-height: 0; background: #0E1518">
+<sc-if value="{{ plain }}" hint-placeholder-val="{{ true }}"><img src="{{ c.src }}" alt="{{ c.t }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+<sc-if value="{{ raw }}" hint-placeholder-val="{{ false }}"><img src="img/enc.png" alt="Verschlüsseltes Bild, nur Rauschen" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain"></sc-if>
+<button type="button" onClick="{{ prev }}" aria-label="Vorheriges Bild" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; position: absolute; left: 12px; top: calc(50% - 24px); width: 48px; height: 48px; padding: 0; background: #172024"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<button type="button" onClick="{{ next }}" aria-label="Nächstes Bild" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 500; color: #F4F6F6; background: transparent; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; position: absolute; right: 12px; top: calc(50% - 24px); width: 48px; height: 48px; padding: 0; background: #172024"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+</div>
+<div style="flex: none; padding: 10px 12px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #6B7C84 #172024">
+<sc-for list="{{ film }}" as="p" hint-placeholder-count="12"><button type="button" onClick="{{ p.show }}" aria-label="{{ p.t }}" style="flex: none; width: 60px; height: 52px; box-sizing: border-box; padding: 0; border: 3px solid {{ p.ring }}; background: none; cursor: pointer"><img src="{{ p.src }}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></button></sc-for>
+</div>
+</div>
+<aside class="info" style="flex: none; width: 336px; box-sizing: border-box; padding: 24px; background: #EDF0F1; color: #172024; display: flex; flex-direction: column; gap: 20px; overflow-y: auto">
+<h1 style="margin: 0; font-size: 25px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance">{{ c.t }}</h1>
+<div style="display: flex"><div role="group" aria-label="Ansicht" style="display: flex; flex: none; padding: 2px; background: #DCE2E4; border-radius: 5px"><button type="button" onClick="{{ toPlain }}" aria-pressed="{{ pp }}" style="min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 500; border: 0; border-radius: 3px; cursor: pointer; white-space: nowrap; color: {{ pf }}; background: {{ pb }}">Lesbar</button><button type="button" onClick="{{ toRaw }}" aria-pressed="{{ rp }}" style="min-height: 40px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 500; border: 0; border-radius: 3px; cursor: pointer; white-space: nowrap; color: {{ rf }}; background: {{ rb }}">Auf dem Server</button></div></div>
+<sc-if value="{{ raw }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4C5A61; font-size: 16px">So liegt dieses Bild auf dem Server. Auch Titel, Datum und Vorschaubild sind verschlüsselt.</p></sc-if>
+<sc-if value="{{ plain }}" hint-placeholder-val="{{ true }}">
+<dl style="margin: 0; display: flex; flex-direction: column"><div style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #CCD4D7; font-size: 15px"><dt style="color: #4C5A61">Aufgenommen</dt><dd style="margin: 0; text-align: right">{{ c.d }}</dd></div><div style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #CCD4D7; font-size: 15px"><dt style="color: #4C5A61">Album</dt><dd style="margin: 0; text-align: right">{{ albumN }}</dd></div><div style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #CCD4D7; font-size: 15px"><dt style="color: #4C5A61">Auflösung</dt><dd style="margin: 0; text-align: right">{{ c.px }}</dd></div><div style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #CCD4D7; font-size: 15px"><dt style="color: #4C5A61">Größe</dt><dd style="margin: 0; text-align: right">{{ c.mb }}</dd></div><div style="display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid #CCD4D7; font-size: 15px"><dt style="color: #4C5A61">Standort</dt><dd style="margin: 0; text-align: right">Beim Hochladen entfernt</dd></div></dl>
+</sc-if>
+</aside>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2180}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = {"open": null, "selecting": true, "sel": [1, 2, 5], "q": "", "only": false, "size": 2, "raw": false, "fav": {}, "del": false, "album": ""}; }
+
+renderVals() {
+const P = [{"src": "img/a08.jpg", "t": "Morgennebel im Tal", "d": "20. Dezember 2026", "r": 2, "m": "Dezember 2026", "f": 1, "a": "Berge", "mb": "6,1 MB", "px": "6000 × 3000"}, {"src": "img/a16.jpg", "t": "Hochhäuser, spät abends", "d": "18. Dezember 2026", "r": 0.75, "m": "Dezember 2026", "f": 0, "a": "Bei Nacht", "mb": "4,8 MB", "px": "3000 × 4000"}, {"src": "img/a09.jpg", "t": "Lichter im Regen", "d": "18. Dezember 2026", "r": 0.7225, "m": "Dezember 2026", "f": 1, "a": "Bei Nacht", "mb": "5,2 MB", "px": "3024 × 4186"}, {"src": "img/a01.jpg", "t": "Waldkamm im Dunst", "d": "12. Dezember 2026", "r": 1.5, "m": "Dezember 2026", "f": 0, "a": "Berge", "mb": "6,4 MB", "px": "6000 × 4000"}, {"src": "img/a17.jpg", "t": "Erster Schnee am Grat", "d": "6. Dezember 2026", "r": 1.5, "m": "Dezember 2026", "f": 0, "a": "Berge", "mb": "5,9 MB", "px": "6000 × 4000"}, {"src": "img/a14.jpg", "t": "Milchstraße über dem Hügel", "d": "4. Dezember 2026", "r": 1.615, "m": "Dezember 2026", "f": 1, "a": "Bei Nacht", "mb": "5,0 MB", "px": "6000 × 3715"}, {"src": "img/a11.jpg", "t": "Hügel am frühen Morgen", "d": "25. Oktober 2026", "r": 1.5, "m": "Oktober 2026", "f": 0, "a": "Berge", "mb": "5,7 MB", "px": "6000 × 4000"}, {"src": "img/a02.jpg", "t": "Abendrot, fünf Ketten", "d": "24. Oktober 2026", "r": 0.7225, "m": "Oktober 2026", "f": 1, "a": "Berge", "mb": "4,9 MB", "px": "3024 × 4186"}, {"src": "img/a15.jpg", "t": "Sonne hinter dem Pass", "d": "24. Oktober 2026", "r": 1, "m": "Oktober 2026", "f": 0, "a": "Berge", "mb": "4,4 MB", "px": "3024 × 3024"}, {"src": "img/a06.jpg", "t": "Skyline zur blauen Stunde", "d": "11. Oktober 2026", "r": 1.5, "m": "Oktober 2026", "f": 0, "a": "Bei Nacht", "mb": "6,6 MB", "px": "6000 × 4000"}, {"src": "img/a07.jpg", "t": "Bucht von oben", "d": "22. August 2026", "r": 1, "m": "August 2026", "f": 1, "a": "Küste", "mb": "5,8 MB", "px": "3024 × 3024"}, {"src": "img/a03.jpg", "t": "Letztes Licht am Meer", "d": "21. August 2026", "r": 1.625, "m": "August 2026", "f": 1, "a": "Küste", "mb": "5,1 MB", "px": "6000 × 3692"}, {"src": "img/a12.jpg", "t": "Strand und Kiefern", "d": "20. August 2026", "r": 1.75, "m": "August 2026", "f": 0, "a": "Küste", "mb": "6,2 MB", "px": "6000 × 3429"}, {"src": "img/a04.jpg", "t": "Zelten unter Sternen", "d": "17. August 2026", "r": 0.75, "m": "August 2026", "f": 0, "a": "Bei Nacht", "mb": "4,7 MB", "px": "3000 × 4000"}, {"src": "img/a10.jpg", "t": "Mittag auf dem Wasser", "d": "16. August 2026", "r": 1.5, "m": "August 2026", "f": 0, "a": "Küste", "mb": "5,3 MB", "px": "6000 × 4000"}, {"src": "img/a05.jpg", "t": "Große Düne", "d": "9. August 2026", "r": 1.5, "m": "August 2026", "f": 0, "a": "Dünen", "mb": "5,5 MB", "px": "6000 × 4000"}, {"src": "img/a13.jpg", "t": "Dünenkamm im Abendlicht", "d": "8. August 2026", "r": 0.7225, "m": "August 2026", "f": 0, "a": "Dünen", "mb": "4,5 MB", "px": "3024 × 4186"}];
+const s = this.state, q = s.q.trim().toLowerCase();
+const isFav = (i) => i in s.fav ? s.fav[i] : !!P[i].f;
+const all = P.map((p, i) => { const on = s.sel.includes(i); return { ...p, id: i, fav: isFav(i), basis: 'calc(' + p.r + ' * var(--h))', on, off: !on, pad: s.selecting && on ? '10px' : '0', bg: s.selecting && on ? '#E0B3A4' : '#CCD4D7', pressed: s.selecting ? String(on) : undefined, label: (s.selecting ? 'Auswählen: ' : 'Öffnen: ') + p.t, ring: i === s.open ? '#D8674A' : 'transparent', click: () => s.selecting ? this.setState({ sel: on ? s.sel.filter((x) => x !== i) : [...s.sel, i] }) : this.setState({ open: i, raw: false, del: false }), show: () => this.setState({ open: i, del: false }) }; });
+const pool = all.filter((p) => !s.album || p.a === s.album);
+const list = pool.filter((p) => (!s.only || p.fav) && (!q || (p.t + ' ' + p.d + ' ' + p.a).toLowerCase().includes(q)));
+const groups = []; list.forEach((p) => { let g = groups.find((x) => x.m === p.m); if (!g) groups.push(g = { m: p.m, items: [] }); g.items.push(p); });
+groups.forEach((g) => { g.n = g.items.length === 1 ? '1 Bild' : g.items.length + ' Bilder'; });
+const viewing = s.open !== null, c = all[viewing ? s.open : 0], pos = pool.findIndex((p) => p.id === c.id);
+const go = (d) => () => this.setState({ open: pool[(pos + d + pool.length) % pool.length].id, del: false });
+const n = s.sel.length, seg = (on) => on ? ['#172024', '#FFFFFF', 'true'] : ['transparent', '#172024', 'false'];
+const [ab, af, ap] = seg(!s.only), [fb, ff, fp] = seg(s.only), [pb, pf, pp] = seg(!s.raw), [rb, rf, rp] = seg(s.raw);
+return { grid: !viewing, viewing, c, groups, none: !list.length, selecting: s.selecting, browse: !s.selecting, h: 'g', gh: [0, 150, 210, 300][s.size] + 'px', size: s.size, onSize: (e) => this.setState({ size: +e.target.value }), q: s.q, onQ: (e) => this.setState({ q: e.target.value }), ab, af, ap, fb, ff, fp, pb, pf, pp, rb, rf, rp, all: () => this.setState({ only: false }), favs: () => this.setState({ only: true }), start: () => this.setState({ selecting: true, sel: [] }), stop: () => this.setState({ selecting: false, sel: [] }), count: n === 1 ? '1 Bild ausgewählt' : n + ' Bilder ausgewählt', back: () => this.setState({ open: null }), prev: go(-1), next: go(1), pos: (pos + 1) + ' von ' + pool.length, film: pool, toPlain: () => this.setState({ raw: false }), toRaw: () => this.setState({ raw: true }), raw: s.raw, plain: !s.raw, favFill: c.fav ? 'currentColor' : 'none', favP: String(c.fav), favT: () => this.setState({ fav: { ...s.fav, [c.id]: !c.fav } }), favSel: () => { const f = { ...s.fav }; s.sel.forEach((i) => { f[i] = true; }); this.setState({ fav: f, selecting: false, sel: [] }); }, del: s.del, ask: () => this.setState({ del: true }), cancel: () => this.setState({ del: false }), backL: s.album || 'Bilder', albumN: c.a || 'Keins' };
+}
+}
+</script>
+</body>
+</html>

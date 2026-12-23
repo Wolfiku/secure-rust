@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Anmelden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0;background:#EDF0F1}
+a{color:#97331A}a:hover{color:#6E2411}
+:focus-visible{outline:3px solid #A3381A;outline-offset:2px}
+@media (max-width:760px){
+.split{flex-direction:column!important}
+.side{flex:0 0 auto!important}
+.intro{padding:24px 20px!important;gap:20px!important}
+.side h2{font-size:26px!important}
+.map{flex:none!important}
+.map p{height:34px!important;padding:0 12px!important;font-size:14px!important}
+.map .l{padding-left:20px!important}
+.map .m{font-size:13px!important}
+.map .x{display:none!important}
+.main{padding:32px 20px!important;align-items:flex-start!important}
+}
+</style>
+</helmet>
+<div class="split" style="min-height: 100vh; display: flex; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; color: #172024; background: #EDF0F1">
+<section class="side" style="flex: 1 1 54%; min-width: 0; background: #172024; color: #F4F6F6; display: flex; flex-direction: column">
+<div class="intro" style="padding: 40px 48px 36px; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M1 4h10l3 4h13v16H1z" fill="#D8674A"></path><circle cx="14" cy="14" r="3" fill="#172024"></circle><path d="M12.500 15.300h3l1 5.700h-5z" fill="#172024"></path></svg>
+<span style="font-size: 17px; font-weight: 600">Secure Rust Files</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 540px">
+<h2 style="margin: 0; font-size: 44px; line-height: 1.08; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance">Ordnung für dich, Blöcke für den Server.</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #B9C5CA">Dateien, Namen und Ordner werden im Browser verschlüsselt.</p>
+</div>
+</div>
+<div class="map" style="flex: 1 1 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: stretch; background: #0E1518">
+<div style="background: #33424A; padding: 16px 0; font-size: 17px; font-weight: 500">
+<p class="l" style="margin: 0; height: 44px; display: flex; align-items: center; padding: 0 16px 0 48px; font-size: 15px; font-weight: 400; color: #D5DDE0">Das siehst du</p>
+<p class="l" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 16px 0 48px; white-space: nowrap">Dokumente</p>
+<p class="l x" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 16px 0 76px; white-space: nowrap">Verträge</p>
+<p class="l" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 16px 0 76px; white-space: nowrap; background: #A3381A">Mietvertrag.pdf</p>
+<p class="l" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 16px 0 76px; white-space: nowrap">Zeugnis.pdf</p>
+<p class="l x" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 16px 0 48px; white-space: nowrap">Projekte</p>
+<p class="l x" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 16px 0 76px; white-space: nowrap">Funkuhr</p>
+<p class="l x" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 16px 0 48px; white-space: nowrap">Packliste.md</p>
+</div>
+<div style="padding: 16px 0; font-family: 'JetBrains Mono', Menlo, monospace; font-size: 17px; color: #9FB0B8">
+<p style="margin: 0; height: 44px; display: flex; align-items: center; padding: 0 24px; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; font-size: 15px; color: #D5DDE0">Das sieht der Server</p>
+<p class="m" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 24px">8c41e07bd952</p>
+<p class="m x" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 24px">f2a96d3310be</p>
+<p class="m" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 24px; background: #A3381A; color: #FFFFFF">47d0b8e61c9f</p>
+<p class="m" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 24px">0be57a92f4d3</p>
+<p class="m x" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 24px">d16f3c88a705</p>
+<p class="m x" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 24px">93ea20c7b51d</p>
+<p class="m x" style="margin: 0; height: 46px; display: flex; align-items: center; padding: 0 24px">5f78d4016eac</p>
+</div>
+</div>
+</section>
+<main class="main" style="flex: 1 1 46%; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; align-items: center; justify-content: center">
+<form style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0 0 8px; font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em">Anmelden</h1>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="user" style="font-size: 15px; font-weight: 500">Benutzername</label>
+<input id="user" type="text" defaultValue="mara" autocomplete="username" style="height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pass" style="font-size: 15px; font-weight: 500">Passwort</label>
+<div style="position: relative; display: flex">
+<input id="pass" type="{{ passType }}" defaultValue="beispielpasswort" autocomplete="current-password" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 108px 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+<button type="button" onClick="{{ toggle }}" style="position: absolute; right: 2px; top: 2px; height: 44px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 500; color: #97331A; background: none; border: 0; cursor: pointer">{{ passLabel }}</button>
+</div>
+</div>
+<a href="Dateien-Mobil.html" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: #FFFFFF; background: #A3381A; border-radius: 4px; text-decoration: none">Anmelden</a>
+<p style="margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: #4C5A61">Passwort vergessen? Mit deinem <a href="Wiederherstellen-Mobil.html">Wiederherstellungsschlüssel</a> kommst du wieder an deine Dateien.</p>
+</form>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { show: false }; }
+renderVals() {
+const show = this.state.show;
+return { passType: show ? 'text' : 'password', passLabel: show ? 'Verbergen' : 'Anzeigen', toggle: () => this.setState({ show: !show }) };
+}
+}
+</script>
+</body>
+</html>

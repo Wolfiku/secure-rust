@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Konto anlegen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0;background:#EDF0F1}
+a{color:#97331A}a:hover{color:#6E2411}
+:focus-visible{outline:3px solid #A3381A;outline-offset:2px}
+@media (max-width:760px){.auth h1{font-size:25px!important}.auth{padding:24px 20px 40px!important;gap:36px!important}.stack{flex-direction:column!important;align-items:stretch!important}.key{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style>
+</helmet>
+<div class="auth" style="min-height: 100vh; box-sizing: border-box; padding: 40px 48px 64px; display: flex; flex-direction: column; gap: 56px; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; color: #172024; background: #EDF0F1">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path d="M1 1h12.500v12.500H1zM14.500 1H27v12.500H14.500zM1 14.500h12.500V27H1zM14.500 14.500H27V27H14.500z" fill="#A3381A"></path><circle cx="14" cy="12" r="4" fill="#EDF0F1"></circle><path d="M12.200 13h3.600l1.500 8.500h-6.600z" fill="#EDF0F1"></path></svg>
+<span style="font-size: 17px; font-weight: 600">Secure Rust Tools</span>
+</div>
+<main style="width: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em">Konto anlegen</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4C5A61">Das erste Konto auf diesem Server verwaltet später alle weiteren Benutzer.</p>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="c" style="font-size: 15px; font-weight: 500">Einrichtungscode</label>
+<input id="c" type="text" defaultValue="K7QX-4M2P" autocomplete="off" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4C5A61">Steht am Ende der Installation im Terminal.</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="n" style="font-size: 15px; font-weight: 500">Benutzername</label>
+<input id="n" type="text" defaultValue="mara" autocomplete="username" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="p" style="font-size: 15px; font-weight: 500">Passwort</label>
+<input id="p" type="password" defaultValue="beispielpasswort" autocomplete="new-password" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4C5A61">Mindestens 12 Zeichen. Aus dem Passwort entsteht dein Schlüssel, der Server erfährt es nie.</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="p2" style="font-size: 15px; font-weight: 500">Passwort wiederholen</label>
+<input id="p2" type="password" defaultValue="beispielpasswort" autocomplete="new-password" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+</div>
+<a href="Schluessel.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #A3381A; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; min-height: 48px; font-size: 16px">Konto anlegen</a>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = {}; }
+
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

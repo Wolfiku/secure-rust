@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Anmelden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0;background:#EDF0F1}
+a{color:#97331A}a:hover{color:#6E2411}
+:focus-visible{outline:3px solid #A3381A;outline-offset:2px}
+@media (max-width:760px){
+.split{flex-direction:column!important}
+.side{flex:0 0 auto!important}
+.intro{padding:24px 20px!important;gap:20px!important}
+.side h2{font-size:26px!important}
+.sub{display:none!important}
+.keyc{width:88px!important}
+.keyc svg{width:44px!important;height:auto!important}
+.r{min-height:46px!important;padding:0 18px!important;gap:12px!important}
+.r svg{width:22px!important;height:22px!important}
+.r strong{font-size:17px!important}
+.r span span{display:none!important}
+.main{padding:32px 20px!important;align-items:flex-start!important}
+}
+</style>
+</helmet>
+<div class="split" style="min-height: 100vh; display: flex; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; color: #172024; background: #EDF0F1">
+<section class="side" style="flex: 1 1 54%; min-width: 0; background: #172024; color: #F4F6F6; display: flex; flex-direction: column">
+<div class="intro" style="padding: 40px 48px 36px; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M1 1h12.500v12.500H1zM14.500 1H27v12.500H14.500zM1 14.500h12.500V27H1zM14.500 14.500H27V27H14.500z" fill="#D8674A"></path><circle cx="14" cy="12" r="4" fill="#172024"></circle><path d="M12.200 13h3.600l1.500 8.500h-6.600z" fill="#172024"></path></svg>
+<span style="font-size: 17px; font-weight: 600">Secure Rust Tools</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 540px">
+<h2 style="margin: 0; font-size: 44px; line-height: 1.08; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance">Ein Schlüssel für alle deine Werkzeuge.</h2>
+<p class="sub" style="margin: 0; font-size: 16px; line-height: 1.5; color: #B9C5CA">Einmal anmelden, alles offen. Verschlüsselt wird weiterhin in deinem Browser.</p>
+</div>
+</div>
+<div style="flex: 1 1 auto; display: flex">
+<div class="keyc" style="flex: none; width: 200px; display: flex; align-items: center; justify-content: center; background: #A3381A"><svg width="104" height="230" viewBox="0 0 104 230" aria-hidden="true"><circle cx="52" cy="52" r="50" fill="#172024"></circle><path d="M34 86h36l26 142H8z" fill="#172024"></path></svg></div>
+<div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column">
+<div class="r" style="flex: 1 1 0; min-height: 96px; display: flex; align-items: center; gap: 22px; padding: 0 32px; background: #22303A"><svg width="40" height="40" viewBox="0 0 28 28" aria-hidden="true" style="flex: none"><path d="M3 2h16l6 6v18H3z" fill="#EDF0F1"></path><circle cx="14" cy="13" r="3.400" fill="#22303A"></circle><path d="M12.400 14.500h3.200l1 6.500h-5.200z" fill="#22303A"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 24px; font-weight: 600">Notes</strong><span style="font-size: 15px; color: #B9C5CA">Notizen in Markdown</span></span></div>
+<div class="r" style="flex: 1 1 0; min-height: 96px; display: flex; align-items: center; gap: 22px; padding: 0 32px; background: #2B3A44"><svg width="40" height="40" viewBox="0 0 28 28" aria-hidden="true" style="flex: none"><path d="M1 4h26v20H1z" fill="#EDF0F1"></path><circle cx="14" cy="12" r="3.400" fill="#2B3A44"></circle><path d="M12.400 13.500h3.200l1 6.500h-5.200z" fill="#2B3A44"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 24px; font-weight: 600">Gallery</strong><span style="font-size: 15px; color: #B9C5CA">Bilder und Alben</span></span></div>
+<div class="r" style="flex: 1 1 0; min-height: 96px; display: flex; align-items: center; gap: 22px; padding: 0 32px; background: #33424A"><svg width="40" height="40" viewBox="0 0 28 28" aria-hidden="true" style="flex: none"><path d="M1 4h17l9 10-9 10H1z" fill="#EDF0F1"></path><circle cx="12" cy="12" r="3.200" fill="#33424A"></circle><path d="M10.500 13.500h3l1 6h-5z" fill="#33424A"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 24px; font-weight: 600">Share</strong><span style="font-size: 15px; color: #D5DDE0">Links, die verfallen</span></span></div>
+<div class="r" style="flex: 1 1 0; min-height: 96px; display: flex; align-items: center; gap: 22px; padding: 0 32px; background: #3E4F58"><svg width="40" height="40" viewBox="0 0 28 28" aria-hidden="true" style="flex: none"><path d="M1 4h10l3 4h13v16H1z" fill="#EDF0F1"></path><circle cx="14" cy="14" r="3" fill="#3E4F58"></circle><path d="M12.500 15.300h3l1 5.700h-5z" fill="#3E4F58"></path></svg><span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 24px; font-weight: 600">Files</strong><span style="font-size: 15px; color: #D5DDE0">Dateien und Ordner</span></span></div>
+</div>
+</div>
+</section>
+<main class="main" style="flex: 1 1 46%; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; align-items: center; justify-content: center">
+<form style="width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0 0 8px; font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em">Anmelden</h1>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="user" style="font-size: 15px; font-weight: 500">Benutzername</label>
+<input id="user" type="text" defaultValue="mara" autocomplete="username" style="height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="pass" style="font-size: 15px; font-weight: 500">Passwort</label>
+<div style="position: relative; display: flex">
+<input id="pass" type="{{ passType }}" defaultValue="beispielpasswort" autocomplete="current-password" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 108px 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+<button type="button" onClick="{{ toggle }}" style="position: absolute; right: 2px; top: 2px; height: 44px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 500; color: #97331A; background: none; border: 0; cursor: pointer">{{ passLabel }}</button>
+</div>
+</div>
+<a href="Start-Mobil.html" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: #FFFFFF; background: #A3381A; border-radius: 4px; text-decoration: none">Anmelden</a>
+<p style="margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: #4C5A61">Passwort vergessen? Mit deinem <a href="Wiederherstellen-Mobil.html">Wiederherstellungsschlüssel</a> kommst du wieder an alle Apps.</p>
+</form>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { show: false }; }
+renderVals() {
+const show = this.state.show;
+return { passType: show ? 'text' : 'password', passLabel: show ? 'Verbergen' : 'Anzeigen', toggle: () => this.setState({ show: !show }) };
+}
+}
+</script>
+</body>
+</html>

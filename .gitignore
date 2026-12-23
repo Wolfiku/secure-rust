@@ -1,0 +1,16 @@
+node_modules/
+target/
+dist/
+*.db
+*.db-wal
+*.db-shm
+*.key
+.env
+test-results/
+playwright-report/
+
+.tools/
+.dev/
+*.pem
+tests/e2e/.auth/
+packages/crypto/wasm/

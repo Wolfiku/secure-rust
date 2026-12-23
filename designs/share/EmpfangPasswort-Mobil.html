@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Link mit Passwort öffnen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+body{margin:0;background:#EDF0F1}
+a{color:#97331A}a:hover{color:#6E2411}
+:focus-visible{outline:3px solid #A3381A;outline-offset:2px}
+@media (max-width:760px){.rh{padding:24px 20px 0!important}.rm{padding:40px 20px 48px!important}.rt{font-size:31px!important}.st{flex-direction:column!important;align-items:stretch!important}.st p{text-align:center}}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif; color: #172024; background: #EDF0F1">
+<header class="rh" style="padding: 32px 48px 0; display: flex; align-items: center; gap: 12px"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><path d="M1 4h17l9 10-9 10H1z" fill="#A3381A"></path><circle cx="12" cy="12" r="3.2" fill="#EDF0F1"></circle><path d="M10.500 13.500h3l1 6h-5z" fill="#EDF0F1"></path></svg><span style="font-size: 17px; font-weight: 600">Secure Rust Share</span></header>
+<main class="rm" style="width: 100%; max-width: 680px; box-sizing: border-box; margin: 0 auto; padding: 56px 20px 64px; display: flex; flex-direction: column; gap: 24px">
+<sc-if value="{{ start }}" hint-placeholder-val="{{ true }}">
+<h1 class="rt" style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance">Jemand hat dir einen Text geschickt</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.5">Du kannst ihn nur einmal öffnen. Danach wird er vom Server gelöscht.</p>
+<div aria-hidden="true" style="height: 176px; box-sizing: border-box; padding: 20px 24px; overflow: hidden; background: #172024; color: #7F9199; border-radius: 4px; font-family: 'JetBrains Mono', Menlo, monospace; font-size: 16px; line-height: 27px; word-break: break-all"><div style="height: 135px; overflow: hidden">ui68qnvXWVLTb9rNTScqkmKiayB3cw7B4wAMdzgeDM71Lf5kbHvEPC+SzT7iszUYLq3YlpGvNEqghj35577oOWOfQaRa/qYq59FWHW5JI5DC90L0dRG0ern+1yHBpE3ZcqBDMH2+/vMwoBxh0I/wN+MzN/3DO8mF1jA8fs7wNlGqnezD36S9mFlBSpHfDVhewcpSMf4xsT5WkvCi/GPUAyIpqJTwRmFP6S+PbTndAGhMX4pQXoyS5jgXRvTfCPZnAnpMk7U4NLszXUaJALzKQf6G05ODyrZe3s6uQxIl1klPb3p4kY9mwLP5I42g/hyNdU3YA9wrwPKyTn0Qkp57k9RWgC0Dj/vb2C70ZLLcnwZ1v63uxNcInO50s1Ve2qgxo/5E/aGUHsmKbe/m40JFIWaLwTmuISp2cPFK</div></div>
+<sc-if value="{{ needPw }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px">
+<label for="rp" style="font-size: 15px; font-weight: 500">Passwort für diesen Link</label>
+<input id="rp" type="text" autocomplete="off" style="width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px; font: inherit; font-size: 16px; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">
+<p style="margin: 0; font-size: 14px; line-height: 1.45; color: #4C5A61">Du bekommst es von der Person, die dir den Link geschickt hat. Ein falsches Passwort verbraucht den Link nicht.</p></div></sc-if>
+<div class="st" style="display: flex; align-items: center; gap: 20px"><button type="button" onClick="{{ open }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #A3381A; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer; min-height: 52px; min-width: 200px; font-size: 17px">Jetzt öffnen</button><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4C5A61">Verfällt in 23 Stunden. Du brauchst kein Konto.</p></div>
+</sc-if>
+<sc-if value="{{ text }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em">Text für dich</h1>
+<p style="margin: 0; padding: 24px; box-sizing: border-box; font-size: 18px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px">{{ sample }}</p>
+<div class="st" style="display: flex; gap: 12px"><button type="button" onClick="{{ copy }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #A3381A; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer;min-height: 48px; font-size: 16px; min-width: 200px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11"></rect><path d="M5 15H4V4h11v1"></path></svg><span>{{ copyL }}</span></button><button type="button" onClick="{{ close }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px; text-decoration: none; cursor: pointer;min-height: 48px; font-size: 16px">Schließen</button></div>
+<p style="margin: 0; padding: 14px 16px; font-size: 15px; line-height: 1.5; background: #DCE2E4; border-radius: 4px">Auf dem Server ist dieser Text schon gelöscht. Wenn du die Seite schließt, ist er weg.</p>
+</sc-if>
+<sc-if value="{{ file }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.015em">2 Dateien für dich</h1>
+<ul style="margin: 0; padding: 4px 8px 4px 20px; list-style: none; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px"><li style="display: flex; align-items: center; gap: 14px; min-height: 60px; "><span style="display: flex; color: #4C5A61"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg></span><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 500; overflow-wrap: anywhere">Mietvertrag-Entwurf.pdf</span><span style="font-size: 14px; color: #4C5A61">1,8 MB</span></div><button type="button" aria-label="Mietvertrag-Entwurf.pdf herunterladen" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; font: inherit; font-size: 15px; font-weight: 500; color: #97331A; background: none; border: 0; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"></path></svg><span>Laden</span></button></li><li style="display: flex; align-items: center; gap: 14px; min-height: 60px; border-top: 1px solid #CCD4D7"><span style="display: flex; color: #4C5A61"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg></span><div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 500; overflow-wrap: anywhere">Grundriss.png</span><span style="font-size: 14px; color: #4C5A61">640 KB</span></div><button type="button" aria-label="Grundriss.png herunterladen" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; font: inherit; font-size: 15px; font-weight: 500; color: #97331A; background: none; border: 0; text-decoration: none; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"></path></svg><span>Laden</span></button></li></ul>
+<div class="st" style="display: flex; gap: 12px"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 18px; font: inherit; font-size: 15px; font-weight: 600; color: #FFFFFF; background: #A3381A; border: 0; border-radius: 4px; text-decoration: none; cursor: pointer;min-height: 48px; font-size: 16px; min-width: 200px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"></path></svg><span>Alle laden</span></button><button type="button" onClick="{{ close }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; font: inherit; font-size: 15px; font-weight: 500; color: #172024; background: #FCFDFD; border: 1px solid #7C8A91; border-radius: 4px; text-decoration: none; cursor: pointer;min-height: 48px; font-size: 16px">Schließen</button></div>
+<p style="margin: 0; padding: 14px 16px; font-size: 15px; line-height: 1.5; background: #DCE2E4; border-radius: 4px">Der Link lässt sich noch 3-mal öffnen und verfällt in 6 Tagen. Entschlüsselt wird auf deinem Gerät.</p>
+</sc-if>
+<sc-if value="{{ gone }}" hint-placeholder-val="{{ false }}">
+<h1 class="rt" style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance">Hier ist nichts mehr</h1>
+<p class="gl" aria-hidden="true" style="margin: 0; padding: 20px 24px; background: #DCE2E4; color: #4C5A61; border-radius: 4px; font-family: 'JetBrains Mono', Menlo, monospace; font-size: 20px; line-height: 1.5; text-decoration: line-through; overflow-wrap: anywhere">share.example/s/8fK2pQ9x</p>
+<p style="margin: 0; font-size: 18px; line-height: 1.5">Der Link wurde schon geöffnet, ist abgelaufen oder wurde zurückgezogen. Der Inhalt ist gelöscht und lässt sich nicht wiederherstellen.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #4C5A61; font-size: 16px">Hast du ihn nicht selbst geöffnet? Dann sag der Person Bescheid, die ihn dir geschickt hat. Vielleicht hat jemand anderes mitgelesen.</p>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = {"v": "start", "pw": true, "copied": false}; }
+
+renderVals() {
+const s = this.state;
+return { start: s.v === 'start', text: s.v === 'text', file: s.v === 'file', gone: s.v === 'gone', needPw: s.pw, sample: "WLAN im Gästezimmer\n\nName: Gast-Oben\nPasswort: beispiel-birke-42\n\nGilt bis Sonntag, danach ändere ich es wieder.", open: () => this.setState({ v: 'text' }), close: () => this.setState({ v: 'gone' }), copyL: s.copied ? 'Kopiert' : 'Text kopieren', copy: () => { try { navigator.clipboard.writeText("WLAN im Gästezimmer\n\nName: Gast-Oben\nPasswort: beispiel-birke-42\n\nGilt bis Sonntag, danach ändere ich es wieder.").catch(() => {}); } catch (e) {} this.setState({ copied: true }); } };
+}
+}
+</script>
+</body>
+</html>
