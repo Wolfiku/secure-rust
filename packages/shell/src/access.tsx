@@ -30,18 +30,18 @@ export function Login({ phase }: { phase: Extract<Phase, { name: 'signedOut' }> 
     }[phase.notice];
   return (
     <div class="split">
-      <section class="split-side">
+      <aside class="split-side">
         <Brand size={28} />
         <div class="split-text">
           <h2>{app.texts.headline}</h2>
           <p>{app.texts.intro}</p>
         </div>
         <div class="split-cipher" aria-hidden="true">
-          {cipher.slice(0, 237)}
-          <mark>{cipher.slice(237, 264)}</mark>
-          {cipher.slice(264)}
+          {cipher.slice(0, 215)}
+          <mark>{cipher.slice(215, 242)}</mark>
+          {cipher.slice(242)}
         </div>
-      </section>
+      </aside>
       <main class="split-main">
         <form
           class="login-form"
@@ -93,9 +93,9 @@ export function Login({ phase }: { phase: Extract<Phase, { name: 'signedOut' }> 
 function AccessPage({ wide, children }: { wide?: boolean; children: ComponentChildren }) {
   return (
     <div class="access">
-      <div class="no-print">
+      <header class="no-print">
         <Brand />
-      </div>
+      </header>
       <main class={wide ? 'access-main access-wide' : 'access-main'}>{children}</main>
     </div>
   );
@@ -339,7 +339,7 @@ export function RecoveryKey({ phase }: { phase: Extract<Phase, { name: 'recovery
         </Button>
         <Button onClick={() => print()}>Drucken</Button>
       </div>
-      <p class="small no-print" role="status">
+      <p class="small no-print copy-note" role="status">
         {copied === 'yes' &&
           'Der Schlüssel bleibt in der Zwischenablage, bis du etwas anderes kopierst.'}
         {copied === 'failed' &&

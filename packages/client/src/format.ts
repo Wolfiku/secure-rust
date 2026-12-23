@@ -41,7 +41,7 @@ export function count(amount: number, one: string, many: string): string {
 /** Follows "seit", therefore the dative. */
 export function since(at: number, now = Date.now()): string {
   const minutes = Math.floor((now - at) / 60_000);
-  if (minutes < 1) return 'eben';
+  if (minutes < 1) return 'wenigen Sekunden';
   if (minutes < 60) return minutes === 1 ? '1 Minute' : `${minutes} Minuten`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return hours === 1 ? '1 Stunde' : `${hours} Stunden`;

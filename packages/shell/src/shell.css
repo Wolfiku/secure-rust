@@ -165,6 +165,10 @@
   flex: 1 1 0;
 }
 
+.copy-note:empty {
+  position: absolute;
+}
+
 .locked {
   position: relative;
   min-height: 100%;
@@ -383,7 +387,9 @@
 }
 
 .text-width code {
-  word-break: break-all;
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
 }
 
 .buttons {
@@ -659,6 +665,25 @@
 
   .cards {
     display: flex;
+  }
+}
+
+@container frame (max-width: 360px) {
+  .top {
+    gap: 12px;
+  }
+
+  .top .lock {
+    width: 44px;
+    padding: 0;
+  }
+
+  .top .lock span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 

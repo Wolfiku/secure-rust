@@ -5,6 +5,7 @@ import {
   Store,
   VaultError,
   messageFor,
+  navigate,
   newId,
   vault,
   type Session,
@@ -40,6 +41,8 @@ export class Draft {
   readonly note: Store<Note>;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private running: Promise<void> | null = null;
+  /** An editor is showing it, so it has to stay among the drafts even when it is saved. */
+  editing = false;
   /** Last version handed to the server, to recognise it when an answer got lost. */
   private sent: Note | null = null;
 
@@ -197,6 +200,8 @@ export class Notes {
       this.drafts.set(new Map());
       this.collection.clear();
       this.problem.set(null);
+      // What was typed there is a note of its own by now.
+      if (location.pathname === '/notiz/neu') navigate('/', { replace: true });
     });
     session.onLogout(() => this.sealed.length === 0);
     addEventListener('beforeunload', (event) => {
@@ -254,27 +259,41 @@ export class Notes {
         if (!result?.ok) return;
         const draft = this.add(new Draft(this.collection, entry.id, EMPTY, entry.rev));
         draft.change(result.value as Note);
+        void this.leave(draft);
       });
     }
     await this.refresh();
   }
 
+  /** By the current id, which changes when a note is created again. */
+  draft(id: string): Draft | undefined {
+    return [...this.drafts.value.values()].find((draft) => draft.id === id);
+  }
+
   private add(draft: Draft): Draft {
-    this.drafts.set(new Map(this.drafts.value).set(draft.id, draft));
+    const others = [...this.drafts.value].filter(([, other]) => other !== draft);
+    this.drafts.set(new Map([...others, [draft.id, draft]]));
     return draft;
   }
 
   /** Continues an open draft or starts one. Returns null for a note that does not exist. */
   edit(id: string | null): Draft | null {
-    if (id === null) return this.add(new Draft(this.collection, newId(), EMPTY, null));
-    const existing = this.drafts.value.get(id);
+    const draft = id === null ? new Draft(this.collection, newId(), EMPTY, null) : this.find(id);
+    if (!draft) return null;
+    draft.editing = true;
+    return this.add(draft);
+  }
+
+  private find(id: string): Draft | null {
+    const existing = this.draft(id);
     if (existing) return existing;
     const item = this.collection.items.value.get(id);
-    return item?.value ? this.add(new Draft(this.collection, id, item.value, item.rev)) : null;
+    return item?.value ? new Draft(this.collection, id, item.value, item.rev) : null;
   }
 
   /** The editor is closed. Unsaved drafts stay until they are saved. */
   async leave(draft: Draft): Promise<void> {
+    draft.editing = false;
     if (draft.state.value.name === 'conflict') await draft.resolve('both');
     else await draft.save();
     if (draft.unsaved) {
@@ -287,12 +306,13 @@ export class Notes {
   }
 
   private release(draft: Draft): void {
+    if (draft.editing) return;
     const next = new Map([...this.drafts.value].filter(([, other]) => other !== draft));
     this.drafts.set(next);
   }
 
   async remove(id: string): Promise<void> {
-    const draft = this.drafts.value.get(id);
+    const draft = this.draft(id);
     if (draft) {
       draft.stop();
       await draft.save();
@@ -302,6 +322,7 @@ export class Notes {
     if (draft) {
       draft.stop();
       draft.state.set({ name: 'saved' });
+      draft.editing = false;
       this.release(draft);
     }
   }

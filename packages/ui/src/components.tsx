@@ -92,13 +92,21 @@ export function Input({
   reveal,
   mono,
   type = 'text',
+  autoFocus,
   ...rest
 }: InputProps) {
   const id = useId();
+  const field = useRef<HTMLInputElement>(null);
+  // Browsers follow the attribute only once per page load and in dialogs.
+  useEffect(() => {
+    if (autoFocus) field.current?.focus();
+  }, []);
   const [shown, setShown] = useState(false);
   const input = (
     <input
       {...rest}
+      ref={field}
+      autoFocus={autoFocus}
       id={id}
       class={mono ? 'input mono' : 'input'}
       // The types of Preact want one literal per kind of input.

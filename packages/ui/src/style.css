@@ -70,6 +70,8 @@ a:hover {
   line-height: 1.15;
   font-weight: 600;
   letter-spacing: -0.015em;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .h2 {
@@ -88,6 +90,11 @@ a:hover {
   font-size: 14px;
   line-height: 1.45;
   color: var(--muted);
+}
+
+.mono,
+.cipher-block {
+  font-variant-ligatures: none;
 }
 
 .mono {

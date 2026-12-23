@@ -9,7 +9,7 @@ export function EditPage({ notes, id }: { notes: Notes; id: string | null }) {
   const loaded = useStore(notes.collection.loaded);
   const [draft, setDraft] = useState<Draft | null>(null);
   useTitle(id ? 'Notiz bearbeiten' : 'Neue Notiz');
-  const known = id === null || loaded || notes.drafts.value.has(id);
+  const known = id === null || loaded || notes.draft(id) !== undefined;
   useEffect(() => {
     if (!known) return;
     const opened = notes.edit(id);
@@ -102,6 +102,7 @@ function Editor({ draft, notes }: { draft: Draft; notes: Notes }) {
         </div>
       )}
       <main class="editor-main">
+        <h1 class="sr-only">Notiz bearbeiten</h1>
         <Problem>{error ?? (state.name === 'failed' ? state.message : null)}</Problem>
         <input
           ref={title}

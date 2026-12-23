@@ -93,6 +93,7 @@ export class Session {
     this.phase.set({ name: 'loading' });
     try {
       const info = await api.get<Info>('/info');
+      this.registrationOpen = info.registration === 'open';
       if (info.setupNeeded) {
         this.phase.set({ name: 'setup' });
         return;
@@ -101,7 +102,7 @@ export class Session {
       this.phase.set(
         account
           ? { name: 'locked', account, reason: 'reload' }
-          : { name: 'signedOut', notice: null, open: info.registration === 'open' },
+          : { name: 'signedOut', notice: null, open: this.registrationOpen },
       );
     } catch {
       this.phase.set({ name: 'offline' });
@@ -285,6 +286,7 @@ export class Session {
   }
 
   private dropping = false;
+  private registrationOpen = false;
 
   /** The server ended the session. Unsaved work is encrypted first and waits for the next login. */
   private async dropAccount(notice: 'ended' | 'blocked'): Promise<void> {
@@ -299,7 +301,7 @@ export class Session {
     if (!('account' in this.phase.value)) return;
     this.forget();
     this.channel.postMessage({ type: 'signedOut' } satisfies Message);
-    this.phase.set({ name: 'signedOut', notice, open: false });
+    this.phase.set({ name: 'signedOut', notice, open: this.registrationOpen });
   }
 
   private hear(message: Message): void {
@@ -307,7 +309,7 @@ export class Session {
     else if (message.type === 'lock') void this.lock(message.reason, false);
     else if ('account' in this.phase.value) {
       this.forget();
-      this.phase.set({ name: 'signedOut', notice: null, open: false });
+      this.phase.set({ name: 'signedOut', notice: null, open: this.registrationOpen });
     }
   }
 

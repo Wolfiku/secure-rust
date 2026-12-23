@@ -52,6 +52,7 @@ export function NotesPage({ notes, id }: { notes: Notes; id: string | null }) {
   return (
     <div class={id ? 'notes open' : 'notes'}>
       <section class="notes-list" aria-label="Alle Notizen">
+        {!id && <h1 class="sr-only">Notizen</h1>}
         <div class="notes-tools">
           <label class="search">
             <Icon name="search" />
@@ -184,7 +185,10 @@ function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
       )}
       <Problem>{error}</Problem>
       {view === 'raw' ? (
-        <Raw id={entry.id} unsaved={entry.unsaved} changed={entry.updatedAt} />
+        <>
+          <h1 class="sr-only">{note?.title || 'Ohne Titel'}</h1>
+          <Raw id={entry.id} unsaved={entry.unsaved} changed={entry.updatedAt} />
+        </>
       ) : note ? (
         <div class="note-body">
           <h1 class="note-h1">{note.title || 'Ohne Titel'}</h1>

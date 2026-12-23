@@ -48,7 +48,7 @@ function Frame({ path, children }: { path: string; children: ComponentChildren }
         </nav>
         <Button class="lock" onClick={() => void session.lock('manual')}>
           <Icon name="lock" />
-          Sperren
+          <span>Sperren</span>
         </Button>
       </header>
       <main class="main" ref={main} tabIndex={-1}>
