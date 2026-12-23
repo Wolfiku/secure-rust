@@ -19,7 +19,7 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 |---|---|---|
 | Funktionen und Zustände | erfüllt | `tests/e2e/notes.spec.ts`, 15 Abläufe |
 | Vergleich bei 1280 und 390, kein Querscrollen bei 320 | erfüllt | `tests/e2e/notes-tour.spec.ts`, Bilder mit `scripts/compare-shots.mjs notes` in `.dev/shots/notes/` |
-| Formatierung, Linter, Tests | siehe „Letzter Lauf“ | |
+| Formatierung, Linter, Tests | erfüllt | „Letzter Lauf“ |
 | Kein Klartext in Datenbank, Blöcken, Sicherung, Logs | erfüllt | Test „nothing readable on the server“ |
 | Zwei Benutzer getrennt | erfüllt | `crates/core/tests` |
 | CSP, keine fremden Anfragen | erfüllt | Rundgang bricht bei jeder Konsolenmeldung und fremden Adresse ab |
@@ -30,11 +30,17 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 
 ## Letzter Lauf
 
-@LAUF@
+Am 2026-12-23 auf Windows 11:
+
+- `cargo test --workspace`: 47 bestanden. `cargo clippy -D warnings`, `cargo fmt --check`, `cargo deny check`, `cargo audit`, `npm audit`: ohne Befund
+- `npx tsc --noEmit`, `npx eslint .`, `npx prettier --check .`: ohne Befund. `npx vitest run`: 37 bestanden
+- Playwright: Chromium 16 von 16, Firefox 16 von 16, WebKit 15 bestanden und 1 ausgelassen
+- `scripts/release.mjs` mit einem Wegwerfschlüssel: Programme für x86_64 und aarch64 gebaut und signiert, ohne Pfade dieses Rechners. Danach kamen noch zwei Korrekturen in `installer/template.sh` dazu, vor dem Containertest also neu bauen
+- `installer/template.sh`: `shellcheck` und `dash -n` ohne Befund, nicht ausgeführt
 
 ## Offen oder nicht geprüft
 
-- Installer: kein einziger der acht Tests ist gelaufen.
+- Installer: kein einziger der acht Tests ist gelaufen. Das Testskript dafür ist noch nicht geschrieben, es kommt nach `installer/`.
 - Ob `openssl` auf allen Zielsystemen vorhanden ist und Ed25519 prüft, zeigt sich erst in den Containern.
 - `update`, `uninstall`, `status` und `backup --dir` brauchen Linux mit systemd und sind noch nie gelaufen.
 - aarch64 wird gebaut, aber nicht ausgeführt. Dafür gibt es hier kein Gerät.

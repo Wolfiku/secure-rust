@@ -38,15 +38,15 @@ notes.example {
 
 ## Befehle
 
-| Befehl | Wirkung |
-|---|---|
-| `sudo srn status` | Läuft alles? |
-| `sudo srn update` | Sichert, aktualisiert und kehrt bei einem Fehler zur alten Fassung zurück |
-| `sudo srn backup` | Jetzt sichern |
-| `sudo srn backup --dir /mnt/sicherung` | Künftig in diesen Ordner sichern |
-| `sudo srn restore DATEI` | Sicherung zurückspielen |
-| `sudo srn code` | Neuer Einrichtungscode, solange es kein Konto gibt |
-| `sudo srn uninstall` | Entfernen. Die Daten bleiben, außer du entscheidest dich anders |
+| Befehl                                 | Wirkung                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------- |
+| `sudo srn status`                      | Läuft alles?                                                              |
+| `sudo srn update`                      | Sichert, aktualisiert und kehrt bei einem Fehler zur alten Fassung zurück |
+| `sudo srn backup`                      | Jetzt sichern                                                             |
+| `sudo srn backup --dir /mnt/sicherung` | Künftig in diesen Ordner sichern                                          |
+| `sudo srn restore DATEI`               | Sicherung zurückspielen                                                   |
+| `sudo srn code`                        | Neuer Einrichtungscode, solange es kein Konto gibt                        |
+| `sudo srn uninstall`                   | Entfernen. Die Daten bleiben, außer du entscheidest dich anders           |
 
 ## Sicherung
 

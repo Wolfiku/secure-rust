@@ -170,7 +170,11 @@ undo_install() {
     if [ "$MADE_BIN" = yes ]; then rm -f -- "$BIN" "$BIN.new"; fi
     if [ "$MADE_DEFAULTS" = yes ]; then rm -f -- "$DEFAULTS"; fi
     if [ "$MADE_DATA" = yes ]; then
-        rm -rf -- "$DATA"
+        rm -rf -- "$NEW_FOLDER"
+    elif [ "$FILLED_DATA" = yes ]; then
+        # The empty folder was there before, only its new contents go.
+        find "$DATA" -mindepth 1 -delete
+        chown root:root "$DATA"
     elif [ "$SAVED" = yes ]; then
         put_state_back
         chown -R root:root "$DATA"
@@ -375,10 +379,12 @@ fetch_manifest() {
         }' "$WORK/SHA256SUMS")
     [ -n "$AVAILABLE" ] || fail "Für $ARCH gibt es kein Programm in dieser Veröffentlichung."
     # A signature stays valid forever, so an old release could be passed off as the current one.
-    if older "$AVAILABLE" "${INSTALLED:-$VERSION}"; then
-        fail "Angeboten wird $AVAILABLE, das ist älter als ${INSTALLED:-$VERSION}." \
-            'Aus Sicherheitsgründen wird keine ältere Fassung installiert.'
-    fi
+    for known in "$VERSION" ${INSTALLED:+"$INSTALLED"}; do
+        if older "$AVAILABLE" "$known"; then
+            fail "Angeboten wird $AVAILABLE, das ist älter als $known." \
+                'Aus Sicherheitsgründen wird keine ältere Fassung installiert.'
+        fi
+    done
     FILE="$SHORT-$AVAILABLE-$ARCH"
 }
 
@@ -626,8 +632,13 @@ set_up() {
     if has_old_data; then
         save_state || fail 'Die vorhandenen Daten ließen sich nicht sichern.'
     elif [ ! -d "$DATA" ]; then
+        # The topmost folder that is missing, so that undoing leaves no empty parents behind.
+        NEW_FOLDER=$DATA
+        while [ ! -d "$(dirname -- "$NEW_FOLDER")" ]; do NEW_FOLDER=$(dirname -- "$NEW_FOLDER"); done
         MADE_DATA=yes
         mkdir -p -- "$DATA" || fail 'Der Datenordner ließ sich nicht anlegen.'
+    else
+        FILLED_DATA=yes
     fi
     if ! { chown -R "$SHORT:$SHORT" "$DATA" && chmod 700 "$DATA"; }; then
         fail 'Der Datenordner ließ sich nicht anlegen.'
@@ -901,7 +912,7 @@ main() {
     OPT_PORT='' OPT_DATA='' OPT_DOMAIN=''
     CONFIG_PORT='' CONFIG_DOMAIN='' INSTALLED='' AVAILABLE=''
     CHANGING=no SAVED=no WORK=''
-    MADE_USER=no MADE_DATA=no MADE_BIN=no MADE_DEFAULTS=no MADE_UNIT=no
+    MADE_USER=no MADE_DATA=no FILLED_DATA=no NEW_FOLDER='' MADE_BIN=no MADE_DEFAULTS=no MADE_UNIT=no
 
     while [ $# -gt 0 ]; do
         case $1 in
