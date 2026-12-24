@@ -30,7 +30,7 @@ Danach dort die Datei `/etc/sr-test` mit dem Wort `throwaway` anlegen und `prepa
 1. Alle fünf Oberflächen mit Vite bauen, dann `node installer/test/build.mjs`. Das ergibt zwei Versionen aller Programme in `.dev/installer`.
 2. `keys`, `programs`, `website` und `versions` von dort nach `/srv/installer` in `sr-test` kopieren, dazu `boxes.py` nach `/root`.
 3. `wsl -d sr-test -u root -- python3 /root/boxes.py`, auf Wunsch mit einem Teil des Namens, zum Beispiel `removal` oder `"debian13 update"`
-4. Inhalte mit einem echten Browser prüfen:
+4. Inhalte mit einem echten Browser prüfen. Die Ports 8420 bis 8424 müssen dafür auf diesem Rechner frei sein, sonst antwortet ein anderer Server:
 
 ```powershell
 $env:SR_BOX='wsl -d sr-test -u root -- python3 /root/boxes.py serve'

@@ -7,7 +7,9 @@ use crate::{
     backup::{blocks_of, copy_checked, put_in_place, text},
     blobs::{self, Blobs},
     config::Config,
-    db, settings,
+    db,
+    language::say,
+    settings,
     state::SHARED_MODULE,
     util::Id,
 };
@@ -31,25 +33,47 @@ fn count_users(db: &Connection) -> rusqlite::Result<i64> {
 /// not be running.
 pub fn adopt(app: AppSpec, data: &Path, source: &Path) -> Result<Adopted, String> {
     if source.canonicalize().map_err(text)? == data.canonicalize().map_err(text)? {
-        return Err("Das ist der eigene Datenordner.".into());
+        return Err(say!(
+            "Das ist der eigene Datenordner.",
+            "This is the own data folder.",
+            "这是程序自己的数据文件夹。",
+            "Esta es la propia carpeta de datos."
+        ));
     }
     let disabled = {
         let state = AppState::open(app, Config::load(data)?)?;
         let (users, settings) = state
             .db
             .write(|tx| Ok((count_users(tx)?, settings::load(tx)?)))
-            .map_err(|_| "Die Datenbank ist nicht lesbar.")?;
+            .map_err(|_| {
+                say!(
+                    "Die Datenbank ist nicht lesbar.",
+                    "The database cannot be read.",
+                    "无法读取数据库。",
+                    "No se puede leer la base de datos."
+                )
+            })?;
         if users > 0 {
-            return Err(
-                "Hier gibt es schon ein Konto. Übernehmen lässt sich eine Installation nur, bevor das erste Konto angelegt ist."
-                    .into(),
-            );
+            return Err(say!(
+                "Hier gibt es schon ein Konto. Übernehmen lässt sich eine Installation nur, bevor das erste Konto angelegt ist.",
+                "There is an account here already. An installation can only be taken over before the first account is created.",
+                "这里已有账户。只有在创建第一个账户之前才能接管其他安装。",
+                "Aquí ya hay una cuenta. Una instalación solo se puede incorporar antes de crear la primera cuenta."
+            ));
         }
         settings.disabled_modules
     };
 
     let database = source.join("data.db");
-    let foreign = || format!("{} ist kein Datenordner von Secure Rust.", source.display());
+    let foreign = || {
+        let source = source.display();
+        say!(
+            "{source} ist kein Datenordner von Secure Rust.",
+            "{source} is not a data folder of Secure Rust.",
+            "{source} 不是 Secure Rust 的数据文件夹。",
+            "{source} no es una carpeta de datos de Secure Rust."
+        )
+    };
     if !database.is_file() || !source.join("config.toml").is_file() {
         return Err(foreign());
     }
@@ -58,13 +82,22 @@ pub fn adopt(app: AppSpec, data: &Path, source: &Path) -> Result<Adopted, String
     let _lock = blobs.lock().map_err(text)?;
     let theirs = db::connect(&database).map_err(text)?;
     if db::schema_version(&theirs).map_err(text)? > db::CURRENT_VERSION {
-        return Err(
-            "Diese Installation ist neuer als dieses Programm. Aktualisiere es zuerst.".into(),
-        );
+        return Err(say!(
+            "Diese Installation ist neuer als dieses Programm. Aktualisiere es zuerst.",
+            "This installation is newer than this program. Update it first.",
+            "该安装比此程序更新。请先更新此程序。",
+            "Esta instalación es más nueva que este programa. Actualízalo primero."
+        ));
     }
     let users = count_users(&theirs).map_err(|_| foreign())?;
     if users == 0 {
-        return Err(format!("In {} gibt es kein Konto.", source.display()));
+        let source = source.display();
+        return Err(say!(
+            "In {source} gibt es kein Konto.",
+            "There is no account in {source}.",
+            "{source} 中没有账户。",
+            "En {source} no hay ninguna cuenta."
+        ));
     }
 
     let staging = data.join(format!("adopt-{}", Id::random()));
@@ -100,7 +133,13 @@ fn prepare(app: AppSpec, copy: &Connection, mut disabled: Vec<String>) -> Result
         .iter()
         .find(|id| *id != SHARED_MODULE && !app.modules.iter().any(|module| module.id == *id))
     {
-        return Err(format!("{} kann mit {module} nichts anfangen.", app.name));
+        let name = app.name;
+        return Err(say!(
+            "{name} kann mit {module} nichts anfangen.",
+            "{name} cannot use {module}.",
+            "{name} 不支持 {module}。",
+            "{name} no puede usar {module}."
+        ));
     }
     // Folders and times of the other installation mean nothing here, and its cookies have
     // another name.
@@ -116,7 +155,14 @@ fn prepare(app: AppSpec, copy: &Connection, mut disabled: Vec<String>) -> Result
     )
     .map_err(text)?;
     disabled.retain(|module| !used.contains(module));
-    let unreadable = |_| "Die Einstellungen sind nicht lesbar.".to_owned();
+    let unreadable = |_| {
+        say!(
+            "Die Einstellungen sind nicht lesbar.",
+            "The settings cannot be read.",
+            "无法读取设置。",
+            "No se pueden leer los ajustes."
+        )
+    };
     let mut settings = settings::load(copy).map_err(unreadable)?;
     settings.disabled_modules = disabled;
     settings::store(copy, &settings).map_err(unreadable)

@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { PASSWORD, go } from './fixtures';
 import type { TestServer } from './server';
+import { LANGUAGE, say } from './language';
 
 const SIZES = [
   ['1280', 1280, 844],
@@ -44,11 +45,24 @@ export class Tour {
     app: string,
     private words: Words,
   ) {
-    this.shots = join(import.meta.dirname, '..', '..', '.dev', 'shots', app);
+    this.shots = join(
+      import.meta.dirname,
+      '..',
+      '..',
+      '.dev',
+      'shots',
+      LANGUAGE === 'de' ? '' : LANGUAGE,
+      app,
+    );
     mkdirSync(this.shots, { recursive: true });
     page.on('pageerror', (error) => this.problems.push(`page error: ${error.message}`));
     page.on('console', (message) => {
-      if (message.type() === 'error') this.problems.push(`console: ${message.text()}`);
+      // Two uploads that end together write the same album. The second one is refused and repeated.
+      const repeated =
+        message.text().includes('409') && message.location().url.includes('/api/objects');
+      if (message.type() === 'error' && !repeated) {
+        this.problems.push(`console: ${message.text()}`);
+      }
     });
     page.on('request', (request) => {
       const url = request.url();
@@ -101,18 +115,18 @@ export class Tour {
   async begin(): Promise<void> {
     const { page, server } = this;
     await page.goto(server.url);
-    await expect(page.getByRole('heading', { name: 'Konto anlegen' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: say('Konto anlegen') })).toBeVisible();
     await this.visit('Einrichtung');
-    await page.getByLabel('Einrichtungscode').fill(server.run('code'));
-    await page.getByLabel('Benutzername').fill('mira');
-    await page.getByLabel('Passwort', { exact: true }).fill(PASSWORD);
-    await page.getByLabel('Passwort wiederholen').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Konto anlegen' }).click();
+    await page.getByLabel(say('Einrichtungscode')).fill(server.run('code'));
+    await page.getByLabel(say('Benutzername')).fill('mira');
+    await page.getByLabel(say('Passwort'), { exact: true }).fill(PASSWORD);
+    await page.getByLabel(say('Passwort wiederholen')).fill(PASSWORD);
+    await page.getByRole('button', { name: say('Konto anlegen') }).click();
     await expect(
-      page.getByRole('heading', { name: 'Dein Wiederherstellungsschlüssel' }),
+      page.getByRole('heading', { name: say('Dein Wiederherstellungsschlüssel') }),
     ).toBeVisible();
     await this.visit('Schluessel');
-    await page.getByLabel('Ich habe den Schlüssel sicher aufbewahrt').check();
+    await page.getByLabel(say('Ich habe den Schlüssel sicher aufbewahrt')).check();
     await page.getByRole('button', { name: this.words.continue }).click();
     await expect(page.getByText(this.words.empty)).toBeVisible();
     await this.visit('Leer');
@@ -122,16 +136,16 @@ export class Tour {
   async end(): Promise<void> {
     const { page, server } = this;
     await go(page, '/konto');
-    await expect(page.getByText('Dieses Gerät')).toBeVisible();
+    await expect(page.getByText(say('Dieses Gerät'))).toBeVisible();
     await this.visit('Konto');
-    await page.getByRole('button', { name: 'Konto löschen' }).click();
+    await page.getByRole('button', { name: say('Konto löschen') }).click();
     await this.visit('Konto-Loeschen');
     await page.keyboard.press('Escape');
 
     await go(page, '/verwaltung');
-    await page.getByLabel('Benutzername').fill('tom');
-    await page.getByRole('button', { name: 'Einladungslink erstellen' }).click();
-    await expect(page.getByText('Einmal verwendbar')).toBeVisible();
+    await page.getByLabel(say('Benutzername')).fill('tom');
+    await page.getByRole('button', { name: say('Einladungslink erstellen') }).click();
+    await expect(page.getByText(say('Einmal verwendbar'))).toBeVisible();
     const link = await page.locator('.link-box .mono').innerText();
     await this.visit('Benutzer-Einladung');
 
@@ -142,38 +156,41 @@ export class Tour {
     const guest = await other.newPage();
     const { pathname, hash } = new URL(link);
     await guest.goto(server.url + pathname + hash);
-    await expect(guest.getByLabel('Benutzername')).toHaveValue('tom');
+    await expect(guest.getByLabel(say('Benutzername'))).toHaveValue('tom');
     expect(guest.url()).not.toContain('#');
     await this.visit('Einladung', guest);
-    await guest.getByLabel('Passwort', { exact: true }).fill(PASSWORD);
-    await guest.getByLabel('Passwort wiederholen').fill(PASSWORD);
-    await guest.getByRole('button', { name: 'Konto anlegen' }).click();
-    await guest.getByLabel('Ich habe den Schlüssel sicher aufbewahrt').check();
+    await guest.getByLabel(say('Passwort'), { exact: true }).fill(PASSWORD);
+    await guest.getByLabel(say('Passwort wiederholen')).fill(PASSWORD);
+    await guest.getByRole('button', { name: say('Konto anlegen') }).click();
+    await guest.getByLabel(say('Ich habe den Schlüssel sicher aufbewahrt')).check();
     await guest.getByRole('button', { name: this.words.continue }).click();
     await expect(guest.getByText(this.words.empty)).toBeVisible();
-    await expect(guest.getByRole('link', { name: 'Verwaltung' })).toHaveCount(0);
+    await expect(guest.getByRole('link', { name: say('Verwaltung') })).toHaveCount(0);
 
     await go(page, '/konto');
     await go(page, '/verwaltung');
     await expect(page.getByRole('rowheader', { name: 'tom' })).toBeVisible();
     await this.visit('Benutzer');
-    await page.getByRole('button', { name: 'tom entfernen' }).first().click();
+    await page
+      .getByRole('button', { name: say('tom entfernen') })
+      .first()
+      .click();
     await this.visit('Benutzer-Entfernen');
     await page.keyboard.press('Escape');
 
     await go(page, '/verwaltung/server');
-    await page.getByRole('button', { name: 'Jetzt sichern' }).click();
-    await expect(page.getByText('Sicherung abgeschlossen').first()).toBeVisible();
+    await page.getByRole('button', { name: say('Jetzt sichern') }).click();
+    await expect(page.getByText(say('Sicherung abgeschlossen')).first()).toBeVisible();
     await page.waitForTimeout(4500);
     await this.visit('Server');
 
-    await page.getByRole('button', { name: 'Sperren' }).click();
-    await expect(page.getByRole('heading', { name: 'Gesperrt' })).toBeVisible();
+    await page.getByRole('button', { name: say('Sperren') }).click();
+    await expect(page.getByRole('heading', { name: say('Gesperrt') })).toBeVisible();
     await this.visit('Gesperrt');
-    await page.getByRole('button', { name: 'Mit anderem Konto anmelden' }).click();
-    await expect(page.getByRole('heading', { name: 'Anmelden' })).toBeVisible();
+    await page.getByRole('button', { name: say('Mit anderem Konto anmelden') }).click();
+    await expect(page.getByRole('heading', { name: say('Anmelden') })).toBeVisible();
     await this.visit('Login');
-    await page.getByRole('link', { name: 'Wiederherstellungsschlüssel' }).click();
+    await page.getByRole('link', { name: say('Wiederherstellungsschlüssel') }).click();
     await this.visit('Wiederherstellen');
     await other.close();
   }

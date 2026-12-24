@@ -1,3 +1,5 @@
+import { t } from '@sr/text';
+
 /** Label for the list of signed-in devices, built here so the server stores no full user agent. */
 export function deviceName(agent = navigator.userAgent, touchPoints = navigator.maxTouchPoints) {
   const browser =
@@ -11,17 +13,17 @@ export function deviceName(agent = navigator.userAgent, touchPoints = navigator.
       ['Chrome', 'Chrome'],
       ['Safari', 'Safari'],
     ].find(([token]) => agent.includes(token!))?.[1] ?? 'Browser';
-  if (agent.includes('iPhone')) return `${browser} auf dem iPhone`;
+  if (agent.includes('iPhone')) return t('{0} auf dem iPhone', browser);
   // iPads pretend to be Macs, but no Mac has a touch screen.
   if (agent.includes('iPad') || (agent.includes('Macintosh') && touchPoints > 1)) {
-    return `${browser} auf dem iPad`;
+    return t('{0} auf dem iPad', browser);
   }
   const system = [
     ['Android', 'Android'],
     ['Windows', 'Windows'],
-    ['Macintosh', 'dem Mac'],
+    ['Macintosh', t('dem Mac')],
     ['CrOS', 'ChromeOS'],
     ['Linux', 'Linux'],
   ].find(([token]) => agent.includes(token!))?.[1];
-  return system ? `${browser} auf ${system}` : browser;
+  return system ? t('{0} auf {1}', browser, system) : browser;
 }

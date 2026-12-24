@@ -1,4 +1,5 @@
 import { readZip, saveCollected, type Collected, type Importable } from '@sr/client';
+import { t } from '@sr/text';
 import type { AppId } from './workspace';
 
 /** The apps that keep something worth taking along. */
@@ -22,7 +23,7 @@ export async function exportEverything(
     const part = allowed.includes(app) ? await exporters[app](FOLDERS[app]) : null;
     if (part) parts.push(part);
   }
-  if (parts.length === 0) return 'Es gibt noch nichts zum Exportieren.';
+  if (parts.length === 0) return t('Es gibt noch nichts zum Exportieren.');
   return saveCollected('tools', parts, progress);
 }
 
@@ -62,13 +63,13 @@ export async function importSorted(
   if (target !== 'sorted') return importers[target](files, true);
   const sorted = await sortIntoApps(files);
   if (!sorted) {
-    return 'Das ist kein Export aus Tools. Wähle beim Importieren die App, in die er gehört.';
+    return t('Das ist kein Export aus Tools. Wähle beim Importieren die App, in die er gehört.');
   }
   const texts: string[] = [];
   for (const app of KEEPING) {
     if (sorted[app].length === 0) continue;
     if (allowed.includes(app)) texts.push(await importers[app](sorted[app], false));
-    else texts.push(`${FOLDERS[app].slice(0, -1)} ist für dich nicht freigeschaltet.`);
+    else texts.push(t('{0} ist für dich nicht freigeschaltet.', FOLDERS[app].slice(0, -1)));
   }
-  return texts.join(' ') || 'In diesen Dateien war nichts zum Importieren.';
+  return texts.join(' ') || t('In diesen Dateien war nichts zum Importieren.');
 }

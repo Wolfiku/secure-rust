@@ -1,5 +1,6 @@
 import { useStore } from '@sr/client';
 import { Brand, Link, PaneContext, useShell, type Pane, type Shareable } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Icon, Logo, Segment } from '@sr/ui';
 import { ShareDialog } from '@sr/view-share';
 import type { ComponentChildren } from 'preact';
@@ -35,10 +36,10 @@ export function Frame({
   return (
     <div class={bare ? 'tools bare-page' : 'tools'}>
       <div class="rail">
-        <nav class="rail-apps" aria-label="Apps">
+        <nav class="rail-apps" aria-label={t('Apps')}>
           <Link to="/" aria-current={path === '/' ? 'page' : undefined}>
             <Logo name="start" />
-            <span>Start</span>
+            <span>{t('Start')}</span>
           </Link>
           {APPS.filter((app) => modules.includes(app)).map((app) => (
             <a
@@ -59,10 +60,10 @@ export function Frame({
         </nav>
         <header class="rail-top">
           <Brand size={26} />
-          <nav class="rail-system" aria-label="System">
+          <nav class="rail-system" aria-label={t('System')}>
             <Link to="/konto" aria-current={path === '/konto' ? 'page' : undefined}>
               <Icon name="account" />
-              <span>Konto</span>
+              <span>{t('Konto')}</span>
             </Link>
             {admin && (
               <Link
@@ -71,12 +72,12 @@ export function Frame({
                 aria-current={path.startsWith('/verwaltung') ? 'page' : undefined}
               >
                 <Icon name="manage" />
-                <span>Verwaltung</span>
+                <span>{t('Verwaltung')}</span>
               </Link>
             )}
             <button type="button" onClick={() => void session.lock('manual')}>
               <Icon name="lock" />
-              <span>Sperren</span>
+              <span>{t('Sperren')}</span>
             </button>
           </nav>
         </header>
@@ -107,9 +108,11 @@ export function Panes({ tools }: { tools: Tools }) {
   if (places.length === 0) {
     return (
       <div class="page">
-        <h1 class="h1">Diese App ist nicht freigeschaltet</h1>
+        <h1 class="h1">{t('Diese App ist nicht freigeschaltet')}</h1>
         <p class="muted">
-          Deine Inhalte darin bleiben gespeichert. Wende dich an die Verwaltung dieses Servers.
+          {t(
+            'Deine Inhalte darin bleiben gespeichert. Wende dich an die Verwaltung dieses Servers.',
+          )}
         </p>
       </div>
     );
@@ -119,7 +122,7 @@ export function Panes({ tools }: { tools: Tools }) {
       {places.length === 2 && (
         <div class="open-apps">
           <Segment<AppId>
-            label="Offene Apps"
+            label={t('Offene Apps')}
             value={active ?? places[0]!.app}
             options={places.map(({ app }) => [app, tools.apps[app].module.name])}
             onValue={(app) => workspace.activate(app)}
@@ -189,7 +192,7 @@ function AppPane({
           <Logo name={app} />
           <span class="pane-name">{module.name}</span>
           {nav.length > 1 && (
-            <nav aria-label={`Seiten von ${module.name}`}>
+            <nav aria-label={t('Seiten von {0}', module.name)}>
               {nav.map((item) => (
                 <Link
                   key={item.path}
@@ -209,7 +212,7 @@ function AppPane({
             workspace.neighbour && (
               <Button kind="text" class="pane-split" onClick={() => workspace.split()}>
                 <Icon name="split" />
-                <span>Zweite App daneben</span>
+                <span>{t('Zweite App daneben')}</span>
               </Button>
             )
           ) : (
@@ -217,7 +220,7 @@ function AppPane({
               kind="text"
               square
               class="pane-close"
-              aria-label={`${module.name} schließen`}
+              aria-label={t('{0} schließen', module.name)}
               onClick={() => workspace.close(app)}
             >
               <Icon name="close" />

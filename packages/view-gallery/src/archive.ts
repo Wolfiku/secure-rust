@@ -6,6 +6,7 @@ import {
   type Importable,
   type ZipSource,
 } from '@sr/client';
+import { t } from '@sr/text';
 import { UnreadableError, fileTitle, type Gallery } from './gallery';
 import { EXTENSION } from './metadata';
 import { readList, type Listed } from './list';
@@ -55,7 +56,7 @@ export function collectPhotos(gallery: Gallery, photos: Photo[], folder = ''): C
     };
     sources.push(source);
     if (edit) {
-      entry.edited = `${uniqueName(`${base} (bearbeitet)`, taken)}.jpg`;
+      entry.edited = `${uniqueName(t('{0} (bearbeitet)', base), taken)}.jpg`;
       sources.push({
         path: folder + entry.edited,
         date,
@@ -85,9 +86,9 @@ export function collectPhotos(gallery: Gallery, photos: Photo[], folder = ''): C
       return [{ path: folder + LIST, date: new Date(), size: blob.size, open }];
     },
     finish() {
-      const text = `${count(photos.length - lost.size, 'Bild', 'Bilder')} exportiert.`;
+      const text = t('{0} exportiert.', count(photos.length - lost.size, '{0} Bild', '{0} Bilder'));
       if (lost.size === 0) return text;
-      return `${text} Nicht lesbar: ${count(lost.size, 'Bild', 'Bilder')}.`;
+      return t('{0} Nicht lesbar: {1}.', text, count(lost.size, '{0} Bild', '{0} Bilder'));
     },
   };
 }

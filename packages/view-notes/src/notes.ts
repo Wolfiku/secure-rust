@@ -11,6 +11,7 @@ import {
   type Router,
   type Session,
 } from '@sr/client';
+import { t } from '@sr/text';
 
 export interface Note {
   v: 1;
@@ -145,7 +146,7 @@ export class Draft {
     } else if (error instanceof VaultError && error.code === 'too_large') {
       this.state.set({
         name: 'failed',
-        message: 'Diese Notiz ist zu lang. Mehr als 4 MB passen nicht hinein.',
+        message: t('Diese Notiz ist zu lang. Mehr als 4 MB passen nicht hinein.'),
       });
     } else {
       this.state.set({ name: 'failed', message: messageFor(error) });
@@ -172,7 +173,10 @@ export class Draft {
     if (choice === 'both') {
       this.renew();
       const { title } = this.note.value;
-      this.note.set({ ...this.note.value, title: `${title || 'Ohne Titel'} (andere Fassung)` });
+      this.note.set({
+        ...this.note.value,
+        title: t('{0} (andere Fassung)', title || t('Ohne Titel')),
+      });
     }
     this.state.set({ name: 'waiting' });
     await this.save();

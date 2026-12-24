@@ -1,5 +1,6 @@
 import { bytes, useStore } from '@sr/client';
 import { useShell, useTitle, useNavigate } from '@sr/shell';
+import { t } from '@sr/text';
 import {
   Button,
   Checkbox,
@@ -26,7 +27,7 @@ export function NewPage({ shares }: { shares: Shares }) {
   const [locked, setLocked] = useState(false);
   const [password, setPassword] = useState('');
   const [missing, setMissing] = useState<string | null>(null);
-  useTitle('Teilen');
+  useTitle(t('Teilen'));
   useEffect(() => void session.refreshAccount().catch(() => {}), []);
   useEffect(() => {
     if (!made) return;
@@ -42,9 +43,9 @@ export function NewPage({ shares }: { shares: Shares }) {
   const submit = () => {
     setMissing(null);
     if (draft.kind === 'text' && !draft.text.trim()) {
-      setMissing('Schreib oder füg zuerst einen Text ein.');
+      setMissing(t('Schreib oder füg zuerst einen Text ein.'));
     } else if (draft.kind === 'files' && draft.files.length === 0) {
-      setMissing('Wähl zuerst mindestens eine Datei aus.');
+      setMissing(t('Wähl zuerst mindestens eine Datei aus.'));
     } else if (!tooLarge) {
       shares.change({ lifetime, maxOpens });
       void shares.create(locked ? password : null);
@@ -58,23 +59,23 @@ export function NewPage({ shares }: { shares: Shares }) {
         if (!job) submit();
       }}
     >
-      <h1 class="h1">Was möchtest du teilen?</h1>
+      <h1 class="h1">{t('Was möchtest du teilen?')}</h1>
       <div class="share-columns">
         <div class="share-content">
           <Segment
-            label="Was"
+            label={t('Was')}
             value={draft.kind}
             options={[
-              ['text', 'Text'],
-              ['files', 'Dateien'],
+              ['text', t('Text')],
+              ['files', t('Dateien')],
             ]}
             onValue={(kind) => shares.change({ kind })}
           />
           {draft.kind === 'text' ? (
             <textarea
               class="input share-text"
-              aria-label="Text, den du teilen möchtest"
-              placeholder="Text einfügen oder schreiben"
+              aria-label={t('Text, den du teilen möchtest')}
+              placeholder={t('Text einfügen oder schreiben')}
               value={draft.text}
               readOnly={job !== null}
               onInput={(event) => shares.change({ text: event.currentTarget.value })}
@@ -83,8 +84,8 @@ export function NewPage({ shares }: { shares: Shares }) {
             <>
               {!job && (
                 <FileDrop
-                  title="Dateien hierher ziehen oder auswählen"
-                  hint={`Zusammen bis ${bytes(limits.maxSize)}`}
+                  title={t('Dateien hierher ziehen oder auswählen')}
+                  hint={t('Zusammen bis {0}', bytes(limits.maxSize))}
                   onFiles={(files) => void shares.addFiles(files)}
                 />
               )}
@@ -101,7 +102,7 @@ export function NewPage({ shares }: { shares: Shares }) {
                         <Button
                           kind="text"
                           square
-                          aria-label={`${file.name} entfernen`}
+                          aria-label={t('{0} entfernen', file.name)}
                           onClick={() =>
                             shares.change({ files: draft.files.filter((other) => other !== file) })
                           }
@@ -115,8 +116,11 @@ export function NewPage({ shares }: { shares: Shares }) {
               )}
               {tooLarge && (
                 <Problem>
-                  Zusammen {bytes(total)}, erlaubt sind {bytes(limits.maxSize)}. Entferne etwas oder
-                  verteil es auf mehrere Links.
+                  {t(
+                    'Zusammen {0}, erlaubt sind {1}. Entferne etwas oder verteil es auf mehrere Links.',
+                    bytes(total),
+                    bytes(limits.maxSize),
+                  )}
                 </Problem>
               )}
             </>
@@ -124,19 +128,19 @@ export function NewPage({ shares }: { shares: Shares }) {
         </div>
         <div class="share-options">
           <Select<number>
-            label="Wie oft darf der Link geöffnet werden?"
+            label={t('Wie oft darf der Link geöffnet werden?')}
             value={maxOpens ?? 0}
             options={openings(limits.requireLimit)}
             onValue={(value) => shares.change({ maxOpens: value || null })}
           />
           <Select<number>
-            label="Spätestens gelöscht nach"
+            label={t('Spätestens gelöscht nach')}
             value={lifetime}
             options={choices.map((time) => [time, span(time)])}
             onValue={(value) => shares.change({ lifetime: value })}
           />
           <Checkbox
-            label="Zusätzlich mit Passwort schützen"
+            label={t('Zusätzlich mit Passwort schützen')}
             checked={locked}
             onValue={(value) => {
               setLocked(value);
@@ -145,8 +149,8 @@ export function NewPage({ shares }: { shares: Shares }) {
           />
           {locked && (
             <Input
-              label="Passwort für diesen Link"
-              hint="Schick es getrennt vom Link, zum Beispiel per Anruf."
+              label={t('Passwort für diesen Link')}
+              hint={t('Schick es getrennt vom Link, zum Beispiel per Anruf.')}
               type="password"
               value={password}
               onValue={setPassword}
@@ -156,8 +160,8 @@ export function NewPage({ shares }: { shares: Shares }) {
             />
           )}
           <Input
-            label="Name für deine Liste"
-            hint="Der Empfänger sieht ihn nicht."
+            label={t('Name für deine Liste')}
+            hint={t('Der Empfänger sieht ihn nicht.')}
             value={draft.name}
             onValue={(name) => shares.change({ name })}
             autocomplete="off"
@@ -169,19 +173,19 @@ export function NewPage({ shares }: { shares: Shares }) {
             <div class="stack">
               <p class="muted" role="status">
                 {job.offline
-                  ? 'Keine Verbindung, es geht gleich weiter.'
+                  ? t('Keine Verbindung, es geht gleich weiter.')
                   : draft.kind === 'files'
-                    ? 'Wird verschlüsselt und hochgeladen. Lass dieses Fenster offen.'
-                    : 'Wird verschlüsselt.'}
+                    ? t('Wird verschlüsselt und hochgeladen. Lass dieses Fenster offen.')
+                    : t('Wird verschlüsselt.')}
               </p>
-              {draft.kind === 'files' && <Progress label="Hochladen" value={job.progress} />}
+              {draft.kind === 'files' && <Progress label={t('Hochladen')} value={job.progress} />}
               <Button big onClick={job.cancel}>
-                Abbrechen
+                {t('Abbrechen')}
               </Button>
             </div>
           ) : (
             <Button kind="primary" big type="submit" disabled={tooLarge}>
-              Link erstellen
+              {t('Link erstellen')}
             </Button>
           )}
         </div>

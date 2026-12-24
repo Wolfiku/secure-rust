@@ -1,5 +1,6 @@
 import { lowerDay, when } from '@sr/client/format';
 import { fromBase64Url, fromHex, toBase64Url, toHex } from '@sr/crypto';
+import { count, t } from '@sr/text';
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -100,68 +101,73 @@ export function shareFromPath(path: string): string | null {
   }
 }
 
+const spanWith = (time: number, days: string): string => {
+  if (time < MINUTE) return t('weniger als 1 Minute');
+  if (time < HOUR) return count(Math.floor(time / MINUTE), '{0} Minute', '{0} Minuten');
+  if (time < DAY) return count(Math.floor(time / HOUR), '{0} Stunde', '{0} Stunden');
+  return count(Math.floor(time / DAY), '{0} Tag', days);
+};
+
 /** Follows "nach" and "in". */
-export function span(time: number): string {
-  if (time < MINUTE) return 'weniger als 1 Minute';
-  const [amount, one, many] =
-    time < HOUR
-      ? ([time / MINUTE, 'Minute', 'Minuten'] as const)
-      : time < DAY
-        ? ([time / HOUR, 'Stunde', 'Stunden'] as const)
-        : ([time / DAY, 'Tag', 'Tagen'] as const);
-  const whole = Math.floor(amount);
-  return `${whole} ${whole === 1 ? one : many}`;
-}
+export const span = (time: number): string => spanWith(time, '{0} Tagen');
 
 /** Follows "noch". */
-export const left = (time: number): string => span(time).replace(/Tagen$/, 'Tage');
+export const left = (time: number): string => spanWith(time, '{0} Tage');
 
 const ORDINALS: Record<number, string> = {
-  1: 'ersten',
-  2: 'zweiten',
-  3: 'dritten',
-  4: 'vierten',
-  5: 'fünften',
+  1: t('ersten'),
+  2: t('zweiten'),
+  3: t('dritten'),
+  4: t('vierten'),
+  5: t('fünften'),
 };
 
 export function summary(maxOpens: number | null, lifetime: number): string {
   if (maxOpens === null) {
-    return `Der Link funktioniert beliebig oft. Der Inhalt wird gelöscht nach ${span(lifetime)}.`;
+    return t(
+      'Der Link funktioniert beliebig oft. Der Inhalt wird gelöscht nach {0}.',
+      span(lifetime),
+    );
   }
-  const which = ORDINALS[maxOpens] ?? `${maxOpens}.`;
-  return `Nach dem ${which} Öffnen wird der Inhalt gelöscht, spätestens nach ${span(lifetime)}.`;
+  const which = ORDINALS[maxOpens] ?? t('{0}.', maxOpens);
+  return t(
+    'Nach dem {0} Öffnen wird der Inhalt gelöscht, spätestens nach {1}.',
+    which,
+    span(lifetime),
+  );
 }
 
 export const openedText = ({ opens, maxOpens }: Row): string =>
-  maxOpens === null ? `${opens}, beliebig oft` : `${opens} von ${maxOpens}`;
+  maxOpens === null ? t('{0}, beliebig oft', opens) : t('{0} von {1}', opens, maxOpens);
 
 export const contentText = (meta: LinkMeta | null): string => {
-  if (!meta) return 'Unbekannt';
-  if (meta.kind === 'text') return 'Text';
-  return meta.files === 1 ? '1 Datei' : `${meta.files} Dateien`;
+  if (!meta) return t('Unbekannt');
+  if (meta.kind === 'text') return t('Text');
+  return meta.files === 1 ? t('1 Datei') : t('{0} Dateien', meta.files);
 };
 
 export const ENDINGS: Record<Ending, string> = {
-  opened: 'Nach dem Öffnen gelöscht',
-  expired: 'Zeit abgelaufen',
-  withdrawn: 'Von dir gelöscht',
-  unfinished: 'Nicht fertig hochgeladen',
-  gone: 'Nicht mehr auf dem Server',
+  opened: t('Nach dem Öffnen gelöscht'),
+  expired: t('Zeit abgelaufen'),
+  withdrawn: t('Von dir gelöscht'),
+  unfinished: t('Nicht fertig hochgeladen'),
+  gone: t('Nicht mehr auf dem Server'),
 };
 
 /** How a link stands, in one line. */
 export function standing({ ending, row }: Link, now = Date.now()): string {
-  if (!ending && row) return `Noch ${left(row.expiresAt - now)}, geöffnet ${openedText(row)}`;
+  if (!ending && row)
+    return t('Noch {0}, geöffnet {1}', left(row.expiresAt - now), openedText(row));
   if (ending !== 'expired' || !row) return ENDINGS[ending ?? 'gone'];
   const day = when(row.expiresAt, { now });
-  return /^\d/.test(day) ? `Abgelaufen am ${day}` : `Abgelaufen ${lowerDay(day)}`;
+  return /^\d/.test(day) ? t('Abgelaufen am {0}', day) : t('Abgelaufen {0}', lowerDay(day));
 }
 
 /** Choices for how often a link can be opened, 0 stands for any number. */
 export const openings = (requireLimit: boolean): [number, string][] => [
-  [1, 'Einmal'],
-  [5, '5-mal'],
-  ...(requireLimit ? [] : [[0, 'Beliebig oft'] as [number, string]]),
+  [1, t('Einmal')],
+  [5, t('5-mal')],
+  ...(requireLimit ? [] : [[0, t('Beliebig oft')] as [number, string]]),
 ];
 
 export function lifetimes(maxDays: number): number[] {
@@ -175,7 +181,7 @@ export function remaining(
   { opens, maxOpens, expiresAt }: Pick<Row, 'opens' | 'maxOpens' | 'expiresAt'>,
   now: number,
 ): string {
-  const end = `verfällt in ${span(expiresAt - now)}`;
-  if (maxOpens === null) return `Der Link funktioniert weiter und ${end}.`;
-  return `Der Link lässt sich noch ${maxOpens - opens}-mal öffnen und ${end}.`;
+  const end = t('verfällt in {0}', span(expiresAt - now));
+  if (maxOpens === null) return t('Der Link funktioniert weiter und {0}.', end);
+  return t('Der Link lässt sich noch {0}-mal öffnen und {1}.', maxOpens - opens, end);
 }

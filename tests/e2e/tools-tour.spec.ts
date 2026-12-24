@@ -1,12 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { expect, go, saved, setup, toolsTest as test } from './fixtures';
+import { oneOf, say, sayPattern } from './language';
 import { DESIGN, picture } from './pictures';
 import { Tour } from './tour';
 
 const WORDS = {
-  empty: 'Noch nichts. Was du anlegst oder öffnest, erscheint hier.',
-  continue: 'Weiter zur Übersicht',
+  empty: say('Noch nichts. Was du anlegst oder öffnest, erscheint hier.'),
+  continue: say('Weiter zur Übersicht'),
 };
 
 const MOVE = `Stand nach dem Telefonat mit der Hausverwaltung.
@@ -32,10 +33,10 @@ const file = (name: string, size: number) => ({
 
 async function note(page: Page, title: string, text: string): Promise<void> {
   await go(page, '/notes/notiz/neu');
-  await page.getByLabel('Titel', { exact: true }).fill(title);
-  await page.getByLabel('Text der Notiz').fill(text);
+  await page.getByLabel(say('Titel'), { exact: true }).fill(title);
+  await page.getByLabel(say('Text der Notiz')).fill(text);
   await saved(page);
-  await page.getByRole('button', { name: 'Fertig' }).click();
+  await page.getByRole('button', { name: say('Fertig') }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
 }
 
@@ -58,16 +59,21 @@ test('every page of Tools', async ({ page, server }) => {
     await page
       .locator('input[type=file]')
       .setInputFiles(DESIGN.slice(0, 6).map(([name, title, day]) => picture(name, title, day)));
-    await expect(page.getByText('6 von 6 gespeichert')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(say('6 von 6 gespeichert'))).toBeVisible({ timeout: 30_000 });
     await go(page, '/gallery');
-    await expect(page.getByRole('button', { name: /^Öffnen: / })).toHaveCount(6);
+    await expect(page.getByRole('button', { name: sayPattern('Öffnen: {0}', '.+') })).toHaveCount(
+      6,
+    );
     await tour.visit('Gallery');
 
     await go(page, '/files');
     for (const name of ['Dokumente', 'Projekte', 'Technik']) {
-      await page.getByRole('button', { name: 'Neuer Ordner' }).first().click();
-      await page.getByLabel('Name', { exact: false }).last().fill(name);
-      await page.getByRole('button', { name: 'Anlegen' }).click();
+      await page
+        .getByRole('button', { name: say('Neuer Ordner') })
+        .first()
+        .click();
+      await page.getByLabel(say('Name'), { exact: false }).last().fill(name);
+      await page.getByRole('button', { name: say('Anlegen') }).click();
       await expect(page.locator('main').getByText(name, { exact: true }).last()).toBeVisible();
     }
     await page
@@ -79,15 +85,15 @@ test('every page of Tools', async ({ page, server }) => {
         file('Packliste.md', 2_000),
         file('Umzug-Checkliste.pdf', 180_000),
       ]);
-    await expect(page.getByText('4 von 4 gespeichert')).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: /Liste (ausblenden|schließen)/ }).click();
+    await expect(page.getByText(say('4 von 4 gespeichert'))).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('button', { name: oneOf('Liste ausblenden', 'Liste schließen') }).click();
     await tour.visit('Files');
 
     await go(page, '/share/neu');
-    await page.getByLabel('Text, den du teilen möchtest').fill('Passwort: moos-lampe-ufer-42');
-    await page.getByLabel('Name für deine Liste').fill('WLAN für Besuch');
-    await page.getByRole('button', { name: 'Link erstellen' }).click();
-    await expect(page.getByRole('heading', { name: 'Dein Link ist fertig' })).toBeVisible({
+    await page.getByLabel(say('Text, den du teilen möchtest')).fill('Passwort: moos-lampe-ufer-42');
+    await page.getByLabel(say('Name für deine Liste')).fill('WLAN für Besuch');
+    await page.getByRole('button', { name: say('Link erstellen') }).click();
+    await expect(page.getByRole('heading', { name: say('Dein Link ist fertig') })).toBeVisible({
       timeout: 20_000,
     });
     await go(page, '/share');
@@ -99,25 +105,28 @@ test('every page of Tools', async ({ page, server }) => {
     await expect(page.locator('.hits li')).toHaveCount(6);
     await tour.visit('Start');
 
-    await page.getByLabel('In allen Apps suchen').fill('u');
+    await page.getByLabel(say('In allen Apps suchen')).fill('u');
     await expect(page.locator('.results h2')).toHaveCount(4);
     await tour.visit('Suche');
-    await page.getByLabel('In allen Apps suchen').fill('gibt es nicht');
+    await page.getByLabel(say('In allen Apps suchen')).fill('gibt es nicht');
     await tour.visit('Suche-Leer');
-    await page.getByLabel('In allen Apps suchen').fill('');
+    await page.getByLabel(say('In allen Apps suchen')).fill('');
 
     await page.getByRole('link', { name: /^Umzug: offene Fragen/ }).click();
-    await page.getByRole('button', { name: 'Zweite App daneben' }).click();
+    await page.getByRole('button', { name: say('Zweite App daneben') }).click();
     await expect(page.getByRole('region', { name: 'Files' })).toContainText('Adressen.csv');
     await tour.visit('Nebeneinander');
 
     await page
       .getByRole('region', { name: 'Notes' })
-      .getByRole('button', { name: 'Teilen' })
+      .getByRole('button', { name: say('Teilen') })
       .click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await tour.visit('Teilen');
-    await page.getByRole('dialog').getByRole('button', { name: 'Link erstellen' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: say('Link erstellen') })
+      .click();
     await expect(page.getByRole('dialog').locator('.link-parts')).toBeVisible({ timeout: 20_000 });
     await tour.visit('Teilen-Fertig');
   } finally {
@@ -132,7 +141,7 @@ test('account and administration of Tools', async ({ page, server }) => {
   try {
     await setup(page, server);
     await go(page, '/verwaltung/apps');
-    await expect(page.getByRole('checkbox', { name: 'Eingeschaltet' })).toHaveCount(4);
+    await expect(page.getByRole('checkbox', { name: say('Eingeschaltet') })).toHaveCount(4);
     await tour.visit('Apps');
     await tour.end();
   } finally {

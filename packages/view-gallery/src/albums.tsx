@@ -1,5 +1,6 @@
 import { count, useStore } from '@sr/client';
 import { Link, useAction, useTitle, useNavigate } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Icon, Input, Problem } from '@sr/ui';
 import { useState } from 'preact/hooks';
 import type { Gallery } from './gallery';
@@ -14,16 +15,16 @@ export function AlbumsPage({ gallery }: { gallery: Gallery }) {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const { busy, error, run } = useAction();
-  useTitle('Alben');
+  useTitle(t('Alben'));
   if (!loaded && albums.length === 0) return <Waiting problem={offline} />;
   return (
     <div class="page albums-page">
       <div class="page-head">
-        <h1 class="h1">Alben</h1>
+        <h1 class="h1">{t('Alben')}</h1>
         {!creating && (
           <Button kind="primary" class="with-icon" onClick={() => setCreating(true)}>
             <Icon name="plus" />
-            Neues Album
+            {t('Neues Album')}
           </Button>
         )}
       </div>
@@ -39,7 +40,7 @@ export function AlbumsPage({ gallery }: { gallery: Gallery }) {
         >
           <div class="inline-field">
             <Input
-              label="Name des Albums"
+              label={t('Name des Albums')}
               value={name}
               onValue={setName}
               maxLength={100}
@@ -48,7 +49,7 @@ export function AlbumsPage({ gallery }: { gallery: Gallery }) {
             />
           </div>
           <Button kind="primary" class="tall" type="submit" busy={busy || !name.trim()}>
-            Anlegen
+            {t('Anlegen')}
           </Button>
           <Button
             class="tall"
@@ -57,7 +58,7 @@ export function AlbumsPage({ gallery }: { gallery: Gallery }) {
               setName('');
             }}
           >
-            Abbrechen
+            {t('Abbrechen')}
           </Button>
         </form>
       )}
@@ -75,7 +76,7 @@ export function AlbumsPage({ gallery }: { gallery: Gallery }) {
                 </span>
                 <span class="album-name">
                   <span>{title}</span>
-                  <span class="muted">{count(photos.length, 'Bild', 'Bilder')}</span>
+                  <span class="muted">{count(photos.length, '{0} Bild', '{0} Bilder')}</span>
                 </span>
               </Link>
             </li>
@@ -83,9 +84,10 @@ export function AlbumsPage({ gallery }: { gallery: Gallery }) {
         </ul>
       )}
       <p class="muted text-width">
-        {albums.length === 0 && 'Noch keine Alben. '}
-        Auch Albumnamen sind verschlüsselt. Ein Bild kann in mehreren Alben liegen und belegt den
-        Speicher nur einmal.
+        {albums.length === 0 && t('Noch keine Alben. ')}
+        {t(
+          'Auch Albumnamen sind verschlüsselt. Ein Bild kann in mehreren Alben liegen und belegt den Speicher nur einmal.',
+        )}
       </p>
     </div>
   );

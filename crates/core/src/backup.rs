@@ -2,7 +2,9 @@
 //! Blocks never change, so each one is copied only once.
 
 use crate::{
-    AppState, blobs, db, events, settings,
+    AppState, blobs, db, events,
+    language::say,
+    settings,
     util::{Id, now, sha256},
 };
 use rusqlite::{Connection, OpenFlags, params};
@@ -39,7 +41,12 @@ pub fn set_directory(tx: &Connection, dir: &Path) -> crate::ApiResult<()> {
 /// Runs one backup and records the result as an event.
 pub fn run(state: &AppState) -> Result<Report, String> {
     if state.backup_running.swap(true, Ordering::SeqCst) {
-        return Err("Es läuft schon eine Sicherung.".into());
+        return Err(say!(
+            "Es läuft schon eine Sicherung.",
+            "A backup is already running.",
+            "备份已在进行中。",
+            "Ya hay una copia en curso."
+        ));
     }
     let result = create(state);
     state.backup_running.store(false, Ordering::SeqCst);
@@ -60,7 +67,14 @@ fn create(state: &AppState) -> Result<Report, String> {
     let (dir, keep) = state
         .db
         .write(|tx| Ok((directory(state, tx)?, settings::load(tx)?.backup_keep)))
-        .map_err(|_| "Die Einstellungen sind nicht lesbar.")?;
+        .map_err(|_| {
+            say!(
+                "Die Einstellungen sind nicht lesbar.",
+                "The settings cannot be read.",
+                "无法读取设置。",
+                "No se pueden leer los ajustes."
+            )
+        })?;
     fs::create_dir_all(&dir).map_err(text)?;
     // Files of deleted objects stay until the lock is gone, so the snapshot stays complete.
     let _lock = state.blobs.lock().map_err(text)?;
@@ -151,11 +165,30 @@ pub(crate) fn blocks_of(db: &Connection) -> Result<Vec<Block>, String> {
 }
 
 pub(crate) fn copy_checked(from: &Path, to: &Path, block: &Block) -> Result<(), String> {
-    let data = fs::read(from).map_err(|error| format!("Ein Block fehlt: {error}"))?;
+    let data = fs::read(from).map_err(|error| {
+        say!(
+            "Ein Block fehlt: {error}",
+            "A block is missing: {error}",
+            "缺少数据块：{error}",
+            "Falta un bloque: {error}"
+        )
+    })?;
     if sha256(&data) != block.hash {
-        return Err("Ein Block ist beschädigt.".into());
+        return Err(say!(
+            "Ein Block ist beschädigt.",
+            "A block is damaged.",
+            "数据块已损坏。",
+            "Un bloque está dañado."
+        ));
     }
-    let folder = to.parent().ok_or("Ungültiger Pfad")?;
+    let folder = to.parent().ok_or_else(|| {
+        say!(
+            "Ungültiger Pfad",
+            "Invalid path",
+            "路径无效",
+            "Ruta no válida"
+        )
+    })?;
     fs::create_dir_all(folder).map_err(text)?;
     let temporary = to.with_extension("tmp");
     fs::write(&temporary, &data)
@@ -214,7 +247,15 @@ fn open_backup(file: &Path) -> Result<Connection, String> {
     db.query_row("SELECT created_at FROM backup_info", [], |row| {
         row.get::<_, i64>(0)
     })
-    .map_err(|_| format!("{} ist keine Sicherung dieses Programms.", file.display()))?;
+    .map_err(|_| {
+        let file = file.display();
+        say!(
+            "{file} ist keine Sicherung dieses Programms.",
+            "{file} is not a backup of this program.",
+            "{file} 不是此程序的备份。",
+            "{file} no es una copia de este programa."
+        )
+    })?;
     Ok(db)
 }
 
@@ -226,12 +267,32 @@ pub fn restore(data: &Path, file: &Path) -> Result<Option<PathBuf>, String> {
         .query_row("PRAGMA integrity_check", [], |row| row.get(0))
         .map_err(text)?;
     if intact != "ok" {
-        return Err("Die Sicherung ist beschädigt.".into());
+        return Err(say!(
+            "Die Sicherung ist beschädigt.",
+            "The backup is damaged.",
+            "备份已损坏。",
+            "La copia está dañada."
+        ));
     }
     if db::schema_version(&backup).map_err(text)? > db::CURRENT_VERSION {
-        return Err("Die Sicherung stammt aus einer neueren Version dieses Programms.".into());
+        return Err(say!(
+            "Die Sicherung stammt aus einer neueren Version dieses Programms.",
+            "The backup is from a newer version of this program.",
+            "该备份来自此程序的更新版本。",
+            "La copia es de una versión más nueva de este programa."
+        ));
     }
-    let pool = file.parent().ok_or("Ungültiger Pfad")?.join("blobs");
+    let pool = file
+        .parent()
+        .ok_or_else(|| {
+            say!(
+                "Ungültiger Pfad",
+                "Invalid path",
+                "路径无效",
+                "Ruta no válida"
+            )
+        })?
+        .join("blobs");
     let config: String = backup
         .query_row("SELECT config FROM backup_info", [], |row| row.get(0))
         .map_err(text)?;

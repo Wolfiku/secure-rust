@@ -28,7 +28,18 @@ Die Screens `designs/tools/Inst*.html` zeigen Ablauf und Texte. Für die einzeln
 - **Signatur:** `SHA256SUMS` mit Ed25519 signieren, der öffentliche Schlüssel steht im Skript. Prüfen, ob `openssl` auf allen Zielsystemen dafür reicht, sonst eine andere Lösung wählen und begründen. Eine Prüfsumme allein reicht nicht, weil sie von derselben Stelle kommt wie die Datei. Lässt sich die Signatur nicht prüfen, wird abgebrochen.
 - Der private Schlüssel gehört nicht ins Repository. `scripts/release.sh` erwartet ihn als Datei außerhalb und erklärt, wie der Nutzer ihn anlegt.
 - Einrichtungscode am Ende groß anzeigen, dazu den Eintrag für Caddy. Nur `curl` voraussetzen.
-- Optionen: `--domain`, `--port`, `--data`, `--yes`, `--dry-run`, `--uninstall`, `--help`, bei Tools zusätzlich `--apps`.
+- Optionen: `--domain`, `--port`, `--data`, `--yes`, `--lang`, `--dry-run`, `--uninstall`, `--help`, bei Tools zusätzlich `--apps`.
+
+## Sprachen
+
+Die gewählte Sprache gilt für alles: Installer, Oberfläche samt Empfangsseite von Share, Befehle und Meldungen des Servers. Deutsch, Englisch, Chinesisch (vereinfacht) und Spanisch. Alle Texte des Installers stehen in `installer/texts.txt`, der Generator baut nur, wenn jeder Text in jeder Sprache da ist und dieselben Platzhalter hat.
+
+- Mit Rückfragen kommt die Sprache als Erstes, vorgeschlagen wird die des Systems.
+- Ohne Rückfragen gilt `--lang de|en|zh|es`, sonst die Sprache des Systems, sonst Englisch.
+- Die Wahl steht danach als `SR_LANG` in `/etc/default/<kürzel>`. `update` und `uninstall` benutzen sie weiter, ohne zu fragen. `--lang` hat Vorrang.
+- Der Dienst liest `SR_LANG` beim Start aus dieser Datei.
+- Ändern: Installer noch einmal starten und „Sprache ändern“ wählen, oder mit `--yes --lang en`. Beides startet den Dienst neu, auch wenn schon die neueste Version installiert ist.
+- Chinesische Zeichen brauchen ein Terminal mit passender Schrift. Über SSH ist das üblich, die reine Textkonsole direkt am Server zeigt sie nicht an.
 
 ## Erneut ausführen
 
@@ -38,7 +49,7 @@ Vorhandene Installation erkennen und aktualisieren, reparieren oder entfernen an
 
 ## Entfernen
 
-Daten bleiben ohne ausdrückliche Wahl erhalten. Vollständiges Löschen nur, wenn der Nutzer `löschen` eintippt. In den Entwürfen wird diese Eingabe nicht geprüft, im echten Skript schon. `--yes --uninstall` löscht nie Daten.
+Daten bleiben ohne ausdrückliche Wahl erhalten. Vollständiges Löschen nur, wenn der Nutzer `löschen` eintippt, auf Englisch und Chinesisch `delete`, auf Spanisch `borrar`. In den Entwürfen wird diese Eingabe nicht geprüft, im echten Skript schon. `--yes --uninstall` löscht nie Daten.
 
 ## systemd-Einheit
 

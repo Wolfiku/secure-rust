@@ -11,6 +11,7 @@ import {
 } from '@sr/client';
 import { safeName } from '@sr/client/save';
 import type { Shareable } from '@sr/shell';
+import { t } from '@sr/text';
 import { EXTENSION, MIME } from './metadata';
 import {
   FAVORITES,
@@ -217,7 +218,7 @@ export class Gallery {
   toShare(photos: Photo[]): Shareable {
     const [first] = photos;
     return {
-      title: photos.length === 1 ? fileTitle(first!) : `${photos.length} Bilder`,
+      title: photos.length === 1 ? fileTitle(first!) : t('{0} Bilder', photos.length),
       content: {
         kind: 'files',
         size: photos.reduce((sum, { size }) => sum + size, 0),
@@ -247,4 +248,4 @@ export class Gallery {
   }
 }
 
-export const fileTitle = (photo: Photo): string => safeName(photo.title, 'Ohne Titel');
+export const fileTitle = (photo: Photo): string => safeName(photo.title, t('Ohne Titel'));

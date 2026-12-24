@@ -20,6 +20,7 @@ export interface ModuleInfo {
   about: string;
   /** What is counted per user in the administration. */
   label: string;
+  /** With "{0}" for the number, translated by `count`. */
   one: string;
   many: string;
 }

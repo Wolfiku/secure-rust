@@ -1,3 +1,4 @@
+import { t } from '@sr/text';
 import type { ComponentChildren, InputHTMLAttributes, JSX } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Icon } from './icons';
@@ -124,7 +125,7 @@ export function Input({
         <div class="input-action">
           {input}
           <Button kind="text" aria-controls={id} onClick={() => setShown(!shown)}>
-            {shown ? 'Verbergen' : 'Anzeigen'}
+            {shown ? t('Verbergen') : t('Anzeigen')}
           </Button>
         </div>
       ) : (
@@ -207,7 +208,7 @@ export function SearchField({
         class="input"
         type="search"
         aria-label={label}
-        placeholder="Suchen"
+        placeholder={t('Suchen')}
         value={value}
         onInput={(event) => onValue(event.currentTarget.value)}
       />
@@ -442,7 +443,7 @@ export function Dialog({
             {title}
           </h2>
           {closable && (
-            <Button kind="text" square aria-label="Schließen" onClick={onClose}>
+            <Button kind="text" square aria-label={t('Schließen')} onClick={onClose}>
               <Icon name="close" />
             </Button>
           )}

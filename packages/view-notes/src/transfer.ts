@@ -1,8 +1,10 @@
 import { safeName, uniqueName } from '@sr/client/save';
 import { readZip, type Importable, type ZipSource } from '@sr/client/zip';
+import { t } from '@sr/text';
 import type { Note } from './notes';
 
-const PINNED = 'Angeheftet/';
+/** The folder is called as in the language of the export, which may be another one here. */
+export const PINNED = ['Angeheftet/', 'Pinned/', '置顶/', 'Fijadas/'];
 const IMPORT_LIMIT = 200_000_000;
 
 export interface Dated {
@@ -27,8 +29,8 @@ export function fromMarkdown(content: string, fileName: string, pinned = false):
 export function toFiles(notes: Dated[], folder: string): ZipSource[] {
   const taken = new Set<string>();
   return notes.map(({ note, updatedAt }) => {
-    const place = note.pinned ? PINNED : '';
-    const name = uniqueName(place + safeName(note.title, 'Ohne Titel'), taken);
+    const place = note.pinned ? `${t('Angeheftet')}/` : '';
+    const name = uniqueName(place + safeName(note.title, t('Ohne Titel')), taken);
     const content = new Blob([toMarkdown(note)]);
     return {
       path: `${folder}${name}.md`,
@@ -67,7 +69,13 @@ export async function unpack(sources: Importable[]): Promise<{ notes: Note[]; sk
       }
       budget -= size;
       const name = path.split('/').at(-1) ?? path;
-      notes.push(fromMarkdown(await content.text(), name, path.startsWith(PINNED)));
+      notes.push(
+        fromMarkdown(
+          await content.text(),
+          name,
+          PINNED.some((folder) => path.startsWith(folder)),
+        ),
+      );
     }
   }
   return { notes, skipped };

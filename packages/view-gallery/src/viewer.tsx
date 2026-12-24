@@ -1,5 +1,6 @@
 import { bytes, saveFile, useStore } from '@sr/client';
 import { Link, Main, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Icon, Problem, toast } from '@sr/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { UnreadableError, fileTitle, pathOfList, pathOfPhoto, type Gallery } from './gallery';
@@ -10,10 +11,10 @@ import { Waiting, save } from './photos';
 import { finalSize } from './render';
 
 const PLACES: Record<Place, string> = {
-  removed: 'Beim Hochladen entfernt',
-  none: 'Keiner im Bild',
-  kept: 'Im Original enthalten',
-  unknown: 'Nicht vollständig prüfbar',
+  removed: t('Beim Hochladen entfernt'),
+  none: t('Keiner im Bild'),
+  kept: t('Im Original enthalten'),
+  unknown: t('Nicht vollständig prüfbar'),
 };
 
 export function ViewerPage({
@@ -55,7 +56,7 @@ export function ViewerPage({
     navigate(pathTo(target), { replace: true });
   };
   const step = (by: number) => show(list[list.findIndex((one) => one.id === at.current) + by]);
-  useTitle(photo?.title ?? 'Bild');
+  useTitle(photo?.title ?? t('Bild'));
 
   useEffect(() => {
     setDeleting(false);
@@ -74,10 +75,10 @@ export function ViewerPage({
     if (!loaded) return <Waiting problem={offline} />;
     return (
       <Main class="page">
-        <h1 class="h1">Dieses Bild gibt es nicht mehr</h1>
-        <p class="muted">Es wurde gelöscht, vielleicht auf einem anderen Gerät.</p>
+        <h1 class="h1">{t('Dieses Bild gibt es nicht mehr')}</h1>
+        <p class="muted">{t('Es wurde gelöscht, vielleicht auf einem anderen Gerät.')}</p>
         <div>
-          <Button onClick={() => navigate(home)}>Zurück</Button>
+          <Button onClick={() => navigate(home)}>{t('Zurück')}</Button>
         </div>
       </Main>
     );
@@ -86,22 +87,20 @@ export function ViewerPage({
   const size = finalSize(photo, photo.edit);
   const albums = library.albumsOf.get(id) ?? [];
   const facts: [string, string][] = [
-    [photo.dateFrom === 'camera' ? 'Aufgenommen' : 'Datum der Datei', dayOf(photo)],
-    ['Album', albums.map(({ name }) => name).join(', ') || 'Keins'],
-    ['Auflösung', photo.width > 0 ? `${size.width} × ${size.height}` : 'Unbekannt'],
-    ['Größe', bytes(photo.size)],
-    ['Standort', PLACES[photo.place]],
+    [photo.dateFrom === 'camera' ? t('Aufgenommen') : t('Datum der Datei'), dayOf(photo)],
+    [t('Album'), albums.map(({ name }) => name).join(', ') || t('Keins')],
+    [t('Auflösung'), photo.width > 0 ? `${size.width} × ${size.height}` : t('Unbekannt')],
+    [t('Größe'), bytes(photo.size)],
+    [t('Standort'), PLACES[photo.place]],
   ];
   return (
     <div class="viewer">
       <header class="viewer-bar">
         <Link to={home} class="button text back-link">
           <Icon name="back" />
-          <span>{album?.name ?? (place === FAVORITES ? 'Favoriten' : 'Bilder')}</span>
+          <span>{album?.name ?? (place === FAVORITES ? t('Favoriten') : t('Bilder'))}</span>
         </Link>
-        <p>
-          {index + 1} von {list.length}
-        </p>
+        <p>{t('{0} von {1}', index + 1, list.length)}</p>
         <div class="dark-actions">
           <Button
             kind="text"
@@ -110,17 +109,17 @@ export function ViewerPage({
             onClick={() => void run(() => gallery.setFavorite([id], !photo.favorite))}
           >
             <Icon name="heart" filled={photo.favorite} />
-            <span>Favorit</span>
+            <span>{t('Favorit')}</span>
           </Button>
           {share && (
             <Button kind="text" onClick={() => share(gallery.toShare([photo]))}>
               <Icon name="send" />
-              <span>Teilen</span>
+              <span>{t('Teilen')}</span>
             </Button>
           )}
           <Link class="button text" to={`${pathTo(photo)}/bearbeiten`}>
             <Icon name="edit" />
-            <span>Bearbeiten</span>
+            <span>{t('Bearbeiten')}</span>
           </Link>
           <Button
             kind="text"
@@ -131,24 +130,24 @@ export function ViewerPage({
                   await save(gallery, [photo]);
                 } catch (problem) {
                   if (!(problem instanceof UnreadableError)) throw problem;
-                  toast('Dieser Browser kann das bearbeitete Bild nicht erzeugen.');
+                  toast(t('Dieser Browser kann das bearbeitete Bild nicht erzeugen.'));
                 }
               })
             }
           >
             <Icon name="download" />
-            <span>Laden</span>
+            <span>{t('Laden')}</span>
           </Button>
           <Button kind="text" busy={busy} onClick={() => setDeleting(true)}>
             <Icon name="trash" />
-            <span>Löschen</span>
+            <span>{t('Löschen')}</span>
           </Button>
         </div>
       </header>
       {deleting && (
         <div class="bar" role="alert">
-          <span>Bild endgültig löschen?</span>
-          <Button onClick={() => setDeleting(false)}>Abbrechen</Button>
+          <span>{t('Bild endgültig löschen?')}</span>
+          <Button onClick={() => setDeleting(false)}>{t('Abbrechen')}</Button>
           <Button
             kind="primary"
             busy={busy}
@@ -160,7 +159,7 @@ export function ViewerPage({
               })
             }
           >
-            Löschen
+            {t('Löschen')}
           </Button>
         </div>
       )}
@@ -173,7 +172,7 @@ export function ViewerPage({
               <button
                 type="button"
                 class="stage-step previous"
-                aria-label="Vorheriges Bild"
+                aria-label={t('Vorheriges Bild')}
                 onClick={() => show(previous)}
               >
                 <Icon name="back" size={24} />
@@ -183,7 +182,7 @@ export function ViewerPage({
               <button
                 type="button"
                 class="stage-step next"
-                aria-label="Nächstes Bild"
+                aria-label={t('Nächstes Bild')}
                 onClick={() => show(next)}
               >
                 <Icon name="next" size={24} />
@@ -193,8 +192,8 @@ export function ViewerPage({
           <Film gallery={gallery} photos={list} index={index} onShow={show} />
           <Ahead gallery={gallery} photo={next} />
         </div>
-        <aside class="viewer-info" aria-label="Angaben zum Bild">
-          <h1>{photo.title || 'Ohne Titel'}</h1>
+        <aside class="viewer-info" aria-label={t('Angaben zum Bild')}>
+          <h1>{photo.title || t('Ohne Titel')}</h1>
           <>
             <dl class="viewer-facts">
               {facts.map(([name, value]) => (
@@ -211,14 +210,14 @@ export function ViewerPage({
                   void run(async () => {
                     const blob = await gallery.original(photo);
                     saveFile(
-                      `${fileTitle(photo)} (Original).${EXTENSION[photo.format]}`,
+                      t('{0} (Original).{1}', fileTitle(photo), EXTENSION[photo.format]),
                       blob,
                       blob.type,
                     );
                   })
                 }
               >
-                Original laden
+                {t('Original laden')}
               </Button>
             )}
           </>
@@ -280,7 +279,7 @@ function Picture({ gallery, photo }: { gallery: Gallery; photo: Photo }) {
       <img src={small.url} alt={photo.title} />
     ) : (
       <p class="stage-text" role="status">
-        Wird entschlüsselt
+        {t('Wird entschlüsselt')}
       </p>
     );
   }
@@ -289,8 +288,10 @@ function Picture({ gallery, photo }: { gallery: Gallery; photo: Photo }) {
     <div class="stage-text">
       <p>
         {broken
-          ? 'Die Vorschau ist beschädigt. Das Original ist davon nicht betroffen.'
-          : 'Das Original ist gesichert. Der Browser, mit dem es hochgeladen wurde, konnte dieses Format nicht anzeigen.'}
+          ? t('Die Vorschau ist beschädigt. Das Original ist davon nicht betroffen.')
+          : t(
+              'Das Original ist gesichert. Der Browser, mit dem es hochgeladen wurde, konnte dieses Format nicht anzeigen.',
+            )}
       </p>
       <Button
         busy={busy}
@@ -300,12 +301,12 @@ function Picture({ gallery, photo }: { gallery: Gallery; photo: Photo }) {
               await gallery.makePreview(photo);
             } catch (problem) {
               if (!(problem instanceof UnreadableError)) throw problem;
-              setError('Auch dieser Browser kann das Bild nicht lesen.');
+              setError(t('Auch dieser Browser kann das Bild nicht lesen.'));
             }
           })
         }
       >
-        {busy ? 'Wird erzeugt' : 'Vorschau erzeugen'}
+        {busy ? t('Wird erzeugt') : t('Vorschau erzeugen')}
       </Button>
       {error && <p role="alert">{error}</p>}
     </div>

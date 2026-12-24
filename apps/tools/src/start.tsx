@@ -17,6 +17,7 @@ import {
   useTitle,
   type UsageSizes,
 } from '@sr/shell';
+import { number, t } from '@sr/text';
 import { Icon, Logo, Progress } from '@sr/ui';
 import { Thumb } from '@sr/view-gallery';
 import { left } from '@sr/view-share';
@@ -62,16 +63,16 @@ export function StartPage({ tools }: { tools: Tools }) {
   const query = useStore(tools.query);
   const { session } = useShell();
   const allowed = APPS.filter((app) => session.account.modules.includes(app));
-  useTitle(query.trim() ? 'Suche' : 'Übersicht');
+  useTitle(query.trim() ? t('Suche') : t('Übersicht'));
   return (
     <div class="start">
-      <h1 class="h1">Übersicht</h1>
+      <h1 class="h1">{t('Übersicht')}</h1>
       <label class="start-search">
         <Icon name="search" />
         <input
           type="search"
-          aria-label="In allen Apps suchen"
-          placeholder="In allen Apps suchen"
+          aria-label={t('In allen Apps suchen')}
+          placeholder={t('In allen Apps suchen')}
           value={query}
           autocomplete="off"
           onInput={(event) => tools.query.set(event.currentTarget.value)}
@@ -103,8 +104,8 @@ function Results({ tools, query, allowed }: { tools: Tools; query: string; allow
       <p class="sr-only" role="status">
         {count(
           groups.reduce((sum, { hits }) => sum + hits.length, 0),
-          'Treffer',
-          'Treffer',
+          '{0} Treffer',
+          '{0} Treffer',
         )}
       </p>
       {groups.map(({ app, hits }) => (
@@ -117,15 +118,17 @@ function Results({ tools, query, allowed }: { tools: Tools; query: string; allow
           </ul>
           {hits.length > SHOWN && open !== app && (
             <button type="button" class="button text more-hits" onClick={() => setOpen(app)}>
-              Alle {hits.length.toLocaleString('de-DE')} anzeigen
+              {t('Alle {0} anzeigen', number(hits.length))}
             </button>
           )}
         </section>
       ))}
       <p class="muted">
         {groups.length === 0
-          ? 'Nichts gefunden. Der Server sieht deine Suche nicht.'
-          : 'Durchsucht werden nur die Titel, die dein Browser gerade entschlüsselt hat. Der Server sieht die Suche nicht.'}
+          ? t('Nichts gefunden. Der Server sieht deine Suche nicht.')
+          : t(
+              'Durchsucht werden nur die Titel, die dein Browser gerade entschlüsselt hat. Der Server sieht die Suche nicht.',
+            )}
       </p>
     </div>
   );
@@ -168,7 +171,7 @@ function Overview({ tools, allowed }: { tools: Tools; allowed: AppId[] }) {
       <QuickActions tools={tools} allowed={allowed} />
       <div class="start-columns">
         <section class="start-block">
-          <h2 class="h2">Zuletzt benutzt</h2>
+          <h2 class="h2">{t('Zuletzt benutzt')}</h2>
           {recent.length > 0 ? (
             <ul class="hits">
               {recent.map(({ hit, at }) => (
@@ -183,8 +186,8 @@ function Overview({ tools, allowed }: { tools: Tools; allowed: AppId[] }) {
           ) : (
             <p class="muted">
               {loaded
-                ? 'Noch nichts. Was du anlegst oder öffnest, erscheint hier.'
-                : 'Wird geladen und entschlüsselt.'}
+                ? t('Noch nichts. Was du anlegst oder öffnest, erscheint hier.')
+                : t('Wird geladen und entschlüsselt.')}
             </p>
           )}
         </section>
@@ -202,10 +205,10 @@ function QuickActions({ tools, allowed }: { tools: Tools; allowed: AppId[] }) {
   const input = useRef<HTMLInputElement>(null);
   const { workspace } = tools;
   const actions: [AppId, string, () => void][] = [
-    ['notes', 'Neue Notiz', () => workspace.open('notes', '/notiz/neu')],
-    ['gallery', 'Bilder hochladen', () => workspace.open('gallery', '/hochladen')],
-    ['files', 'Datei ablegen', () => input.current?.click()],
-    ['share', 'Link erstellen', () => workspace.open('share', '/')],
+    ['notes', t('Neue Notiz'), () => workspace.open('notes', '/notiz/neu')],
+    ['gallery', t('Bilder hochladen'), () => workspace.open('gallery', '/hochladen')],
+    ['files', t('Datei ablegen'), () => input.current?.click()],
+    ['share', t('Link erstellen'), () => workspace.open('share', '/')],
   ];
   return (
     <div class="quick">
@@ -245,14 +248,14 @@ function UploadRow({ entry }: { entry: QueueEntry }) {
         <span class="small">
           {state.name === 'sending'
             ? state.offline
-              ? 'Keine Verbindung'
-              : `${Math.floor(progress * 100)} % von ${bytes(entry.size)}`
+              ? t('Keine Verbindung')
+              : t('{0} % von {1}', Math.floor(progress * 100), bytes(entry.size))
             : state.name === 'preparing'
-              ? 'Wird vorbereitet'
-              : 'Wartet'}
+              ? t('Wird vorbereitet')
+              : t('Wartet')}
         </span>
       </div>
-      <Progress label={`${entry.name} hochladen`} value={progress} />
+      <Progress label={t('{0} hochladen', entry.name)} value={progress} />
     </li>
   );
 }
@@ -287,9 +290,9 @@ function Running({ tools, allowed }: { tools: Tools; allowed: AppId[] }) {
   const nothing = uploads.length === 0 && shown.length === 0 && !job;
   return (
     <section class="start-block">
-      <h2 class="h2">Läuft gerade</h2>
+      <h2 class="h2">{t('Läuft gerade')}</h2>
       {nothing ? (
-        <p class="muted">Keine Uploads und keine aktiven Links.</p>
+        <p class="muted">{t('Keine Uploads und keine aktiven Links.')}</p>
       ) : (
         <ul class="running">
           {uploads.slice(0, AT_ONCE).map((entry) => (
@@ -298,31 +301,37 @@ function Running({ tools, allowed }: { tools: Tools; allowed: AppId[] }) {
           {uploads.length > AT_ONCE && (
             <li>
               <span class="small">
-                und {count(uploads.length - AT_ONCE, 'weiterer Upload', 'weitere Uploads')}
+                {t(
+                  'und {0}',
+                  count(uploads.length - AT_ONCE, '{0} weiterer Upload', '{0} weitere Uploads'),
+                )}
               </span>
             </li>
           )}
           {job && (
             <li>
               <div class="running-line">
-                <span class="running-name">Link „{job.name || 'Ohne Namen'}“</span>
+                <span class="running-name">{t('Link „{0}“', job.name || t('Ohne Namen'))}</span>
                 <span class="small">{Math.floor(job.progress * 100)} %</span>
               </div>
-              <Progress label="Link hochladen" value={job.progress} />
+              <Progress label={t('Link hochladen')} value={job.progress} />
             </li>
           )}
           {shown.map(({ share, meta, row }) => (
             <li key={share}>
               <div class="running-line">
-                <span class="running-name">Link „{meta?.name || 'Ohne Namen'}“</span>
-                <span class="small">noch {left(row!.expiresAt - now)}</span>
+                <span class="running-name">{t('Link „{0}“', meta?.name || t('Ohne Namen'))}</span>
+                <span class="small">{t('noch {0}', left(row!.expiresAt - now))}</span>
               </div>
             </li>
           ))}
           {shown.length > 0 && active.length > AT_ONCE && (
             <li>
               <span class="small">
-                und {count(active.length - AT_ONCE, 'weiterer Link', 'weitere Links')}
+                {t(
+                  'und {0}',
+                  count(active.length - AT_ONCE, '{0} weiterer Link', '{0} weitere Links'),
+                )}
               </span>
             </li>
           )}
@@ -343,7 +352,7 @@ function NewPictures({ tools }: { tools: Tools }) {
   if (newest.length === 0) return null;
   return (
     <section class="start-block">
-      <h2 class="h2">Neue Bilder</h2>
+      <h2 class="h2">{t('Neue Bilder')}</h2>
       <ul class="new-pictures">
         {newest.map((photo) => (
           <li key={photo.id}>
@@ -351,7 +360,7 @@ function NewPictures({ tools }: { tools: Tools }) {
               tools={tools}
               app="gallery"
               path={`/bild/${photo.id}`}
-              aria-label={`Öffnen: ${photo.title}`}
+              aria-label={t('Öffnen: {0}', photo.title)}
             >
               <Thumb gallery={gallery} photo={photo} />
             </AppLink>
@@ -374,7 +383,7 @@ export function usedText(total: number, quota: number | null): string {
   if (quota === null) return used;
   const limit = bytes(quota);
   const unit = limit.slice(limit.indexOf(' '));
-  return `${used.endsWith(unit) ? used.slice(0, -unit.length) : used} von ${limit}`;
+  return t('{0} von {1}', used.endsWith(unit) ? used.slice(0, -unit.length) : used, limit);
 }
 
 function Storage({ tools }: { tools: Tools }) {
@@ -399,7 +408,7 @@ function Storage({ tools }: { tools: Tools }) {
   if (!usage) return null;
   return (
     <section class="start-block">
-      <h2 class="h2">Dein Speicher: {usedText(usage.total, usage.quota)}</h2>
+      <h2 class="h2">{t('Dein Speicher: {0}', usedText(usage.total, usage.quota))}</h2>
       <UsageBar sizes={usage.modules} />
     </section>
   );

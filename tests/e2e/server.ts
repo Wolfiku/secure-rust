@@ -30,6 +30,8 @@ export class TestServer {
   private front: Server | null = null;
   /** Everything the server has written, to search it for secrets. */
   log = '';
+  /** What the installer writes down. Counts from the next start. */
+  language = process.env.SR_LANG ?? 'de';
 
   private constructor(
     readonly binary: string,
@@ -95,11 +97,14 @@ export class TestServer {
   run(command: string, ...args: string[]): string {
     return execFileSync(this.binary, [command, '--data', this.data, ...args], {
       encoding: 'utf8',
+      env: { ...process.env, SR_LANG: this.language },
     }).trim();
   }
 
   async start(): Promise<void> {
-    const child = spawn(this.binary, ['serve', '--data', this.data]);
+    const child = spawn(this.binary, ['serve', '--data', this.data], {
+      env: { ...process.env, SR_LANG: this.language },
+    });
     this.process = child;
     const collect = (chunk: Buffer) => {
       this.log += chunk.toString('utf8');

@@ -1,5 +1,6 @@
-import { bytes, count, serverNow, useStore, when } from '@sr/client';
+import { bytes, count, serverNow, useStore, when, daysAgo } from '@sr/client';
 import { useAction, useTitle } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Dialog, Problem, toast } from '@sr/ui';
 import { useState } from 'preact/hooks';
 import { textFor, type Files } from './files';
@@ -16,17 +17,19 @@ export function TrashPage({ files }: { files: Files }) {
   const [asking, setAsking] = useState<TrashNode | 'all' | null>(null);
   const { busy, error, run } = useAction(textFor);
   const { trash } = tree;
-  useTitle('Papierkorb');
+  useTitle(t('Papierkorb'));
   return (
     <div class="page trash-page">
       <div class="page-head">
         <div>
-          <h1 class="h1">Papierkorb</h1>
-          <p class="muted">Nach {TRASH_DAYS} Tagen wird automatisch endgültig gelöscht.</p>
+          <h1 class="h1">{t('Papierkorb')}</h1>
+          <p class="muted">
+            {t('Nach {0} Tagen wird automatisch endgültig gelöscht.', TRASH_DAYS)}
+          </p>
         </div>
         {trash.length > 0 && (
           <Button busy={busy} onClick={() => setAsking('all')}>
-            Papierkorb leeren
+            {t('Papierkorb leeren')}
           </Button>
         )}
       </div>
@@ -35,12 +38,12 @@ export function TrashPage({ files }: { files: Files }) {
         <Confirm
           busy={busy}
           error={error}
-          text="Alles endgültig löschen? Das lässt sich nicht rückgängig machen."
+          text={t('Alles endgültig löschen? Das lässt sich nicht rückgängig machen.')}
           onClose={() => setAsking(null)}
           onConfirm={() =>
             run(async () => {
               await files.purge(() => true);
-              toast('Der Papierkorb ist leer.');
+              toast(t('Der Papierkorb ist leer.'));
               setAsking(null);
             })
           }
@@ -55,13 +58,18 @@ export function TrashPage({ files }: { files: Files }) {
             // Another device may be a few seconds ahead.
             const rest = Math.ceil((at + TRASH_DAYS * DAY - serverNow()) / DAY);
             const left = Math.min(TRASH_DAYS, Math.max(1, rest));
-            const deleted = when(at).startsWith('Heute')
-              ? 'heute gelöscht'
-              : when(at).startsWith('Gestern')
-                ? 'gestern gelöscht'
-                : `gelöscht am ${when(at)}`;
+            const deleted =
+              daysAgo(at) === 0
+                ? t('heute gelöscht')
+                : daysAgo(at) === 1
+                  ? t('gestern gelöscht')
+                  : t('gelöscht am {0}', when(at));
             const detail = [
-              place ? `Aus ${place}` : from === ROOT ? 'Aus Meine Dateien' : 'Ordner nicht mehr da',
+              place
+                ? t('Aus {0}', place)
+                : from === ROOT
+                  ? t('Aus Meine Dateien')
+                  : t('Ordner nicht mehr da'),
               deleted,
               node.kind === 'folder' ? elements(node) : bytes(sizeOf(node)),
             ].join(', ');
@@ -72,28 +80,28 @@ export function TrashPage({ files }: { files: Files }) {
                   <span>{node.name}</span>
                   <span class="small">{detail}</span>
                 </div>
-                <span class="trash-left">Noch {count(left, 'Tag', 'Tage')}</span>
+                <span class="trash-left">{t('Noch {0}', count(left, '{0} Tag', '{0} Tage'))}</span>
                 <div class="trash-actions">
                   <Button
                     kind="text"
                     busy={busy}
-                    aria-label={`${node.name} wiederherstellen`}
+                    aria-label={t('{0} wiederherstellen', node.name)}
                     onClick={() =>
                       void run(async () => {
                         await files.restore([node.id]);
-                        toast(`„${node.name}“ ist wieder da.`);
+                        toast(t('„{0}“ ist wieder da.', node.name));
                       })
                     }
                   >
-                    Wiederherstellen
+                    {t('Wiederherstellen')}
                   </Button>
                   <Button
                     kind="text"
                     busy={busy}
-                    aria-label={`${node.name} endgültig löschen`}
+                    aria-label={t('{0} endgültig löschen', node.name)}
                     onClick={() => setAsking(item)}
                   >
-                    Löschen
+                    {t('Löschen')}
                   </Button>
                 </div>
               </li>
@@ -102,30 +110,38 @@ export function TrashPage({ files }: { files: Files }) {
         </ul>
       )}
       {trash.length > ROWS && (
-        <p class="muted">Dazu {count(trash.length - ROWS, 'weiterer', 'weitere')} Einträge.</p>
+        <p class="muted">
+          {t(
+            'Dazu {0}.',
+            count(trash.length - ROWS, '{0} weiterer Eintrag', '{0} weitere Einträge'),
+          )}
+        </p>
       )}
       <p class="muted" role="status">
-        {!loaded && !offline && 'Der Papierkorb wird geladen und entschlüsselt.'}
-        {loaded && trash.length === 0 && 'Der Papierkorb ist leer.'}
+        {!loaded && !offline && t('Der Papierkorb wird geladen und entschlüsselt.')}
+        {loaded && trash.length === 0 && t('Der Papierkorb ist leer.')}
       </p>
       {asking && asking !== 'all' && (
-        <Dialog title={`„${asking.node.name}“ endgültig löschen?`} onClose={() => setAsking(null)}>
-          <p class="muted">Das lässt sich nicht rückgängig machen.</p>
+        <Dialog
+          title={t('„{0}“ endgültig löschen?', asking.node.name)}
+          onClose={() => setAsking(null)}
+        >
+          <p class="muted">{t('Das lässt sich nicht rückgängig machen.')}</p>
           <Problem>{error}</Problem>
           <div class="actions">
-            <Button onClick={() => setAsking(null)}>Abbrechen</Button>
+            <Button onClick={() => setAsking(null)}>{t('Abbrechen')}</Button>
             <Button
               kind="primary"
               busy={busy}
               onClick={() =>
                 void run(async () => {
                   await files.purge(({ node }) => node.id === asking.node.id);
-                  toast(`„${asking.node.name}“ gelöscht.`);
+                  toast(t('„{0}“ gelöscht.', asking.node.name));
                   setAsking(null);
                 })
               }
             >
-              Endgültig löschen
+              {t('Endgültig löschen')}
             </Button>
           </div>
         </Dialog>
@@ -152,9 +168,9 @@ function Confirm({
     <div class="trash-confirm">
       <div class="bar" role="alert">
         <span>{text}</span>
-        <Button onClick={onClose}>Abbrechen</Button>
+        <Button onClick={onClose}>{t('Abbrechen')}</Button>
         <Button kind="primary" busy={busy} onClick={() => void onConfirm()}>
-          Endgültig löschen
+          {t('Endgültig löschen')}
         </Button>
       </div>
       <Problem>{error}</Problem>

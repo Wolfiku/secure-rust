@@ -1,12 +1,13 @@
 import { bytes, useStore } from '@sr/client';
 import { useAction, useShell, type Shareable } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Dialog, Icon, Problem, Progress, Select, toast } from '@sr/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { DAY, address, lifetimes, openings, span } from './link';
 import { LinkParts } from './link-parts';
 import type { Shares } from './shares';
 
-const UNREADABLE = 'Der Inhalt ließ sich nicht vollständig lesen.';
+const UNREADABLE = t('Der Inhalt ließ sich nicht vollständig lesen.');
 
 /** Makes a link from something in another app. */
 export function ShareDialog({
@@ -59,7 +60,7 @@ export function ShareDialog({
   if (link) {
     const visible = address(link.share);
     return (
-      <Dialog title="Dein Link ist fertig" onClose={onClose}>
+      <Dialog title={t('Dein Link ist fertig')} onClose={onClose}>
         <LinkParts address={visible} secret={link.secret} small />
         <Button
           kind="primary"
@@ -67,41 +68,49 @@ export function ShareDialog({
           onClick={() => {
             navigator.clipboard.writeText(`${visible}#${link.secret}`).then(
               () => setCopied(true),
-              () => toast('Kopieren ist hier nicht erlaubt. Markiere beide Teile von Hand.'),
+              () => toast(t('Kopieren ist hier nicht erlaubt. Markiere beide Teile von Hand.')),
             );
           }}
         >
           <Icon name="copy" />
-          <span role="status">{copied ? 'Link kopiert' : 'Link kopieren'}</span>
+          <span role="status">{copied ? t('Link kopiert') : t('Link kopieren')}</span>
         </Button>
-        <p class="muted">Der rote Teil ist der Schlüssel. Du findest den Link auch in Share.</p>
+        <p class="muted">
+          {t('Der rote Teil ist der Schlüssel. Du findest den Link auch in Share.')}
+        </p>
         <div class="actions">
-          <Button onClick={onClose}>Schließen</Button>
+          <Button onClick={onClose}>{t('Schließen')}</Button>
         </div>
       </Dialog>
     );
   }
   return (
-    <Dialog title="Mit Share teilen" onClose={job ? () => {} : onClose} closable={!job}>
+    <Dialog title={t('Mit Share teilen')} onClose={job ? () => {} : onClose} closable={!job}>
       <p class="muted share-subject">{item.title}</p>
       <Select<number>
-        label="Wie oft darf der Link geöffnet werden?"
+        label={t('Wie oft darf der Link geöffnet werden?')}
         value={maxOpens}
         options={openings(limits.requireLimit)}
         onValue={setMaxOpens}
       />
       <Select<number>
-        label="Spätestens gelöscht nach"
+        label={t('Spätestens gelöscht nach')}
         value={lifetime}
         options={choices.map((time) => [time, span(time)])}
         onValue={setWanted}
       />
       <p class="muted">
-        Geteilt wird eine Kopie. Der Empfänger bekommt keinen Zugang zu deinen anderen Inhalten.
+        {t(
+          'Geteilt wird eine Kopie. Der Empfänger bekommt keinen Zugang zu deinen anderen Inhalten.',
+        )}
       </p>
       {tooLarge && (
         <Problem>
-          Zusammen {bytes(content.size)}, erlaubt sind {bytes(limits.maxSize)} pro Link.
+          {t(
+            'Zusammen {0}, erlaubt sind {1} pro Link.',
+            bytes(content.size),
+            bytes(limits.maxSize),
+          )}
         </Problem>
       )}
       <Problem>{abort.signal.aborted ? null : (error ?? problem)}</Problem>
@@ -109,17 +118,17 @@ export function ShareDialog({
         <>
           <p class="muted" role="status">
             {job.offline
-              ? 'Keine Verbindung, es geht gleich weiter.'
-              : 'Wird verschlüsselt und hochgeladen. Lass dieses Fenster offen.'}
+              ? t('Keine Verbindung, es geht gleich weiter.')
+              : t('Wird verschlüsselt und hochgeladen. Lass dieses Fenster offen.')}
           </p>
-          {job.files && <Progress label="Hochladen" value={job.progress} />}
+          {job.files && <Progress label={t('Hochladen')} value={job.progress} />}
           <Button big onClick={job.cancel}>
-            Abbrechen
+            {t('Abbrechen')}
           </Button>
         </>
       ) : (
         <Button kind="primary" big busy={busy} disabled={tooLarge} onClick={() => void create()}>
-          {busy ? 'Wird gelesen' : 'Link erstellen'}
+          {busy ? t('Wird gelesen') : t('Link erstellen')}
         </Button>
       )}
     </Dialog>

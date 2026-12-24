@@ -1,6 +1,7 @@
 import { bytes, messageFor } from '@sr/client';
 import { Markdown } from '@sr/markdown';
 import { useAction } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Problem } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -63,7 +64,9 @@ function Status({ result, size }: { result: Loaded<unknown>; size: number }) {
   }
   return (
     <p class="stage-text" role="status">
-      {size > 5_000_000 ? `Wird geladen und entschlüsselt, ${bytes(size)}` : 'Wird entschlüsselt'}
+      {size > 5_000_000
+        ? t('Wird geladen und entschlüsselt, {0}', bytes(size))
+        : t('Wird entschlüsselt')}
     </p>
   );
 }
@@ -72,16 +75,16 @@ function Nothing({ files, file, version, reason }: Props & { reason: 'type' | 's
   const { busy, error, run } = useAction();
   const text =
     reason === 'type'
-      ? 'Lade sie herunter, um sie mit einem Programm auf deinem Gerät zu öffnen.'
+      ? t('Lade sie herunter, um sie mit einem Programm auf deinem Gerät zu öffnen.')
       : reason === 'size'
-        ? 'Sie ist zu groß, um sie hier zu zeigen. Lade sie herunter, um sie zu öffnen.'
+        ? t('Sie ist zu groß, um sie hier zu zeigen. Lade sie herunter, um sie zu öffnen.')
         : reason;
   return (
     <div class="stage-text">
-      <p class="no-preview">Keine Vorschau für diese Datei</p>
+      <p class="no-preview">{t('Keine Vorschau für diese Datei')}</p>
       <p>{text}</p>
       <Button busy={busy} onClick={() => void run(() => files.download(file, version))}>
-        {busy ? 'Wird geladen' : 'Herunterladen'}
+        {busy ? t('Wird geladen') : t('Herunterladen')}
       </Button>
       <Problem>{error}</Problem>
     </div>
@@ -107,7 +110,9 @@ function Media({ kind, ...props }: Props & { kind: Extract<Kind, { type: string 
     return (
       <Nothing
         {...props}
-        reason="Dieser Browser kann das Format nicht anzeigen. Lade sie herunter, um sie zu öffnen."
+        reason={t(
+          'Dieser Browser kann das Format nicht anzeigen. Lade sie herunter, um sie zu öffnen.',
+        )}
       />
     );
   }
@@ -125,7 +130,7 @@ function Media({ kind, ...props }: Props & { kind: Extract<Kind, { type: string 
 }
 
 const Sheet = ({ children, plain }: { children: ComponentChildren; plain?: boolean }) => (
-  <div class="sheets" tabIndex={0} role="group" aria-label="Inhalt der Datei">
+  <div class="sheets" tabIndex={0} role="group" aria-label={t('Inhalt der Datei')}>
     <div class={plain ? 'sheet plain-sheet' : 'sheet'}>{children}</div>
   </div>
 );
@@ -145,11 +150,11 @@ function Text({ kind, ...props }: Props & { kind: 'markdown' | 'text' | 'probe' 
   if (text === null) return <Nothing {...props} reason="type" />;
   return (
     <Sheet plain={kind !== 'markdown'}>
-      {version.size === 0 && <p class="muted">Diese Datei ist leer.</p>}
+      {version.size === 0 && <p class="muted">{t('Diese Datei ist leer.')}</p>}
       {kind === 'markdown' ? <Markdown text={text} /> : <pre>{text}</pre>}
       {version.size > TEXT_LIMIT && (
         <p class="notice plain">
-          Hier endet die Vorschau. Lade die Datei herunter, um alles zu lesen.
+          {t('Hier endet die Vorschau. Lade die Datei herunter, um alles zu lesen.')}
         </p>
       )}
     </Sheet>
@@ -183,8 +188,10 @@ function Pdf(props: Props) {
           const locked = error instanceof Error && error.message === 'password';
           setFailed(
             locked
-              ? 'Das PDF ist mit einem eigenen Passwort geschützt. Lade es herunter, um es zu öffnen.'
-              : 'Das PDF ließ sich nicht darstellen. Lade es herunter, um es zu öffnen.',
+              ? t(
+                  'Das PDF ist mit einem eigenen Passwort geschützt. Lade es herunter, um es zu öffnen.',
+                )
+              : t('Das PDF ließ sich nicht darstellen. Lade es herunter, um es zu öffnen.'),
           );
         },
       );
@@ -197,7 +204,7 @@ function Pdf(props: Props) {
   if (failed) return <Nothing {...props} reason={failed} />;
   if (!document) return <Status result={result} size={version.size} />;
   return (
-    <div class="sheets" tabIndex={0} role="group" aria-label="Inhalt der Datei">
+    <div class="sheets" tabIndex={0} role="group" aria-label={t('Inhalt der Datei')}>
       {Array.from({ length: document.numPages }, (_, index) => (
         <PdfPage key={index} document={document} number={index + 1} />
       ))}
@@ -260,10 +267,10 @@ function PdfPage({ document, number }: { document: PDFDocumentProxy; number: num
       ref={place}
       style={{ aspectRatio: String(1 / ratio) }}
       role="group"
-      aria-label={`Seite ${number} von ${document.numPages}`}
+      aria-label={t('Seite {0} von {1}', number, document.numPages)}
     >
       <canvas ref={canvas} aria-hidden="true" />
-      {broken && <p class="muted">Diese Seite ließ sich nicht darstellen.</p>}
+      {broken && <p class="muted">{t('Diese Seite ließ sich nicht darstellen.')}</p>}
       <p class="sr-only">{text}</p>
     </div>
   );

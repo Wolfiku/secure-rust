@@ -18,6 +18,69 @@ UNIT="$SHORT.service"
 UNIT_FILE="/etc/systemd/system/$UNIT"
 DEFAULTS="/etc/default/$SHORT"
 
+# ---------------------------------------------------------------- language
+
+# Sets FORMAT for LANG_CODE and a name. Generated from installer/texts.txt.
+@TEXTS@
+
+# t NAME VALUES: prints a text in the chosen language.
+t() {
+    find_text "$1"
+    shift
+    # shellcheck disable=SC2059
+    printf "$FORMAT" "$@"
+}
+
+known_language() {
+    case $1 in
+        de | en | zh | es) return 0 ;;
+    esac
+    return 1
+}
+
+# What was chosen last time, else the language of the system, else English.
+guess_language() {
+    LANG_CODE=$(sed -n 's/^SR_LANG=//p' "$DEFAULTS" 2>/dev/null)
+    SAVED_LANG=$LANG_CODE
+    if known_language "$LANG_CODE"; then
+        LANG_KNOWN=yes
+        return 0
+    fi
+    case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in
+        de*) LANG_CODE=de ;;
+        zh*) LANG_CODE=zh ;;
+        es*) LANG_CODE=es ;;
+        *) LANG_CODE=en ;;
+    esac
+}
+
+ask_language() {
+    title 'Sprache / Language / 语言 / Idioma'
+    choice 1 Deutsch
+    choice 2 English
+    choice 3 中文
+    choice 4 Español
+    case $LANG_CODE in
+        de) preset=1 ;;
+        en) preset=2 ;;
+        zh) preset=3 ;;
+        es) preset=4 ;;
+    esac
+    while :; do
+        printf '\n1-4 %s[%s]%s: ' "$DIM" "$preset" "$RESET"
+        read_answer
+        case ${ANSWER:-$preset} in
+            1) LANG_CODE=de ;;
+            2) LANG_CODE=en ;;
+            3) LANG_CODE=zh ;;
+            4) LANG_CODE=es ;;
+            *) continue ;;
+        esac
+        break
+    done
+    printf '\n'
+}
+
 # ---------------------------------------------------------------- output
 
 setup_output() {
@@ -51,9 +114,11 @@ step_title() {
     printf '\n%s%s/%s%s %s%s%s\n\n' "$RUST" "$STEP_NUMBER" "$STEPS" "$RESET" "$BOLD" "$1" "$RESET"
 }
 
-# Pads by characters. printf counts bytes, which would shift every line with an umlaut.
+# Pads by columns. printf counts bytes, which would shift every line with an umlaut. Chinese
+# characters take two columns, their first byte is at least 343.
 pad() {
     count=$(printf '%s' "$1" | LC_ALL=C tr -d '\200-\277' | wc -c)
+    count=$((count + $(printf '%s' "$1" | LC_ALL=C tr -cd '\343-\357' | wc -c)))
     printf '%s' "$1"
     while [ "$count" -lt "$2" ]; do
         printf ' '
@@ -63,14 +128,14 @@ pad() {
 
 row() {
     case $1 in
-        ok) color=$GREEN ;;
-        *) color=$RUST ;;
+        ok) color=$GREEN word=ok ;;
+        *) color=$RUST word=$(t busy) ;;
     esac
-    printf '%s%s%s %s %s%s%s\n' "$color" "$(pad "$1" 7)" "$RESET" "$(pad "$2" 18)" "$DIM" "$3" "$RESET"
+    printf '%s%s%s %s %s%s%s\n' "$color" "$(pad "$word" 7)" "$RESET" "$(pad "$2" 18)" "$DIM" "$3" "$RESET"
 }
 
 fact() { printf '%s%s%s %s\n' "$DIM" "$(pad "$1" 18)" "$RESET" "$2"; }
-choice() { printf '%s%s%s   %s %s%s%s\n' "$RUST" "$1" "$RESET" "$(pad "$2" 16)" "$DIM" "$3" "$RESET"; }
+choice() { printf '%s%s%s   %s %s%s%s\n' "$RUST" "$1" "$RESET" "$(pad "$2" 16)" "$DIM" "${3:-}" "$RESET"; }
 
 begin() {
     STEP=$1
@@ -93,7 +158,7 @@ close_step() {
 
 fail() {
     close_step
-    printf '%s%s%s %s\n' "$RUST" "$(pad Fehler 7)" "$RESET" "$1" >&2
+    printf '%s%s%s %s\n' "$RUST" "$(pad "$(t error)" 7)" "$RESET" "$1" >&2
     shift
     if [ $# -gt 0 ]; then printf '\n%s\n' "$*" >&2; fi
     exit 1
@@ -105,8 +170,8 @@ fail() {
 open_terminal() {
     [ "$YES" = no ] || return 0
     if ! (: </dev/tty) 2>/dev/null; then
-        fail 'Es gibt kein Terminal für Rückfragen.' \
-            "Ohne Rückfragen installieren: curl -fsSL $SCRIPT_URL | sudo sh -s -- --yes --domain ADRESSE"
+        fail "$(t no_terminal)" \
+            "$(t no_terminal_hint "$SCRIPT_URL")"
     fi
     exec 3</dev/tty
 }
@@ -128,25 +193,34 @@ ask() {
 }
 
 press_enter() {
-    printf '\n%sEnter%s %s   %sStrg+C%s abbrechen ' "$RUST" "$RESET" "$1" "$BOLD" "$RESET"
+    printf '\n%sEnter%s %s   %s%s%s %s ' "$RUST" "$RESET" "$1" "$BOLD" "$(t key_cancel)" "$RESET" "$(t cancel)"
     read_answer
 }
 
 confirm() {
     while :; do
-        printf '\n%s %sJ%s %s   %sN%s abbrechen: ' "$1" "$RUST" "$RESET" "$2" "$BOLD" "$RESET"
+        printf '\n%s %s%s%s %s   %sN%s %s: ' "$1" "$RUST" "$(t yes_key)" "$RESET" "$2" "$BOLD" "$RESET" "$(t cancel)"
         read_answer
-        case $ANSWER in
-            j | J | ja | Ja) return 0 ;;
-            n | N | nein | Nein) return 1 ;;
-        esac
+        [ -n "$ANSWER" ] || continue
+        ANSWER=$(printf '%s' "$ANSWER" | tr '[:upper:]' '[:lower:]')
+        case " $(t yes_words) " in *" $ANSWER "*) return 0 ;; esac
+        case " $(t no_words) " in *" $ANSWER "*) return 1 ;; esac
     done
 }
 
 # ---------------------------------------------------------------- leaving
 
+# Closing the terminal sends two signals shortly after one another. Without this the second one would
+# end the cleanup before it has begun.
+stopped() {
+    if [ "$CLEANING" = no ]; then
+        CLEANING=yes
+        exit "$1"
+    fi
+}
+
 cleanup() {
-    code=$?
+    code=$? CLEANING=yes
     trap '' INT TERM HUP
     trap - EXIT
     close_step
@@ -154,9 +228,9 @@ cleanup() {
         case $CHANGING in
             install) undo_install ;;
             update) undo_update ;;
-            remove) say "Das Entfernen wurde unterbrochen. Führe es noch einmal aus: sudo sh install.sh --uninstall" >&2 ;;
+            remove) say "$(t remove_interrupted)" >&2 ;;
             *) if [ "$code" -eq 130 ]; then
-                printf '\nAbgebrochen. An deinem Server wurde nichts geändert.\n' >&2
+                printf '\n%s\n' "$(t aborted)" >&2
             fi ;;
         esac
     fi
@@ -165,7 +239,7 @@ cleanup() {
 }
 
 undo_install() {
-    printf '\nDie Installation wird zurückgenommen.\n' >&2
+    printf '\n%s\n' "$(t undoing)" >&2
     if [ "$MADE_UNIT" = yes ]; then
         systemctl disable --now "$UNIT" >/dev/null 2>&1
         rm -f -- "$UNIT_FILE"
@@ -185,11 +259,11 @@ undo_install() {
         chown -R root:root "$DATA"
     fi
     if [ "$MADE_USER" = yes ]; then remove_user; fi
-    printf 'Alles aus diesem Lauf ist wieder entfernt.\n' >&2
+    say "$(t undone)" >&2
 }
 
 undo_update() {
-    printf '\nDie bisherige Fassung wird wiederhergestellt.\n' >&2
+    printf '\n%s\n' "$(t restoring)" >&2
     systemctl stop "$UNIT" >/dev/null 2>&1
     if [ -f "$BIN.old" ]; then mv -f -- "$BIN.old" "$BIN"; fi
     # As long as both names mean the same file, mv leaves both.
@@ -200,9 +274,9 @@ undo_update() {
     systemctl reset-failed "$UNIT" >/dev/null 2>&1
     systemctl start "$UNIT" >/dev/null 2>&1
     if wait_for_answer ''; then
-        printf '%s %s läuft wieder. Deine Daten sind unverändert.\n' "$NAME" "$INSTALLED" >&2
+        say "$(t runs_again "$NAME" "$INSTALLED")" >&2
     else
-        printf 'Auch die bisherige Fassung antwortet nicht. Mehr dazu: journalctl -u %s\n' "$UNIT" >&2
+        say "$(t old_silent "$UNIT")" >&2
     fi
 }
 
@@ -235,22 +309,22 @@ drop_state() {
 # ---------------------------------------------------------------- checks
 
 check_system() {
-    [ -r /etc/os-release ] || fail 'Dieses Betriebssystem wird nicht unterstützt.' \
-        'Nötig ist Linux mit systemd, am besten Debian oder Ubuntu.'
+    [ -r /etc/os-release ] || fail "$(t os_unsupported)" \
+        "$(t os_needed)"
     # shellcheck source=/dev/null
     SYSTEM=$(. /etc/os-release && printf '%s %s' "${NAME:-Linux}" "${VERSION_ID:-}")
     SYSTEM=$(printf '%s' "$SYSTEM" | sed 's/ GNU\/Linux//; s/ *$//')
     case $(uname -m) in
         x86_64 | amd64) ARCH=x86_64 ;;
         aarch64 | arm64) ARCH=aarch64 ;;
-        *) fail "Der Prozessor $(uname -m) wird nicht unterstützt." 'Möglich sind x86_64 und aarch64.' ;;
+        *) fail "$(t cpu_unsupported "$(uname -m)")" "$(t cpu_possible)" ;;
     esac
     SYSTEM="$SYSTEM, $ARCH"
-    [ -d /run/systemd/system ] || fail 'systemd läuft hier nicht.' \
-        "$NAME braucht systemd, damit es mit dem Server startet."
+    [ -d /run/systemd/system ] || fail "$(t no_systemd)" \
+        "$(t systemd_needed "$NAME")"
     for tool in curl openssl sha256sum runuser useradd systemctl awk; do
-        command -v "$tool" >/dev/null 2>&1 || fail "$tool fehlt." \
-            "Installiere es zuerst, unter Debian und Ubuntu mit: sudo apt install $(package_of "$tool")"
+        command -v "$tool" >/dev/null 2>&1 || fail "$(t tool_missing "$tool")" \
+            "$(t tool_install "$(package_of "$tool")")"
     done
 }
 
@@ -275,10 +349,10 @@ existing_parent() {
 free_kb() { df -Pk -- "$(existing_parent "$1")" | awk 'NR == 2 { print $4 }'; }
 
 human() {
-    awk -v kb="$1" 'BEGIN {
+    awk -v kb="$1" -v mark="$(t decimal)" 'BEGIN {
         size = kb * 1024
         if (size >= 1e11) printf "%.0f GB", size / 1e9
-        else if (size >= 1e9) { text = sprintf("%.1f GB", size / 1e9); sub(/\./, ",", text); printf "%s", text }
+        else if (size >= 1e9) { text = sprintf("%.1f GB", size / 1e9); sub(/[.,]/, mark, text); printf "%s", text }
         else if (size >= 1e6) printf "%.0f MB", size / 1e6
         else printf "%.0f KB", size / 1e3
     }'
@@ -286,8 +360,8 @@ human() {
 
 check_space() {
     FREE=$(free_kb "$DATA")
-    [ "$FREE" -ge 300000 ] || fail "Zu wenig Speicher: $(human "$FREE") frei." \
-        'Für Programm und Datenbank sollten mindestens 300 MB frei sein.'
+    [ "$FREE" -ge 300000 ] || fail "$(t space_low "$(human "$FREE")")" \
+        "$(t space_needed)"
 }
 
 data_size() { du -sk -- "$DATA" 2>/dev/null | awk '{ print $1 }'; }
@@ -300,8 +374,9 @@ port_busy() {
 
 port_owner() {
     command -v ss >/dev/null 2>&1 || return 0
-    ss -ltnpH "sport = :$1" 2>/dev/null |
-        sed -n 's/.*users:(("\([^"]*\)",pid=\([0-9]*\).*/benutzt von \1 (PID \2)/p' | head -n 1
+    owner=$(ss -ltnpH "sport = :$1" 2>/dev/null |
+        sed -n 's/.*users:(("\([^"]*\)",pid=\([0-9]*\).*/\1 \2/p' | head -n 1)
+    if [ -n "$owner" ]; then t port_used_by "${owner% *}" "${owner##* }"; fi
 }
 
 valid_port() {
@@ -329,17 +404,17 @@ valid_data() {
     PROBLEM=''
     case $1 in
         /*) ;;
-        *) PROBLEM='Bitte einen vollständigen Pfad angeben, der mit / beginnt.' ;;
+        *) PROBLEM="$(t path_absolute)" ;;
     esac
     case $1 in
-        *[!A-Za-z0-9/._-]*) PROBLEM='Der Pfad darf keine Leer- und Sonderzeichen enthalten.' ;;
-        */../* | */.. | */./* | *//* | */) PROBLEM='Bitte einen einfachen Pfad ohne .. und ohne / am Ende angeben.' ;;
+        *[!A-Za-z0-9/._-]*) PROBLEM="$(t path_characters)" ;;
+        */../* | */.. | */./* | *//* | */) PROBLEM="$(t path_simple)" ;;
         /home | /home/* | /root | /root/* | /tmp | /tmp/* | /var/tmp | /var/tmp/* | /run | /run/* | /dev/* | /proc/* | /sys/*)
-            PROBLEM='Auf diesen Ordner hat der Dienst zum Schutz keinen Zugriff. Nimm zum Beispiel /var/lib, /srv oder /mnt.' ;;
+            PROBLEM="$(t path_protected)" ;;
     esac
     if [ -z "$PROBLEM" ] && [ -e "$1" ] && [ ! -e "$1/config.toml" ]; then
         if [ ! -d "$1" ] || [ -n "$(ls -A -- "$1")" ]; then
-            PROBLEM="$1 gibt es schon und enthält etwas anderes."
+            PROBLEM="$(t path_taken "$1")"
         fi
     fi
     [ -z "$PROBLEM" ]
@@ -364,14 +439,7 @@ app_name() {
     esac
 }
 
-app_about() {
-    case $1 in
-        notes) say 'Notizen in Markdown' ;;
-        gallery) say 'Bilder und Alben' ;;
-        share) say 'Links, die verfallen' ;;
-        files) say 'Dateien und Ordner' ;;
-    esac
-}
+app_about() { t "about_$1"; }
 
 has_app() {
     case ",$1," in
@@ -419,12 +487,12 @@ ask_apps() {
                 "$(pad "$(app_name "$app")" 10)" "$DIM" "$(app_about "$app")" "$RESET"
         done
         printf '\n'
-        note 'Nummer tippen schaltet um. Du kannst Apps auch später noch hinzufügen.'
-        press_enter weiter
+        note "$(t apps_toggle)"
+        press_enter "$(t next)"
         printf '\n'
         if [ -z "$ANSWER" ]; then
             if [ -n "$APPS" ]; then break; fi
-            say 'Mindestens eine App muss ausgewählt sein.'
+            say "$(t apps_minimum)"
         fi
         number=0
         for app in $ALL_APPS; do
@@ -447,26 +515,26 @@ change_apps() {
     if [ -n "$OPT_APPS" ]; then
         APPS=$OPT_APPS
     else
-        title 'Welche Apps möchtest du benutzen?'
+        title "$(t apps_which_use)"
         ask_apps
     fi
     if [ "$APPS" = "$before" ]; then
-        say 'Die Auswahl ist unverändert.'
+        say "$(t apps_unchanged)"
         return 0
     fi
     # The service reads its settings for every request, so it can keep running.
-    as_service init --data "$DATA" --apps "$APPS" || fail 'Die Auswahl ließ sich nicht speichern.'
+    as_service init --data "$DATA" --apps "$APPS" || fail "$(t apps_not_saved)"
     if systemctl is-active --quiet "$UNIT"; then
-        title "Fertig. $NAME läuft."
+        title "$(t ready "$NAME")"
     else
-        title "Gespeichert. $NAME läuft gerade nicht."
+        title "$(t apps_stopped "$NAME")"
     fi
-    fact Version "$INSTALLED"
-    fact Apps "$(app_names "$APPS")"
-    if [ -n "$DOMAIN" ]; then fact Adresse "https://$DOMAIN"; else fact Adresse "http://localhost:$PORT"; fi
-    fact Daten 'unverändert'
+    fact "$(t version)" "$INSTALLED"
+    fact "$(t apps)" "$(app_names "$APPS")"
+    if [ -n "$DOMAIN" ]; then fact "$(t address)" "https://$DOMAIN"; else fact "$(t address)" "http://localhost:$PORT"; fi
+    fact "$(t data)" "$(t unchanged)"
     printf '\n'
-    note 'Inhalte ausgeschalteter Apps bleiben gespeichert.'
+    note "$(t apps_kept)"
 }
 
 # ---------------------------------------------------------------- download
@@ -482,8 +550,8 @@ fetch() {
 
 # Returns 1 if the server cannot be reached. A wrong signature always ends the script.
 fetch_manifest() {
-    [ -n "$RELEASE_KEY" ] || fail 'Dieses Skript enthält keinen Schlüssel für die Signatur.' \
-        "Lade es neu: $SCRIPT_URL"
+    [ -n "$RELEASE_KEY" ] || fail "$(t no_key)" \
+        "$(t load_again "$SCRIPT_URL")"
     base=${SR_BASE_URL:-https://github.com/$REPOSITORY/releases/latest/download}
     fetch "$base" SHA256SUMS || return 1
     fetch "$base" SHA256SUMS.sig || return 1
@@ -492,19 +560,19 @@ fetch_manifest() {
         -in "$WORK/SHA256SUMS" -sigfile "$WORK/SHA256SUMS.sig" >/dev/null 2>&1; then
         rm -f -- "$WORK/SHA256SUMS"
         close_step
-        printf '%s%s%s Die Signatur stimmt nicht\n' "$RUST" "$(pad Fehler 7)" "$RESET" >&2
+        printf '%s%s%s %s\n' "$RUST" "$(pad "$(t error)" 7)" "$RESET" "$(t signature_wrong)" >&2
         damaged
     fi
     AVAILABLE=$(awk -v short="$SHORT" -v arch="$ARCH" '
         $2 ~ "^" short "-[0-9]+[.][0-9]+[.][0-9]+-" arch "$" {
             split($2, part, "-"); print part[2]; exit
         }' "$WORK/SHA256SUMS")
-    [ -n "$AVAILABLE" ] || fail "Für $ARCH gibt es kein Programm in dieser Veröffentlichung."
+    [ -n "$AVAILABLE" ] || fail "$(t no_program "$ARCH")"
     # A signature stays valid forever, so an old release could be passed off as the current one.
     for known in "$VERSION" ${INSTALLED:+"$INSTALLED"}; do
         if older "$AVAILABLE" "$known"; then
-            fail "Angeboten wird $AVAILABLE, das ist älter als $known." \
-                'Aus Sicherheitsgründen wird keine ältere Fassung installiert.'
+            fail "$(t too_old "$AVAILABLE" "$known")" \
+                "$(t no_older)"
         fi
     done
     FILE="$SHORT-$AVAILABLE-$ARCH"
@@ -516,14 +584,13 @@ older() {
 
 damaged() {
     {
-        printf '\nDie Datei ist beschädigt oder wurde verändert. Sie wurde gelöscht und nicht ausgeführt.\n'
-        printf 'An deinem Server wurde nichts geändert.\n'
+        printf '\n%s\n%s\n' "$(t damaged)" "$(t server_unchanged)"
         if [ $# -gt 0 ]; then
             printf '\n'
-            fact 'Prüfsumme soll' "$(short_sum "$1")"
-            fact 'Prüfsumme ist' "$(short_sum "$2")"
+            fact "$(t sum_wanted)" "$(short_sum "$1")"
+            fact "$(t sum_actual)" "$(short_sum "$2")"
         fi
-        printf '\nVersuch es noch einmal. Passiert es wieder, installiere nicht weiter und melde es dem Projekt.\n'
+        printf '\n%s\n' "$(t report)"
     } >&2
     exit 1
 }
@@ -531,26 +598,26 @@ damaged() {
 short_sum() { printf '%s' "$1" | cut -c 1-16 | sed 's/..../& /g; s/ $//'; }
 
 download() {
-    begin "$SHORT $AVAILABLE herunterladen"
+    begin "$(t download "$SHORT" "$AVAILABLE")"
     base=${SR_BASE_URL:-https://github.com/$REPOSITORY/releases/download/v$AVAILABLE}
-    fetch "$base" "$FILE" || fail 'Der Download ist fehlgeschlagen.' \
-        'An deinem Server wurde nichts geändert. Prüfe die Internetverbindung und versuch es noch einmal.'
-    done_step "$SHORT $AVAILABLE herunterladen, $(human "$(($(wc -c <"$WORK/$FILE") / 1024))")"
-    begin 'Signatur prüfen'
+    fetch "$base" "$FILE" || fail "$(t download_failed)" \
+        "$(t check_connection)"
+    done_step "$(t download "$SHORT" "$AVAILABLE"), $(human "$(($(wc -c <"$WORK/$FILE") / 1024))")"
+    begin "$(t check_signature)"
     wanted=$(awk -v file="$FILE" '$2 == file { print $1; exit }' "$WORK/SHA256SUMS")
     actual=$(sha256sum "$WORK/$FILE" | awk '{ print $1 }')
     if [ "$wanted" != "$actual" ]; then
         rm -f -- "$WORK/$FILE"
         close_step
-        printf '%s%s%s Die Signatur stimmt nicht\n' "$RUST" "$(pad Fehler 7)" "$RESET" >&2
+        printf '%s%s%s %s\n' "$RUST" "$(pad "$(t error)" 7)" "$RESET" "$(t signature_wrong)" >&2
         damaged "$wanted" "$actual"
     fi
     done_step
 }
 
 need_manifest() {
-    fetch_manifest || fail 'Die Veröffentlichung ist nicht erreichbar.' \
-        'An deinem Server wurde nichts geändert. Prüfe die Internetverbindung und versuch es noch einmal.'
+    fetch_manifest || fail "$(t unreachable)" \
+        "$(t check_connection)"
 }
 
 # ---------------------------------------------------------------- parts of the installation
@@ -576,8 +643,8 @@ place_program() {
 }
 
 write_defaults() {
-    printf '# Written by the installer. The command %s reads it to find the data.\nSR_DATA=%s\n' \
-        "$SHORT" "$DATA" >"$DEFAULTS"
+    printf '# Written by the installer. The command %s reads it to find the data.\nSR_DATA=%s\nSR_LANG=%s\n' \
+        "$SHORT" "$DATA" "$LANG_CODE" >"$DEFAULTS"
 }
 
 write_unit() {
@@ -657,74 +724,73 @@ install_program() {
         APPS=$(printf '%s' "$ALL_APPS" | tr ' ' ,)
     fi
     if [ -n "$OPT_APPS" ]; then APPS=$OPT_APPS; fi
-    step_title 'System prüfen'
-    row ok Betriebssystem "$SYSTEM"
-    row ok Dienste 'systemd gefunden'
+    step_title "$(t check_title)"
+    row ok "$(t os)" "$SYSTEM"
+    row ok "$(t services)" "$(t systemd_found)"
     check_space
-    row ok Speicher "$(human "$FREE") frei"
+    row ok "$(t space)" "$(t space_free "$(human "$FREE")")"
     read_config
     PORT=${OPT_PORT:-${CONFIG_PORT:-$DEFAULT_PORT}}
-    valid_port "$PORT" || fail "$PORT ist kein gültiger Port." 'Möglich sind 1024 bis 65535.'
+    valid_port "$PORT" || fail "$(t port_invalid "$PORT")" "$(t port_range)"
     if port_busy "$PORT"; then
         owner=$(port_owner "$PORT")
-        row belegt "Port $PORT" "${owner:-wird schon benutzt}"
+        row busy "$(t port_number "$PORT")" "${owner:-$(t port_in_use)}"
         if [ "$YES" = yes ] && [ -n "$OPT_PORT" ]; then
-            fail "Port $PORT ist belegt." 'Gib mit --port einen anderen an.'
+            fail "$(t port_taken "$PORT")" "$(t port_option)"
         fi
         PORT=$(free_port)
-        printf '\nDas andere Programm bleibt, wie es ist. %s nimmt einfach einen anderen Port. %s ist frei.\n' \
-            "$NAME" "$PORT"
+        printf '\n%s\n' "$(t port_other "$NAME" "$PORT")"
     else
-        row ok "Port $PORT" frei
+        row ok "$(t port_number "$PORT")" "$(t free)"
     fi
     if has_old_data; then
-        row ok 'Frühere Version' "Daten gefunden in $DATA"
+        row ok "$(t previous)" "$(t data_found "$DATA")"
     else
-        row ok 'Frühere Version' 'keine gefunden'
+        row ok "$(t previous)" "$(t none_found)"
     fi
 
     DOMAIN=$CONFIG_DOMAIN
     if [ "$DOMAIN_GIVEN" = yes ]; then DOMAIN=$OPT_DOMAIN; fi
     if [ "$YES" = no ] && [ "$DRY" = no ]; then
-        press_enter weiter
+        press_enter "$(t next)"
         if [ "$choose" = yes ]; then
-            step_title 'Welche Apps möchtest du installieren?'
+            step_title "$(t apps_which_install)"
             ask_apps
         fi
-        step_title "Wo soll $NAME laufen?"
+        step_title "$(t where "$NAME")"
         ask_place
     else
         STEP_NUMBER=$((STEPS - 1))
     fi
     valid_data "$DATA" || fail "$PROBLEM"
-    valid_domain "$DOMAIN" || fail 'Die Adresse ist ungültig.' 'Erwartet wird ein Name wie notes.example.'
+    valid_domain "$DOMAIN" || fail "$(t domain_invalid)" "$(t domain_example)"
     if id "$SHORT" >/dev/null 2>&1 && [ "$(id -u "$SHORT")" -ge 1000 ]; then
-        fail "Auf diesem Server gibt es schon einen Benutzer $SHORT." \
-            "Der Dienst braucht diesen Namen für sich allein."
+        fail "$(t user_exists "$SHORT")" \
+            "$(t user_alone)"
     fi
 
-    step_title 'Das wird installiert'
-    fact Programm "$BIN"
-    if [ -n "$APPS" ]; then fact Apps "$(app_names "$APPS")"; fi
-    if has_old_data; then fact Daten "$DATA, vorhandene werden übernommen"; else fact Daten "$DATA"; fi
-    fact Dienst "$UNIT, startet mit dem Server"
-    fact Benutzer "$SHORT, ohne Anmeldung und ohne Rootrechte"
+    step_title "$(t summary)"
+    fact "$(t program)" "$BIN"
+    if [ -n "$APPS" ]; then fact "$(t apps)" "$(app_names "$APPS")"; fi
+    if has_old_data; then fact "$(t data)" "$(t data_reused "$DATA")"; else fact "$(t data)" "$DATA"; fi
+    fact "$(t service)" "$(t service_starts "$UNIT")"
+    fact "$(t user)" "$(t user_plain "$SHORT")"
     if [ -n "$DOMAIN" ]; then
-        fact 'Erreichbar unter' "127.0.0.1:$PORT, nach außen über deinen Reverse Proxy"
-        fact Adresse "https://$DOMAIN"
+        fact "$(t reachable)" "$(t reach_proxy "$PORT")"
+        fact "$(t address)" "https://$DOMAIN"
     else
-        fact 'Erreichbar unter' "http://localhost:$PORT, nur auf diesem Rechner"
+        fact "$(t reachable)" "$(t reach_local "$PORT")"
     fi
     if [ "$DRY" = yes ]; then
-        printf '\nNur angezeigt. An deinem Server wurde nichts geändert.\n'
+        printf '\n%s\n' "$(t dry_run)"
         return 0
     fi
-    if [ "$YES" = no ] && ! confirm 'Jetzt installieren?' installieren; then
-        say 'Abgebrochen. An deinem Server wurde nichts geändert.'
+    if [ "$YES" = no ] && ! confirm "$(t install_now)" "$(t install)"; then
+        say "$(t aborted)"
         return 0
     fi
 
-    title 'Installation läuft'
+    title "$(t installing)"
     need_manifest
     download
     CHANGING=install
@@ -736,7 +802,7 @@ install_program() {
 
 ask_place() {
     while :; do
-        ask Datenordner "$DATA"
+        ask "$(t data_folder)" "$DATA"
         if valid_data "$ANSWER"; then break; fi
         say "$PROBLEM"
     done
@@ -746,65 +812,65 @@ ask_place() {
         read_config
     fi
     while :; do
-        ask Port "$PORT"
+        ask "$(t port)" "$PORT"
         if ! valid_port "$ANSWER"; then
-            say 'Möglich sind 1024 bis 65535.'
+            say "$(t port_range)"
         elif port_busy "$ANSWER"; then
-            say "Port $ANSWER ist belegt."
+            say "$(t port_taken "$ANSWER")"
         else
             break
         fi
     done
     PORT=$ANSWER
-    note "Ohne HTTPS kann der Browser nicht verschlüsseln. Leer lassen, wenn du $NAME nur auf diesem Rechner unter localhost nutzt."
+    note "$(t https_note "$NAME")"
     while :; do
-        ask Adresse "$DOMAIN"
+        ask "$(t address)" "$DOMAIN"
         if valid_domain "$ANSWER"; then break; fi
-        say 'Erwartet wird ein Name wie notes.example, ohne https:// davor.'
+        say "$(t domain_format)"
     done
     DOMAIN=$ANSWER
 }
 
 set_up() {
-    begin "Benutzer $SHORT anlegen"
+    begin "$(t add_user "$SHORT")"
     if ! id "$SHORT" >/dev/null 2>&1; then
         # Marked first: if this is interrupted, removing a user that does not exist does no harm.
         MADE_USER=yes
-        add_user || fail 'Der Benutzer ließ sich nicht anlegen.'
+        add_user || fail "$(t add_user_failed)"
     fi
     done_step
 
-    begin 'Datenordner anlegen'
+    begin "$(t add_data)"
     MADE_BIN=yes
-    place_program || fail 'Das Programm startet auf diesem System nicht.'
+    place_program || fail "$(t program_fails)"
     if has_old_data; then
-        save_state || fail 'Die vorhandenen Daten ließen sich nicht sichern.'
+        save_state || fail "$(t data_not_saved)"
     elif [ ! -d "$DATA" ]; then
         # The topmost folder that is missing, so that undoing leaves no empty parents behind.
         NEW_FOLDER=$DATA
         while [ ! -d "$(dirname -- "$NEW_FOLDER")" ]; do NEW_FOLDER=$(dirname -- "$NEW_FOLDER"); done
         MADE_DATA=yes
-        mkdir -p -- "$DATA" || fail 'Der Datenordner ließ sich nicht anlegen.'
+        mkdir -p -- "$DATA" || fail "$(t add_data_failed)"
     else
         FILLED_DATA=yes
     fi
     if ! { chown -R "$SHORT:$SHORT" "$DATA" && chmod 700 "$DATA"; }; then
-        fail 'Der Datenordner ließ sich nicht anlegen.'
+        fail "$(t add_data_failed)"
     fi
     as_service init --data "$DATA" --port "$PORT" --domain "$DOMAIN" ${APPS:+--apps "$APPS"} ||
-        fail 'Der Datenordner ließ sich nicht einrichten.'
+        fail "$(t init_failed)"
     done_step
 
-    begin 'Dienst einrichten'
+    begin "$(t add_service)"
     MADE_DEFAULTS=yes
-    write_defaults || fail 'Die Einstellungen ließen sich nicht speichern.'
+    write_defaults || fail "$(t settings_failed)"
     MADE_UNIT=yes
     if ! { write_unit && systemctl daemon-reload && systemctl enable "$UNIT" >/dev/null 2>&1; }; then
-        fail 'Der Dienst ließ sich nicht einrichten.'
+        fail "$(t add_service_failed)"
     fi
     done_step
 
-    begin 'Starten und Antwort abwarten'
+    begin "$(t start)"
     systemctl start "$UNIT" >/dev/null 2>&1 || service_log
     wait_for_answer "$AVAILABLE" || service_log
     done_step
@@ -813,24 +879,24 @@ set_up() {
 service_log() {
     close_step
     journalctl -u "$UNIT" -n 10 --no-pager -o cat >&2 2>/dev/null
-    fail "$NAME antwortet nicht."
+    fail "$(t no_answer "$NAME")"
 }
 
 finished() {
-    title "Fertig. $NAME läuft."
+    title "$(t ready "$NAME")"
     if [ -n "$DOMAIN" ]; then url="https://$DOMAIN"; else url="http://localhost:$PORT"; fi
     if code=$("$BIN" code --data "$DATA" 2>/dev/null); then
-        note 'Weiter im Browser'
+        note "$(t browser)"
         printf '%s%s/einrichtung%s\n\n' "$RUST" "$url" "$RESET"
-        note Einrichtungscode
+        note "$(t code)"
         printf '\n    %s%s%s\n\n' "$BOLD$LIGHT" "$(printf '%s' "$code" | sed 's/./& /g; s/ $//')" "$RESET"
-        note "Gilt einmal und 30 Minuten lang. Leerzeichen kannst du weglassen. Neuer Code: sudo $SHORT code"
+        note "$(t code_note "$SHORT")"
     else
-        note 'Weiter im Browser, mit deinem bisherigen Konto'
+        note "$(t browser_account)"
         printf '%s%s%s\n' "$RUST" "$url" "$RESET"
     fi
     if [ -n "$DOMAIN" ]; then
-        printf '\nEintrag für deinen Reverse Proxy, hier für Caddy:\n\n%s%s {\n    reverse_proxy 127.0.0.1:%s\n}%s\n' \
+        printf '\n%s\n\n%s%s {\n    reverse_proxy 127.0.0.1:%s\n}%s\n' "$(t caddy)" \
             "$DIM" "$DOMAIN" "$PORT" "$RESET"
     fi
     printf '\n'
@@ -838,10 +904,10 @@ finished() {
 }
 
 commands() {
-    printf '%s %s\n' "$(pad "sudo $SHORT status" 20)" 'Läuft alles?'
-    printf '%s %s\n' "$(pad "sudo $SHORT update" 20)" Aktualisieren
-    printf '%s %s\n' "$(pad "sudo $SHORT backup" 20)" 'Jetzt sichern'
-    printf '%s %s\n' "$(pad "sudo $SHORT uninstall" 20)" Entfernen
+    printf '%s %s\n' "$(pad "sudo $SHORT status" 20)" "$(t command_status)"
+    printf '%s %s\n' "$(pad "sudo $SHORT update" 20)" "$(t update)"
+    printf '%s %s\n' "$(pad "sudo $SHORT backup" 20)" "$(t command_backup)"
+    printf '%s %s\n' "$(pad "sudo $SHORT uninstall" 20)" "$(t remove)"
 }
 
 # ---------------------------------------------------------------- existing installation
@@ -858,17 +924,21 @@ read_installation() {
 }
 
 existing_program() {
-    title "$NAME ist hier schon installiert"
-    if systemctl is-active --quiet "$UNIT"; then state='läuft'; else state='läuft nicht'; fi
-    fact Installiert "${INSTALLED:-beschädigt}, $state"
+    title "$(t existing "$NAME")"
+    if systemctl is-active --quiet "$UNIT"; then state=$(t runs); else state=$(t stopped); fi
+    fact "$(t installed)" "${INSTALLED:-$(t broken)}, $state"
     fetch_manifest || AVAILABLE=''
-    fact Verfügbar "${AVAILABLE:-nicht abrufbar}"
+    fact "$(t available)" "${AVAILABLE:-$(t not_available)}"
     read_apps
-    if [ -n "$APPS" ]; then fact Apps "$(app_names "$APPS")"; fi
-    fact Daten "$DATA, $(human "$(data_size)")"
+    if [ -n "$APPS" ]; then fact "$(t apps)" "$(app_names "$APPS")"; fi
+    fact "$(t data)" "$DATA, $(human "$(data_size)")"
     if [ "$DRY" = yes ]; then
-        printf '\nNur angezeigt. An deinem Server wurde nichts geändert.\n'
+        printf '\n%s\n' "$(t dry_run)"
         return 0
+    fi
+    # A damaged installation gets its language when it is repaired.
+    if [ "$LANG_CODE" != "$SAVED_LANG" ] && [ -n "$INSTALLED" ] && [ -f "$DEFAULTS" ] && [ -f "$UNIT_FILE" ]; then
+        change_language
     fi
     if [ -n "$OPT_APPS" ] && [ -n "$APPS" ]; then
         change_apps
@@ -883,82 +953,94 @@ existing_program() {
         return 0
     fi
     printf '\n'
-    choice 1 Aktualisieren 'Sichert vorher. Daten und Einstellungen bleiben.'
+    choice 1 "$(t update)" "$(t update_about)"
     next=2
     if [ -n "$APPS" ]; then
-        choice 2 'Apps ändern' 'Apps hinzufügen oder ausschalten'
+        choice 2 "$(t apps_change)" "$(t apps_change_about)"
         next=3
     fi
-    choice "$next" Reparieren 'Programm und Dienst neu einrichten'
-    choice "$((next + 1))" Entfernen 'Fragt nach, ob die Daten bleiben sollen'
+    choice "$next" "$(t repair)" "$(t repair_about)"
+    choice "$((next + 1))" "$(t remove)" "$(t remove_about)"
+    choice "$((next + 2))" "$(t lang_change)" "$(t lang_change_about)"
     while :; do
-        printf '\n%sNummer tippen, oder Enter für Aktualisieren.%s ' "$DIM" "$RESET"
+        printf '\n%s%s%s ' "$DIM" "$(t choose_update)" "$RESET"
         read_answer
         case $ANSWER in
             '' | 1) replace_program update; return 0 ;;
             "$next") replace_program repair; return 0 ;;
             "$((next + 1))") remove_program; return 0 ;;
+            "$((next + 2))") ask_language; change_language; return 0 ;;
             2) change_apps; return 0 ;;
         esac
     done
+}
+
+# The service reads its language only when it starts.
+change_language() {
+    write_defaults || fail "$(t settings_failed)"
+    if systemctl is-active --quiet "$UNIT"; then
+        systemctl restart "$UNIT" >/dev/null 2>&1 || service_log
+        wait_for_answer "$INSTALLED" || service_log
+    fi
+    printf '\n%s\n' "$(t lang_changed "$NAME")"
 }
 
 replace_program() {
     mode=$1
     if [ -z "$AVAILABLE" ]; then need_manifest; fi
     if [ "$mode" = update ] && [ "$AVAILABLE" = "$INSTALLED" ]; then
-        printf '\n%s %s ist die neueste Version.\n' "$NAME" "$INSTALLED"
+        printf '\n%s\n' "$(t newest "$NAME" "$INSTALLED")"
         return 0
     fi
-    has_old_data || fail "In $DATA liegen keine Daten von $NAME." \
-        'Ist die Festplatte eingehängt? Es wurde nichts geändert.'
+    has_old_data || fail "$(t no_data "$DATA" "$NAME")" \
+        "$(t disk_mounted)"
     check_space
     PORT=${OPT_PORT:-$PORT}
     if [ "$DOMAIN_GIVEN" = yes ]; then DOMAIN=$OPT_DOMAIN; fi
-    valid_port "$PORT" || fail "$PORT ist kein gültiger Port." 'Möglich sind 1024 bis 65535.'
-    valid_domain "$DOMAIN" || fail 'Die Adresse ist ungültig.' 'Erwartet wird ein Name wie notes.example.'
-    if [ "$PORT" != "$CONFIG_PORT" ] && port_busy "$PORT"; then fail "Port $PORT ist belegt."; fi
+    valid_port "$PORT" || fail "$(t port_invalid "$PORT")" "$(t port_range)"
+    valid_domain "$DOMAIN" || fail "$(t domain_invalid)" "$(t domain_example)"
+    if [ "$PORT" != "$CONFIG_PORT" ] && port_busy "$PORT"; then fail "$(t port_taken "$PORT")"; fi
 
-    if [ "$mode" = update ]; then title 'Aktualisierung läuft'; else title 'Reparatur läuft'; fi
-    begin 'Sicherung anlegen'
+    if [ "$mode" = update ]; then title "$(t updating)"; else title "$(t repairing)"; fi
+    begin "$(t backup)"
     if "$BIN" backup --data "$DATA" >"$WORK/backup.log" 2>&1; then
         done_step
     elif [ "$mode" = repair ]; then
-        done_step 'Sicherung übersprungen, das Programm startet nicht'
+        done_step "$(t backup_skipped)"
     else
         close_step
         cat "$WORK/backup.log" >&2
-        fail 'Die Sicherung ist fehlgeschlagen.' 'Ohne Sicherung wird nicht aktualisiert. Es wurde nichts geändert.'
+        fail "$(t backup_failed)" "$(t backup_needed)"
     fi
     download
 
-    if [ -f "$UNIT_FILE" ]; then cp -p -- "$UNIT_FILE" "$WORK/unit.old" || fail 'Es ist kein Speicher mehr frei.'; fi
+    if [ -f "$UNIT_FILE" ]; then cp -p -- "$UNIT_FILE" "$WORK/unit.old" || fail "$(t no_space)"; fi
     CHANGING=update
-    begin 'Dienst anhalten'
+    begin "$(t stop)"
     systemctl stop "$UNIT" >/dev/null 2>&1
-    if systemctl is-active --quiet "$UNIT"; then fail 'Der Dienst lässt sich nicht anhalten.'; fi
-    save_state || fail 'Der bisherige Stand ließ sich nicht sichern.'
+    if systemctl is-active --quiet "$UNIT"; then fail "$(t stop_failed)"; fi
+    save_state || fail "$(t state_not_saved)"
     done_step
 
-    begin 'Programm austauschen'
+    begin "$(t replace)"
     if [ -f "$BIN" ]; then
         rm -f -- "$BIN.old"
-        ln -- "$BIN" "$BIN.old" || fail 'Das bisherige Programm ließ sich nicht aufheben.'
+        ln -- "$BIN" "$BIN.old" || fail "$(t old_not_kept)"
     fi
-    place_program || fail 'Das neue Programm startet auf diesem System nicht.'
+    place_program || fail "$(t new_fails)"
     if ! id "$SHORT" >/dev/null 2>&1; then
-        add_user || fail 'Der Benutzer ließ sich nicht anlegen.'
+        add_user || fail "$(t add_user_failed)"
     fi
-    chown -R "$SHORT:$SHORT" "$DATA" || fail 'Der Datenordner gehört jemand anderem.'
+    chown -R "$SHORT:$SHORT" "$DATA" || fail "$(t folder_foreign)"
     as_service init --data "$DATA" --port "$PORT" --domain "$DOMAIN" ${OPT_APPS:+--apps "$OPT_APPS"} ||
-        fail 'Die Datenbank ließ sich nicht umstellen.'
+        fail "$(t database_failed)"
     if ! { write_defaults && write_unit && systemctl daemon-reload &&
         systemctl enable "$UNIT" >/dev/null 2>&1; }; then
-        fail 'Der Dienst ließ sich nicht einrichten.'
+        fail "$(t add_service_failed)"
     fi
     done_step
 
-    begin 'Starten und Antwort abwarten'
+    begin "$(t start)"
     systemctl reset-failed "$UNIT" >/dev/null 2>&1
     systemctl start "$UNIT" >/dev/null 2>&1 || service_log
     wait_for_answer "$AVAILABLE" || service_log
@@ -966,26 +1048,26 @@ replace_program() {
     CHANGING=no
     rm -f -- "$BIN.old"
     drop_state
-    title "Fertig. $NAME $AVAILABLE läuft."
+    title "$(t ready "$NAME $AVAILABLE")"
 }
 
 # ---------------------------------------------------------------- removal
 
 remove_program() {
-    title "$NAME entfernen"
-    fact 'Wird entfernt' "Programm, Dienst und Benutzer $SHORT"
-    fact 'Bleibt erhalten' "$DATA, $(human "$(data_size)")"
+    title "$(t remove_title "$NAME")"
+    fact "$(t removed_label)" "$(t removed_parts "$SHORT")"
+    fact "$(t kept_label)" "$DATA, $(human "$(data_size)")"
     if [ "$DRY" = yes ]; then
-        printf '\nNur angezeigt. An deinem Server wurde nichts geändert.\n'
+        printf '\n%s\n' "$(t dry_run)"
         return 0
     fi
     wipe=no
     if [ "$YES" = no ]; then
         printf '\n'
-        choice 1 'Daten behalten' 'Eine neue Installation findet sie wieder.'
-        choice 2 'Alles löschen' 'Auch die Sicherungen in diesem Ordner'
+        choice 1 "$(t keep)" "$(t keep_about)"
+        choice 2 "$(t wipe)" "$(t wipe_about)"
         while :; do
-            printf '\n%sNummer tippen, oder Enter für Daten behalten.%s ' "$DIM" "$RESET"
+            printf '\n%s%s%s ' "$DIM" "$(t choose_keep)" "$RESET"
             read_answer
             case $ANSWER in
                 '' | 1) break ;;
@@ -993,79 +1075,80 @@ remove_program() {
             esac
         done
         if [ "$wipe" = yes ]; then
-            printf '\n%sDas lässt sich nicht rückgängig machen, auch nicht mit einem\nWiederherstellungsschlüssel. Zum Bestätigen löschen eintippen.%s\n\n' "$RUST" "$RESET"
-            ask Bestätigung ''
-            if [ "$ANSWER" != 'löschen' ]; then
-                say 'Das war nicht das Wort. An deinem Server wurde nichts geändert.'
+            printf '\n%s%s%s\n\n' "$RUST" "$(t wipe_warning "$(t wipe_word)")" "$RESET"
+            ask "$(t confirmation)" ''
+            if [ "$ANSWER" != "$(t wipe_word)" ]; then
+                say "$(t wrong_word)"
                 return 0
             fi
         else
-            press_enter entfernen
+            press_enter "$(t remove | tr "[:upper:]" "[:lower:]")"
         fi
     fi
     if [ "$wipe" = yes ]; then
-        has_old_data || fail "$DATA sieht nicht nach einem Datenordner von $NAME aus." 'Es wurde nichts geändert.'
+        has_old_data || fail "$(t not_data "$DATA" "$NAME")" "$(t nothing_changed)"
     fi
 
     printf '\n'
     CHANGING=remove
-    begin 'Dienst entfernen'
+    begin "$(t remove_service)"
     systemctl disable --now "$UNIT" >/dev/null 2>&1
-    if systemctl is-active --quiet "$UNIT"; then fail 'Der Dienst lässt sich nicht anhalten.'; fi
+    if systemctl is-active --quiet "$UNIT"; then fail "$(t stop_failed)"; fi
     rm -f -- "$UNIT_FILE"
     rm -rf -- "$UNIT_FILE.d"
     systemctl daemon-reload >/dev/null 2>&1
     systemctl reset-failed "$UNIT" >/dev/null 2>&1
     done_step
     if [ "$wipe" = yes ]; then
-        begin 'Daten löschen'
-        rm -rf -- "$DATA" || fail "$DATA ließ sich nicht vollständig löschen."
+        begin "$(t wipe_data)"
+        rm -rf -- "$DATA" || fail "$(t wipe_failed "$DATA")"
         done_step
     elif [ -d "$DATA" ]; then
         # The number of the removed user could be given to another one later.
         chown -R root:root "$DATA"
         chmod 700 "$DATA"
     fi
-    begin 'Programm und Benutzer entfernen'
+    begin "$(t remove_rest)"
     if id "$SHORT" >/dev/null 2>&1 && [ "$(id -u "$SHORT")" -lt 1000 ]; then
-        remove_user || fail "Der Benutzer $SHORT ließ sich nicht entfernen."
+        remove_user || fail "$(t remove_user_failed "$SHORT")"
     fi
     rm -f -- "$DEFAULTS" "$BIN" "$BIN.old" "$BIN.new"
     done_step
     CHANGING=no
     if [ "$wipe" = yes ]; then
-        title "$NAME und alle Daten sind entfernt."
-        note 'Sicherungen in anderen Ordnern sind noch da.'
+        title "$(t all_removed "$NAME")"
+        note "$(t other_backups)"
     else
-        title "$NAME ist entfernt. Deine Daten liegen in $DATA."
+        title "$(t removed "$NAME" "$DATA")"
     fi
 }
 
 # ---------------------------------------------------------------- options
 
 usage() {
-    say "Secure Rust $NAME installieren, aktualisieren oder entfernen."
-    title Optionen
+    say "$(t usage "$NAME")"
+    title "$(t options)"
     if [ -n "$ALL_APPS" ]; then
-        printf '%s %s\n' "$(pad '--apps LISTE' 20)" 'z. B. notes,files. Ohne Angabe: alle'
+        printf '%s %s\n' "$(pad "--apps $(t value_list)" 20)" "$(t option_apps)"
     fi
-    printf '%s %s\n' "$(pad '--domain ADRESSE' 20)" "Adresse, unter der $NAME erreichbar ist"
-    printf '%s %s\n' "$(pad '--port ZAHL' 20)" "Standard: $DEFAULT_PORT"
-    printf '%s %s\n' "$(pad '--data ORDNER' 20)" "Standard: /var/lib/$SHORT"
-    printf '%s %s\n' "$(pad --yes 20)" 'Nicht nachfragen, für Skripte'
-    printf '%s %s\n' "$(pad --dry-run 20)" 'Nur anzeigen, nichts verändern'
-    printf '%s %s\n' "$(pad --uninstall 20)" 'Entfernen, die Daten bleiben'
-    printf '%s %s\n' "$(pad --help 20)" 'Diese Hilfe'
-    title 'Ohne Rückfragen installieren'
+    printf '%s %s\n' "$(pad "--domain $(t value_address)" 20)" "$(t option_domain "$NAME")"
+    printf '%s %s\n' "$(pad "--port $(t value_number)" 20)" "$(t option_default "$DEFAULT_PORT")"
+    printf '%s %s\n' "$(pad "--data $(t value_folder)" 20)" "$(t option_default "/var/lib/$SHORT")"
+    printf '%s %s\n' "$(pad "--lang $(t value_language)" 20)" "$(t option_lang)"
+    printf '%s %s\n' "$(pad --yes 20)" "$(t option_yes)"
+    printf '%s %s\n' "$(pad --dry-run 20)" "$(t option_dry_run)"
+    printf '%s %s\n' "$(pad --uninstall 20)" "$(t option_uninstall)"
+    printf '%s %s\n' "$(pad --help 20)" "$(t option_help)"
+    title "$(t usage_unattended)"
     say "curl -fsSL $SCRIPT_URL | sudo sh -s -- --yes --domain @EXAMPLE@${ALL_APPS:+ --apps notes,files}"
-    title 'Skript vorher ansehen'
+    title "$(t usage_inspect)"
     say "curl -fsSLO $SCRIPT_URL"
     say 'less install.sh'
     say 'sudo sh install.sh'
 }
 
 value_of() {
-    if [ $# -lt 2 ] || [ -z "$2" ]; then fail "Nach $1 fehlt eine Angabe."; fi
+    if [ $# -lt 2 ] || [ -z "$2" ]; then fail "$(t missing_value "$1")"; fi
 }
 
 main() {
@@ -1074,22 +1157,37 @@ main() {
     YES=no DRY=no ACTION=auto DOMAIN_GIVEN=no
     OPT_PORT='' OPT_DATA='' OPT_DOMAIN='' OPT_APPS=''
     APPS='' STEPS=3 STEP_NUMBER=0
+    LANG_KNOWN=no
     CONFIG_PORT='' CONFIG_DOMAIN='' INSTALLED='' AVAILABLE=''
     CHANGING=no SAVED=no WORK=''
     MADE_USER=no MADE_DATA=no FILLED_DATA=no NEW_FOLDER='' MADE_BIN=no MADE_DEFAULTS=no MADE_UNIT=no
 
+    guess_language
+    # First, so that everything about the other options is already said in this language.
+    before=''
+    for option in "$@"; do
+        if [ "$before" = --lang ] && known_language "$option"; then
+            LANG_CODE=$option LANG_KNOWN=yes
+        fi
+        before=$option
+    done
     while [ $# -gt 0 ]; do
         case $1 in
+            --lang)
+                value_of "$@"
+                known_language "$2" || fail "$(t unknown_lang "$2")" "$(t langs_possible)"
+                shift
+                ;;
             --domain)
-                [ $# -ge 2 ] || fail 'Nach --domain fehlt eine Angabe.'
+                [ $# -ge 2 ] || fail "$(t missing_value "$1")"
                 OPT_DOMAIN=$2 DOMAIN_GIVEN=yes
                 shift
                 ;;
             --apps)
-                [ -n "$ALL_APPS" ] || fail "Die Option $1 gibt es nicht." 'Alle Optionen zeigt --help.'
+                [ -n "$ALL_APPS" ] || fail "$(t unknown_option "$1")" "$(t see_help)"
                 value_of "$@"
-                sort_apps "$2" || fail "Diese Auswahl gibt es nicht: $2" \
-                    "Möglich sind, mit Komma getrennt: $ALL_APPS"
+                sort_apps "$2" || fail "$(t unknown_apps "$2")" \
+                    "$(t apps_possible "$ALL_APPS")"
                 OPT_APPS=$SORTED
                 shift
                 ;;
@@ -1112,39 +1210,43 @@ main() {
                 usage
                 return 0
                 ;;
-            *) fail "Die Option $1 gibt es nicht." 'Alle Optionen zeigt --help.' ;;
+            *) fail "$(t unknown_option "$1")" "$(t see_help)" ;;
         esac
         shift
     done
 
     if [ "$(id -u)" -ne 0 ] && [ "$DRY" = no ]; then
-        fail 'Dafür sind Rootrechte nötig.' 'Starte das Skript mit sudo.'
+        fail "$(t root_needed)" "$(t use_sudo)"
     fi
+    CLEANING=no
     trap cleanup EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
-    trap 'exit 129' HUP
-    WORK=$(mktemp -d) || fail 'Es ließ sich kein Arbeitsordner anlegen.'
+    trap 'stopped 130' INT
+    trap 'stopped 143' TERM
+    trap 'stopped 129' HUP
+    WORK=$(mktemp -d) || fail "$(t no_work)"
 
     banner
+    if [ "$DRY" = no ] && [ "$ACTION" != update ]; then
+        open_terminal
+        if [ "$YES" = no ] && [ "$LANG_KNOWN" = no ]; then ask_language; fi
+    fi
     check_system
-    if [ "$DRY" = no ] && [ "$ACTION" != update ]; then open_terminal; fi
     if read_installation; then
         case $ACTION in
             uninstall) remove_program ;;
             update) replace_program update ;;
             *)
                 if [ -n "$OPT_DATA" ] && [ "$OPT_DATA" != "$DATA" ]; then
-                    fail "$NAME ist schon installiert, die Daten liegen in $DATA." \
-                        'Der Datenordner lässt sich nachträglich nicht ändern.'
+                    fail "$(t already_installed "$NAME" "$DATA")" \
+                        "$(t data_fixed)"
                 fi
                 existing_program
                 ;;
         esac
         return 0
     fi
-    if [ "$ACTION" != auto ]; then fail "$NAME ist hier nicht installiert."; fi
-    note "Installer $VERSION. Bis zu deiner Bestätigung wird nichts verändert."
+    if [ "$ACTION" != auto ]; then fail "$(t not_installed "$NAME")"; fi
+    note "$(t intro "$VERSION")"
     install_program
 }
 

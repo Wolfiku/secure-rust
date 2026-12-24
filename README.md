@@ -33,6 +33,8 @@ Du brauchst Debian oder Ubuntu mit systemd auf x86_64 oder aarch64, dazu `curl` 
 curl -fsSL https://wolfikuproduction.de/srt/install.sh | sudo sh
 ```
 
+Der Installer fragt am Anfang nach der Sprache: Deutsch, Englisch, Chinesisch oder Spanisch. Sie gilt für die ganze App, ihre Befehle und den Installer. Später änderst du sie, indem du den Installer noch einmal startest und „Sprache ändern“ wählst.
+
 Das Skript zeigt zuerst, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Die Programme sind signiert, ohne gültige Signatur wird nichts installiert. Die Befehle für die einzelnen Apps stehen in ihren READMEs.
 
 Getestet sind die Installer auf Debian 12 und 13 sowie Ubuntu 24.04 und 26.04, jeweils x86_64. Für aarch64 werden Programme gebaut, dort aber noch nicht getestet.

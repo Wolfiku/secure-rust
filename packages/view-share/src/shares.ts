@@ -13,6 +13,7 @@ import {
   type Session,
 } from '@sr/client';
 import { blockCount } from '@sr/crypto';
+import { t } from '@sr/text';
 import { toast } from '@sr/ui';
 import { DAY, combine, type Link, type LinkMeta, type Row } from './link';
 
@@ -133,7 +134,9 @@ export class Shares {
         await file.slice(0, 1).arrayBuffer();
         readable.push(file);
       } catch {
-        toast(`${file.name} lässt sich nicht lesen. Ordner packst du vorher in eine ZIP-Datei.`);
+        toast(
+          t('{0} lässt sich nicht lesen. Ordner packst du vorher in eine ZIP-Datei.', file.name),
+        );
       }
     }
     this.change({ files: [...this.draft.value.files, ...readable] });
@@ -150,8 +153,8 @@ export class Shares {
       const { router } = this;
       if (this.fresh.usable && this.made.value === entry && router.path.value !== '/') {
         this.made.set(null);
-        toast('Dein Link ist fertig.', {
-          label: 'Ansehen',
+        toast(t('Dein Link ist fertig.'), {
+          label: t('Ansehen'),
           run: () => router.navigate(`/link/${entry}`),
         });
       }
@@ -209,7 +212,9 @@ export class Shares {
       if (!abort.signal.aborted) {
         this.problem.set(
           error instanceof DOMException && UNREADABLE.includes(error.name)
-            ? 'Eine Datei lässt sich nicht mehr lesen. Entferne sie und wähl sie noch einmal aus.'
+            ? t(
+                'Eine Datei lässt sich nicht mehr lesen. Entferne sie und wähl sie noch einmal aus.',
+              )
             : messageFor(error),
         );
       }

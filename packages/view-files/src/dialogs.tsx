@@ -1,5 +1,6 @@
 import { count, useStore } from '@sr/client';
 import { useAction } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Dialog, Input, Problem, Radio, toast } from '@sr/ui';
 import { useState } from 'preact/hooks';
 import { textFor, type Files } from './files';
@@ -20,7 +21,7 @@ export function RenameDialog({
   const { busy, error, run } = useAction(textFor);
   return (
     <Dialog
-      title={node.kind === 'folder' ? 'Ordner umbenennen' : 'Datei umbenennen'}
+      title={node.kind === 'folder' ? t('Ordner umbenennen') : t('Datei umbenennen')}
       onClose={() => onClose(false)}
     >
       <form
@@ -34,7 +35,7 @@ export function RenameDialog({
         }}
       >
         <Input
-          label="Name"
+          label={t('Name')}
           value={name}
           onValue={setName}
           error={wrong ?? error}
@@ -43,9 +44,9 @@ export function RenameDialog({
           autoFocus
         />
         <div class="actions">
-          <Button onClick={() => onClose(false)}>Abbrechen</Button>
+          <Button onClick={() => onClose(false)}>{t('Abbrechen')}</Button>
           <Button kind="primary" type="submit" busy={busy}>
-            Umbenennen
+            {t('Umbenennen')}
           </Button>
         </div>
       </form>
@@ -61,8 +62,8 @@ export async function moveTo(files: Files, nodes: Node[], target: string): Promi
   );
   if (before.size === 0) return;
   const name = files.tree.value.folders.get(target)?.name ?? '';
-  toast(`Nach „${name}“ verschoben.`, {
-    label: 'Rückgängig',
+  toast(t('Nach „{0}“ verschoben.', name), {
+    label: t('Rückgängig'),
     run: () => void files.attempt(() => files.moveBack(before)),
   });
 }
@@ -102,11 +103,11 @@ export function MoveDialog({
     );
   };
   return (
-    <Dialog title="Wohin verschieben?" onClose={() => onClose(false)}>
+    <Dialog title={t('Wohin verschieben?')} onClose={() => onClose(false)}>
       <ul class="move-tree">{row(tree.root, 0)}</ul>
       <Problem>{error}</Problem>
       <div class="actions">
-        <Button onClick={() => onClose(false)}>Abbrechen</Button>
+        <Button onClick={() => onClose(false)}>{t('Abbrechen')}</Button>
         <Button
           kind="primary"
           busy={busy}
@@ -117,7 +118,7 @@ export function MoveDialog({
             })
           }
         >
-          Hierher verschieben
+          {t('Hierher verschieben')}
         </Button>
       </div>
     </Dialog>
@@ -125,9 +126,9 @@ export function MoveDialog({
 }
 
 const CHOICES: [value: Policy | 'skip', label: string, hint: string][] = [
-  ['version', 'Als neue Version speichern', 'Die bisherige bleibt eine Zeit lang abrufbar.'],
-  ['both', 'Beide behalten', 'Die neue bekommt eine Zahl hinter den Namen.'],
-  ['skip', 'Überspringen', 'Was schon da ist, wird nicht noch einmal hochgeladen.'],
+  ['version', t('Als neue Version speichern'), t('Die bisherige bleibt eine Zeit lang abrufbar.')],
+  ['both', t('Beide behalten'), t('Die neue bekommt eine Zahl hinter den Namen.')],
+  ['skip', t('Überspringen'), t('Was schon da ist, wird nicht noch einmal hochgeladen.')],
 ];
 
 /** Asked once for everything that was chosen together. */
@@ -149,21 +150,21 @@ export function ConflictDialog({
     <Dialog
       title={
         conflicts.size === 1
-          ? `„${first?.name}“ gibt es hier schon`
-          : `${count(conflicts.size, 'Datei', 'Dateien')} gibt es hier schon`
+          ? t('„{0}“ gibt es hier schon', first?.name ?? '')
+          : t('{0} gibt es hier schon', count(conflicts.size, '{0} Datei', '{0} Dateien'))
       }
       onClose={onClose}
     >
       <fieldset class="choices">
-        <legend class="sr-only">Was soll geschehen?</legend>
+        <legend class="sr-only">{t('Was soll geschehen?')}</legend>
         {CHOICES.map(([value, label, hint]) => (
           <Radio
             key={value}
             name="conflict"
-            label={value === 'version' && !keeps ? 'Ersetzen' : label}
+            label={value === 'version' && !keeps ? t('Ersetzen') : label}
             hint={
               value === 'version' && !keeps
-                ? 'Auf diesem Server werden frühere Versionen nicht aufgehoben.'
+                ? t('Auf diesem Server werden frühere Versionen nicht aufgehoben.')
                 : hint
             }
             checked={choice === value}
@@ -172,7 +173,7 @@ export function ConflictDialog({
         ))}
       </fieldset>
       <div class="actions">
-        <Button onClick={onClose}>Abbrechen</Button>
+        <Button onClick={onClose}>{t('Abbrechen')}</Button>
         <Button
           kind="primary"
           onClick={() => {
@@ -188,7 +189,7 @@ export function ConflictDialog({
             onClose();
           }}
         >
-          Weiter
+          {t('Weiter')}
         </Button>
       </div>
     </Dialog>

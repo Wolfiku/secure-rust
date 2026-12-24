@@ -10,7 +10,7 @@ Fehlerberichte und Vorschläge sind willkommen. Für Fehler und Ideen gibt es Vo
 
 - Gemeinsames gehört in `crates/core` oder `packages/`, nichts zwischen den Apps kopieren.
 - Keine selbst erfundene Kryptografie.
-- Oberfläche auf Deutsch mit Du-Anrede, Bezeichner und Kommentare im Code auf Englisch.
+- Texte der Oberfläche stehen auf Deutsch mit Du-Anrede im Code. Die Übersetzungen liegen in `packages/text/src`, die der Befehle direkt daneben im Rust-Code, die des Installers in `installer/texts.txt`. Ein Test meldet, wenn eine fehlt. Bezeichner und Kommentare im Code auf Englisch.
 - Schlüssel, Passwörter und Klartext dürfen nie in Logs, Fehlermeldungen oder Adressen landen.
 - Zu jedem behobenen Fehler gehört ein Test.
 

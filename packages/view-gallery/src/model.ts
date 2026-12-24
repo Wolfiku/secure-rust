@@ -1,4 +1,5 @@
 import type { Items, Stored } from '@sr/client';
+import { locale, t } from '@sr/text';
 import type { Format, Place } from './metadata';
 import type { Edit } from './render';
 
@@ -68,7 +69,7 @@ export interface Library {
   damaged: { photos: string[]; others: number };
 }
 
-const byName = new Intl.Collator('de', { numeric: true });
+const byName = new Intl.Collator(locale, { numeric: true });
 const cache = new WeakMap<PhotoMeta, Photo>();
 
 function photoOf(id: string, meta: PhotoMeta): Photo {
@@ -127,9 +128,9 @@ export function leftovers(items: Items<Meta>, now = Date.now()): string[] {
   return result;
 }
 
-const month = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
-const monthOnly = new Intl.DateTimeFormat('de-DE', { month: 'long' });
-const day = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
+const monthOnly = new Intl.DateTimeFormat(locale, { month: 'long' });
+const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export const monthOf = ({ takenAt }: Photo): string => month.format(new Date(takenAt));
 export const dayOf = ({ takenAt }: Photo): string => day.format(new Date(takenAt));
@@ -142,8 +143,11 @@ export function monthSpan(photos: Photo[]): string {
   if (first.takenAt.slice(0, 7) === last.takenAt.slice(0, 7)) return monthOf(last);
   const sameYear = first.takenAt.slice(0, 4) === last.takenAt.slice(0, 4);
   const start = sameYear ? monthOnly.format(new Date(first.takenAt)) : monthOf(first);
-  return `${start} bis ${monthOf(last)}`;
+  return t('{0} bis {1}', start, monthOf(last));
 }
+
+/** Spanish writes months in lower case, but not at the beginning. */
+const heading = (text: string): string => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 
 export function byMonth(photos: Photo[]): { title: string; items: Photo[] }[] {
   const groups: { key: string; title: string; items: Photo[] }[] = [];
@@ -151,7 +155,7 @@ export function byMonth(photos: Photo[]): { title: string; items: Photo[] }[] {
     const key = photo.takenAt.slice(0, 7);
     const group = groups.at(-1);
     if (group?.key === key) group.items.push(photo);
-    else groups.push({ key, title: monthOf(photo), items: [photo] });
+    else groups.push({ key, title: heading(monthOf(photo)), items: [photo] });
   }
   return groups;
 }

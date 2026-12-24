@@ -1,6 +1,7 @@
 import { Store, messageFor, useStore, when } from '@sr/client';
 import { Markdown, teaser } from '@sr/markdown';
 import { Link, useTitle, useNavigate, usePane } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Icon, Problem, SearchField } from '@sr/ui';
 import { useMemo, useState } from 'preact/hooks';
 import { Editor, useDraft } from './edit';
@@ -84,11 +85,11 @@ export function NotesPage({
   useTitle(
     editing
       ? id
-        ? 'Notiz bearbeiten'
-        : 'Neue Notiz'
+        ? t('Notiz bearbeiten')
+        : t('Neue Notiz')
       : id && selected?.note
-        ? selected.note.title || 'Ohne Titel'
-        : 'Notizen',
+        ? selected.note.title || t('Ohne Titel')
+        : t('Notizen'),
   );
   const create = () => {
     // It would not show up in the list otherwise.
@@ -98,13 +99,13 @@ export function NotesPage({
   };
   return (
     <div class={id || editing ? 'notes open' : 'notes'}>
-      <section class="notes-list" aria-label="Alle Notizen">
-        {!id && !editing && <h1 class="sr-only">Notizen</h1>}
+      <section class="notes-list" aria-label={t('Alle Notizen')}>
+        {!id && !editing && <h1 class="sr-only">{t('Notizen')}</h1>}
         <div class="notes-tools">
-          <SearchField label="Notizen durchsuchen" value={query} onValue={setQuery} />
+          <SearchField label={t('Notizen durchsuchen')} value={query} onValue={setQuery} />
           <Button kind="primary" class="new-note" onClick={create}>
             <Icon name="plus" />
-            Neue Notiz
+            {t('Neue Notiz')}
           </Button>
         </div>
         {problem && (
@@ -124,17 +125,18 @@ export function NotesPage({
         </div>
         <div role="status">
           {!loaded && !problem && (
-            <p class="muted notes-hint">Notizen werden geladen und entschlüsselt.</p>
+            <p class="muted notes-hint">{t('Notizen werden geladen und entschlüsselt.')}</p>
           )}
           {loaded && entries.length === 0 && (
             <p class="muted notes-hint">
-              Noch keine Notizen. Schreib die erste, sie wird verschlüsselt gespeichert, sobald du
-              tippst.
+              {t(
+                'Noch keine Notizen. Schreib die erste, sie wird verschlüsselt gespeichert, sobald du tippst.',
+              )}
             </p>
           )}
           {entries.length > 0 && found.length === 0 && (
             <p class="muted notes-hint">
-              Keine Notiz gefunden. Gesucht wird nur in deinem Browser, nicht auf dem Server.
+              {t('Keine Notiz gefunden. Gesucht wird nur in deinem Browser, nicht auf dem Server.')}
             </p>
           )}
         </div>
@@ -145,7 +147,7 @@ export function NotesPage({
             <Editor key={draft} draft={draft} notes={notes} updatedAt={selected.updatedAt} />
           ) : (
             <p class="muted" role="status">
-              Notiz wird geladen und entschlüsselt.
+              {t('Notiz wird geladen und entschlüsselt.')}
             </p>
           )
         ) : selected ? (
@@ -154,10 +156,10 @@ export function NotesPage({
           loaded &&
           id && (
             <div class="note-body stack">
-              <h1 class="h1">Diese Notiz gibt es nicht mehr</h1>
-              <p class="muted">Sie wurde gelöscht, vielleicht auf einem anderen Gerät.</p>
+              <h1 class="h1">{t('Diese Notiz gibt es nicht mehr')}</h1>
+              <p class="muted">{t('Sie wurde gelöscht, vielleicht auf einem anderen Gerät.')}</p>
               <div>
-                <Button onClick={() => navigate('/')}>Zu den Notizen</Button>
+                <Button onClick={() => navigate('/')}>{t('Zu den Notizen')}</Button>
               </div>
             </div>
           )
@@ -180,15 +182,15 @@ function Item({ entry, selected, open }: { entry: Entry; selected: boolean; open
       <span class="note-title">
         <span>
           {note
-            ? note.title || (entry.draft?.untouched ? 'Neue Notiz' : 'Ohne Titel')
-            : 'Nicht lesbar'}
+            ? note.title || (entry.draft?.untouched ? t('Neue Notiz') : t('Ohne Titel'))
+            : t('Nicht lesbar')}
         </span>
-        {note?.pinned && <Icon name="pin" size={16} label="Angeheftet" />}
+        {note?.pinned && <Icon name="pin" size={16} label={t('Angeheftet')} />}
       </span>
       <span class="note-teaser">
-        {note ? teaser(note.text) || 'Kein Text' : 'Beschädigt oder nicht zu entschlüsseln'}
+        {note ? teaser(note.text) || t('Kein Text') : t('Beschädigt oder nicht zu entschlüsseln')}
       </span>
-      <span class="small">{unsaved ? 'Noch nicht gespeichert' : when(entry.updatedAt)}</span>
+      <span class="small">{unsaved ? t('Noch nicht gespeichert') : when(entry.updatedAt)}</span>
     </Link>
   );
 }
@@ -204,16 +206,16 @@ function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
       <div class="note-head">
         <Link to="/" class="button text note-back">
           <Icon name="back" />
-          <span>Notizen</span>
+          <span>{t('Notizen')}</span>
         </Link>
-        <h1 class="note-h1">{note ? note.title || 'Ohne Titel' : 'Nicht lesbar'}</h1>
+        <h1 class="note-h1">{note ? note.title || t('Ohne Titel') : t('Nicht lesbar')}</h1>
         <div class="note-actions">
           {note && share && (
             <Button
               class="with-icon"
               onClick={() =>
                 share({
-                  title: note.title || 'Ohne Titel',
+                  title: note.title || t('Ohne Titel'),
                   content: {
                     kind: 'text',
                     text: [note.title, note.text].filter(Boolean).join('\n\n'),
@@ -222,22 +224,22 @@ function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
               }
             >
               <Icon name="send" />
-              Teilen
+              {t('Teilen')}
             </Button>
           )}
           {note ? (
             <Link to={`/notiz/${entry.id}/bearbeiten`} class="button">
-              Bearbeiten
+              {t('Bearbeiten')}
             </Link>
           ) : (
-            <Button onClick={() => setDeleting(true)}>Löschen</Button>
+            <Button onClick={() => setDeleting(true)}>{t('Löschen')}</Button>
           )}
         </div>
       </div>
       {deleting && (
         <div class="bar" role="alert">
-          <span>Notiz endgültig löschen?</span>
-          <Button onClick={() => setDeleting(false)}>Abbrechen</Button>
+          <span>{t('Notiz endgültig löschen?')}</span>
+          <Button onClick={() => setDeleting(false)}>{t('Abbrechen')}</Button>
           <Button
             kind="primary"
             onClick={() =>
@@ -247,7 +249,7 @@ function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
               )
             }
           >
-            Löschen
+            {t('Löschen')}
           </Button>
         </div>
       )}
@@ -255,7 +257,9 @@ function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
       {note ? (
         <>
           <p class="note-date muted">
-            {unsaved ? 'Noch nicht gespeichert' : `Zuletzt geändert: ${when(entry.updatedAt)}`}
+            {unsaved
+              ? t('Noch nicht gespeichert')
+              : t('Zuletzt geändert: {0}', when(entry.updatedAt))}
           </p>
           <div class="note-body">
             <Markdown text={note.text} />
@@ -263,8 +267,9 @@ function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
         </>
       ) : (
         <p class="muted note-body">
-          Diese Notiz ist beschädigt oder lässt sich nicht entschlüsseln. Deine anderen Notizen sind
-          davon nicht betroffen. Vielleicht gibt es eine Sicherung, in der sie noch heil ist.
+          {t(
+            'Diese Notiz ist beschädigt oder lässt sich nicht entschlüsseln. Deine anderen Notizen sind davon nicht betroffen. Vielleicht gibt es eine Sicherung, in der sie noch heil ist.',
+          )}
         </p>
       )}
     </>

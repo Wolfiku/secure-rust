@@ -15,6 +15,7 @@ apps/
 packages/
   crypto/          gesamte Verschlüsselung im Browser, läuft in einem Worker
   ui/              Bausteine und Gestaltung
+  text/            Übersetzungen, Datum und Zahlen in der gewählten Sprache
   client/          API-Aufrufe, Anmeldung, Sperren, Hochladewarteschlange
   view-notes/  view-gallery/  view-share/  view-files/   Ansichten, von App und Tools gemeinsam genutzt
 installer/         Vorlage und Tests
@@ -60,6 +61,14 @@ Jedes Datenformat trägt eine Versionsnummer. Änderungen an der Datenbank laufe
 `serve`, `status`, `code`, `backup`, `restore <datei>`, `update`, `uninstall`, bei Tools zusätzlich `adopt <ordner>`.
 
 `status` nennt Version, Laufzeit, Port, Speicher, letzte Sicherung und ob die Adresse von außen antwortet.
+
+## Sprachen
+
+Eine Installation hat eine Sprache: Deutsch, Englisch, Chinesisch (vereinfacht) oder Spanisch. Der Installer schreibt sie als `SR_LANG` in `/etc/default/<kürzel>`, der Server liest sie beim Start. Er trägt sie in `<html lang>` und ins Manifest ein, und die Oberfläche lädt danach ihre Texte.
+
+- Im Quelltext der Oberfläche steht der deutsche Text: `t('Neue Notiz')`. Er ist zugleich der Schlüssel in `packages/text/src/{en,zh,es}.ts`. `packages/text/test` prüft, dass keine Übersetzung fehlt oder übrig ist.
+- Im Server stehen alle vier Fassungen nebeneinander: `say!("de", "en", "zh", "es")`.
+- Adressen wie `/notiz/` bleiben in jeder Sprache gleich, damit Lesezeichen eine Änderung überstehen.
 
 ## Entscheidungen, die schon gefallen sind
 

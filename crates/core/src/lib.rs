@@ -12,6 +12,7 @@ pub mod db;
 pub mod error;
 pub mod events;
 pub mod housekeeping;
+pub mod language;
 pub mod objects;
 pub mod session;
 pub mod settings;

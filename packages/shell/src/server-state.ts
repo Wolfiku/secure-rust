@@ -1,4 +1,5 @@
 import { api } from '@sr/client';
+import { t } from '@sr/text';
 import { toast } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useAction } from './parts';
@@ -76,7 +77,7 @@ export function useServer() {
         then();
         if (saving.current !== mine) return;
         setError(null);
-        toast('Gespeichert');
+        toast(t('Gespeichert'));
       },
       (problem: unknown) => {
         // Shows what really applies again.

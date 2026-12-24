@@ -1,5 +1,6 @@
 import { useStore } from '@sr/client';
 import { Link as PageLink, useTitle, useNavigate } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Icon, Problem, toast } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
@@ -26,7 +27,7 @@ function Found({
   if (!links) {
     return (
       <div class="page share-page">
-        {problem ? <Problem>{problem}</Problem> : <p class="muted">Wird geladen.</p>}
+        {problem ? <Problem>{problem}</Problem> : <p class="muted">{t('Wird geladen.')}</p>}
       </div>
     );
   }
@@ -34,10 +35,10 @@ function Found({
   if (!link?.meta || link.ending) {
     return (
       <div class="page share-page">
-        <h1 class="h1">Diesen Link gibt es nicht mehr</h1>
-        <p class="muted">Er wurde geöffnet, ist abgelaufen oder wurde gelöscht.</p>
+        <h1 class="h1">{t('Diesen Link gibt es nicht mehr')}</h1>
+        <p class="muted">{t('Er wurde geöffnet, ist abgelaufen oder wurde gelöscht.')}</p>
         <p>
-          <PageLink to="/links">Zu meinen Links</PageLink>
+          <PageLink to="/links">{t('Zu meinen Links')}</PageLink>
         </p>
       </div>
     );
@@ -48,7 +49,7 @@ function Found({
 export function LinkPage({ shares, entry }: { shares: Shares; entry: string }) {
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
-  useTitle('Dein Link');
+  useTitle(t('Dein Link'));
   return (
     <Found shares={shares} entry={entry}>
       {({ share, meta, row }) => {
@@ -57,12 +58,13 @@ export function LinkPage({ shares, entry }: { shares: Shares; entry: string }) {
         const lifetime = (row?.expiresAt ?? 0) - (row?.createdAt ?? 0);
         return (
           <div class="page share-page">
-            <h1 class="h1">Dein Link ist fertig</h1>
+            <h1 class="h1">{t('Dein Link ist fertig')}</h1>
             <LinkParts address={visible} secret={meta.secret} />
             {LOCAL.includes(location.hostname) && (
               <p class="notice">
-                Diese Adresse funktioniert nur auf diesem Rechner. Damit andere den Link öffnen
-                können, braucht der Server eine eigene Adresse mit HTTPS.
+                {t(
+                  'Diese Adresse funktioniert nur auf diesem Rechner. Damit andere den Link öffnen können, braucht der Server eine eigene Adresse mit HTTPS.',
+                )}
               </p>
             )}
             <div class="buttons link-actions">
@@ -72,43 +74,45 @@ export function LinkPage({ shares, entry }: { shares: Shares; entry: string }) {
                 onClick={() => {
                   navigator.clipboard.writeText(whole).then(
                     () => setCopied(true),
-                    () => toast('Kopieren ist hier nicht erlaubt. Markiere beide Teile von Hand.'),
+                    () =>
+                      toast(t('Kopieren ist hier nicht erlaubt. Markiere beide Teile von Hand.')),
                   );
                 }}
               >
                 <Icon name="copy" />
-                <span role="status">{copied ? 'Link kopiert' : 'Link kopieren'}</span>
+                <span role="status">{copied ? t('Link kopiert') : t('Link kopieren')}</span>
               </Button>
               <a
                 class="button big"
-                href={`mailto:?subject=${encodeURIComponent('Ein Link für dich')}&body=${encodeURIComponent(whole)}`}
+                href={`mailto:?subject=${encodeURIComponent(t('Ein Link für dich'))}&body=${encodeURIComponent(whole)}`}
               >
-                Per E-Mail senden
+                {t('Per E-Mail senden')}
               </a>
               <PageLink class="button big" to={`/link/${entry}/vorschau`}>
-                Vorschau ansehen
+                {t('Vorschau ansehen')}
               </PageLink>
             </div>
             {meta.password && (
               <p class="muted">
-                Der Link braucht zusätzlich dein Passwort. Schick es auf einem anderen Weg.
+                {t('Der Link braucht zusätzlich dein Passwort. Schick es auf einem anderen Weg.')}
               </p>
             )}
             <div class="link-phone">
-              <QrCode text={whole} label="QR-Code mit dem Link" />
+              <QrCode text={whole} label={t('QR-Code mit dem Link')} />
               <div>
-                <h2 class="h2">Aufs Handy übertragen</h2>
+                <h2 class="h2">{t('Aufs Handy übertragen')}</h2>
                 <p class="muted">
-                  Der QR-Code enthält den ganzen Link samt Schlüssel. Wer ihn fotografiert, kann den
-                  Inhalt öffnen.
+                  {t(
+                    'Der QR-Code enthält den ganzen Link samt Schlüssel. Wer ihn fotografiert, kann den Inhalt öffnen.',
+                  )}
                 </p>
                 <p class="link-summary">{summary(row?.maxOpens ?? null, lifetime)}</p>
               </div>
             </div>
             <div class="buttons link-next">
-              <Button onClick={() => navigate('/')}>Noch etwas teilen</Button>
+              <Button onClick={() => navigate('/')}>{t('Noch etwas teilen')}</Button>
               <Button kind="text" onClick={() => navigate('/links')}>
-                Zu meinen Links
+                {t('Zu meinen Links')}
               </Button>
             </div>
           </div>
@@ -119,15 +123,15 @@ export function LinkPage({ shares, entry }: { shares: Shares; entry: string }) {
 }
 
 export function PreviewPage({ shares, entry }: { shares: Shares; entry: string }) {
-  useTitle('Vorschau');
+  useTitle(t('Vorschau'));
   return (
     <Found shares={shares} entry={entry}>
       {({ share, meta }) => (
         <div class="preview">
           <div class="bar">
-            <span>So sieht es der Empfänger. Die Vorschau zählt nicht als Öffnung.</span>
+            <span>{t('So sieht es der Empfänger. Die Vorschau zählt nicht als Öffnung.')}</span>
             <PageLink class="button text" to={`/link/${entry}`}>
-              Zurück zum Link
+              {t('Zurück zum Link')}
             </PageLink>
           </div>
           <div class="receive-main">

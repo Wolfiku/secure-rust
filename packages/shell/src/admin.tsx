@@ -1,4 +1,5 @@
 import { api, bytes, count, duration, lowerDay, messageFor, since, when } from '@sr/client';
+import { number, t } from '@sr/text';
 import { Button, Checkbox, Dialog, Input, Problem, Radio, Select, toast } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -9,16 +10,16 @@ import { UsageBar } from './usage';
 
 export function AdminPage({ current, children }: { current: string; children: ComponentChildren }) {
   const { app } = useShell();
-  useTitle('Verwaltung');
+  useTitle(t('Verwaltung'));
   const tabs = [
-    ['/verwaltung', 'Benutzer'],
-    ...(app.modules.length > 1 ? [['/verwaltung/apps', 'Apps'] as const] : []),
-    ['/verwaltung/server', 'Server'],
+    ['/verwaltung', t('Benutzer')],
+    ...(app.modules.length > 1 ? [['/verwaltung/apps', t('Apps')] as const] : []),
+    ['/verwaltung/server', t('Server')],
   ] as const;
   return (
     <div class="page">
-      <h1 class="h1">Verwaltung</h1>
-      <nav class="tabs" aria-label="Verwaltung">
+      <h1 class="h1">{t('Verwaltung')}</h1>
+      <nav class="tabs" aria-label={t('Verwaltung')}>
         {tabs.map(([path, label]) => (
           <Link key={path} to={path} aria-current={path === current ? 'page' : undefined}>
             {label}
@@ -76,13 +77,17 @@ export function UsersPage() {
     app.modules.map((module) => count(user.counts[module.id] ?? 0, module.one, module.many));
   const actions = (user: UserRow) =>
     user.self ? (
-      <span class="muted">Du</span>
+      <span class="muted">{t('Du')}</span>
     ) : (
       <div class="row-actions">
         <Button
           kind="text"
           busy={busy}
-          aria-label={`${user.name}: Zugang ${user.blocked ? 'freigeben' : 'sperren'}`}
+          aria-label={
+            user.blocked
+              ? t('{0}: Zugang freigeben', user.name)
+              : t('{0}: Zugang sperren', user.name)
+          }
           onClick={() =>
             void run(async () => {
               await api.post(`/admin/users/${user.id}/blocked`, { blocked: !user.blocked });
@@ -90,15 +95,15 @@ export function UsersPage() {
             })
           }
         >
-          {user.blocked ? 'Freigeben' : 'Sperren'}
+          {user.blocked ? t('Freigeben') : t('Sperren::Benutzer')}
         </Button>
         <Button
           kind="text"
           busy={busy}
-          aria-label={`${user.name} entfernen`}
+          aria-label={t('{0} entfernen', user.name)}
           onClick={() => setRemoving(user)}
         >
-          Entfernen
+          {t('Entfernen')}
         </Button>
       </div>
     );
@@ -122,30 +127,30 @@ export function UsersPage() {
   };
   const access = (user: UserRow, module: ModuleInfo, bare: boolean) => (
     <Checkbox
-      label={bare ? `${user.name} darf ${module.name} benutzen` : module.name}
+      label={bare ? t('{0} darf {1} benutzen', user.name, module.name) : module.name}
       bare={bare}
       checked={!user.denied.includes(module.id)}
       onValue={(allowed) => allow(user, module.id, allowed)}
     />
   );
-  const role = (user: UserRow) => (user.admin ? 'Verwaltung' : 'Benutzer');
+  const role = (user: UserRow) => (user.admin ? t('Verwaltung') : t('Benutzer'));
   const others = users?.filter((user) => !user.admin && !user.blocked) ?? [];
   return (
     <AdminPage current="/verwaltung">
       <InviteForm onCreated={() => void run(load)} />
       {invites.length > 0 && (
         <section class="stack">
-          <h2 class="h2">Offene Einladungen</h2>
+          <h2 class="h2">{t('Offene Einladungen')}</h2>
           <div class="rows">
             {invites.map((invite) => (
               <Row
                 key={invite.id}
                 title={invite.name}
-                detail={`Gültig bis ${lowerDay(when(invite.expiresAt, { exact: true }))}`}
+                detail={t('Gültig bis {0}', lowerDay(when(invite.expiresAt, { exact: true })))}
               >
                 <Button
                   kind="text"
-                  aria-label={`Einladung für ${invite.name} zurückziehen`}
+                  aria-label={t('Einladung für {0} zurückziehen', invite.name)}
                   onClick={() =>
                     void run(async () => {
                       await api.delete(`/admin/invites/${invite.id}`);
@@ -153,7 +158,7 @@ export function UsersPage() {
                     })
                   }
                 >
-                  Zurückziehen
+                  {t('Zurückziehen')}
                 </Button>
               </Row>
             ))}
@@ -161,27 +166,27 @@ export function UsersPage() {
         </section>
       )}
       <section class="stack">
-        <h2 class="h2">{combined ? 'Wer darf welche App benutzen?' : 'Konten'}</h2>
+        <h2 class="h2">{combined ? t('Wer darf welche App benutzen?') : t('Konten')}</h2>
         <Problem>{error}</Problem>
-        {!users && !error && <p class="muted">Wird geladen.</p>}
+        {!users && !error && <p class="muted">{t('Wird geladen.')}</p>}
         {users && (
           <>
             <table class="table">
               <thead>
                 <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Rolle</th>
+                  <th scope="col">{t('Name')}</th>
+                  <th scope="col">{t('Rolle')}</th>
                   {apps.map((module) => (
                     <th key={module.id} scope="col" class={combined ? 'center' : 'right'}>
                       {combined ? module.name : module.label}
                     </th>
                   ))}
                   <th scope="col" class="right">
-                    Speicher
+                    {t('Speicher')}
                   </th>
-                  {!combined && <th scope="col">Zuletzt aktiv</th>}
+                  {!combined && <th scope="col">{t('Zuletzt aktiv')}</th>}
                   <th scope="col" class="right">
-                    Zugang
+                    {t('Zugang')}
                   </th>
                 </tr>
               </thead>
@@ -197,7 +202,7 @@ export function UsersPage() {
                         </td>
                       ) : (
                         <td key={module.id} class="right">
-                          {(user.counts[module.id] ?? 0).toLocaleString('de-DE')}
+                          {number(user.counts[module.id] ?? 0)}
                         </td>
                       ),
                     )}
@@ -226,7 +231,7 @@ export function UsersPage() {
                   ) : (
                     <>
                       <span class="muted">{[...amount(user), bytes(user.size)].join(', ')}</span>
-                      <span class="muted">Aktiv: {when(user.lastActive)}</span>
+                      <span class="muted">{t('Aktiv: {0}', when(user.lastActive))}</span>
                     </>
                   )}
                   {!user.self && actions(user)}
@@ -239,15 +244,16 @@ export function UsersPage() {
       </section>
       {others.length > 0 && <Promote users={others} onDone={() => void run(load)} />}
       {removing && (
-        <Dialog title={`${removing.name} entfernen?`} onClose={() => setRemoving(null)}>
+        <Dialog title={t('{0} entfernen?', removing.name)} onClose={() => setRemoving(null)}>
           <p class="muted">
-            Gelöscht {removing.size > 0 ? 'werden' : 'wird'} das Konto und alles darin:{' '}
-            {[...amount(removing), bytes(removing.size)].join(', ')}. Das lässt sich nicht
-            rückgängig machen.
+            {t(
+              'Gelöscht werden das Konto und alles darin: {0}. Das lässt sich nicht rückgängig machen.',
+              [...amount(removing), bytes(removing.size)].join(', '),
+            )}
           </p>
           <Problem>{error}</Problem>
           <div class="actions">
-            <Button onClick={() => setRemoving(null)}>Abbrechen</Button>
+            <Button onClick={() => setRemoving(null)}>{t('Abbrechen')}</Button>
             <Button
               kind="primary"
               busy={busy}
@@ -255,12 +261,12 @@ export function UsersPage() {
                 void run(async () => {
                   await api.delete(`/admin/users/${removing.id}`);
                   setRemoving(null);
-                  toast(`${removing.name} ist entfernt.`);
+                  toast(t('{0} ist entfernt.', removing.name));
                   await load();
                 })
               }
             >
-              Endgültig entfernen
+              {t('Endgültig entfernen')}
             </Button>
           </div>
         </Dialog>
@@ -276,7 +282,7 @@ function InviteForm({ onCreated }: { onCreated(): void }) {
   const { busy, error, run } = useAction();
   return (
     <section class="stack">
-      <h2 class="h2">Benutzer einladen</h2>
+      <h2 class="h2">{t('Benutzer einladen')}</h2>
       <form
         class="inline-form"
         onSubmit={(event) => {
@@ -293,10 +299,10 @@ function InviteForm({ onCreated }: { onCreated(): void }) {
       >
         <div class="inline-field">
           <Input
-            label="Benutzername"
+            label={t('Benutzername')}
             value={name}
             onValue={setName}
-            placeholder="z. B. tom"
+            placeholder={t('z. B. tom')}
             autocomplete="off"
             autocapitalize="none"
             spellcheck={false}
@@ -304,7 +310,7 @@ function InviteForm({ onCreated }: { onCreated(): void }) {
           />
         </div>
         <Button kind="primary" type="submit" busy={busy} class="tall">
-          Einladungslink erstellen
+          {t('Einladungslink erstellen')}
         </Button>
       </form>
       <Problem>{error}</Problem>
@@ -312,17 +318,17 @@ function InviteForm({ onCreated }: { onCreated(): void }) {
         <div class="link-box" role="status">
           <span class="mono">{link}</span>
           <span class="link-note">
-            Einmal verwendbar, 48 Stunden gültig
+            {t('Einmal verwendbar, 48 Stunden gültig')}
             <Button
               kind="text"
               onClick={() => {
                 navigator.clipboard.writeText(link).then(
                   () => setCopied(true),
-                  () => toast('Kopieren ist hier nicht erlaubt. Markiere den Link von Hand.'),
+                  () => toast(t('Kopieren ist hier nicht erlaubt. Markiere den Link von Hand.')),
                 );
               }}
             >
-              {copied ? 'Kopiert' : 'Kopieren'}
+              {copied ? t('Kopiert') : t('Kopieren')}
             </Button>
           </span>
         </div>
@@ -338,36 +344,42 @@ function Promote({ users, onDone }: { users: UserRow[]; onDone(): void }) {
   const chosen = users.find((user) => user.id === choice);
   return (
     <section class="stack">
-      <h2 class="h2">Zugang zur Verwaltung</h2>
+      <h2 class="h2">{t('Zugang zur Verwaltung')}</h2>
       <p class="muted text-width">
-        Ein zweites Konto mit Zugang zur Verwaltung hilft, wenn du dein Passwort und deinen
-        Wiederherstellungsschlüssel verlierst.
+        {t(
+          'Ein zweites Konto mit Zugang zur Verwaltung hilft, wenn du dein Passwort und deinen Wiederherstellungsschlüssel verlierst.',
+        )}
       </p>
       <div class="inline-form">
         <div class="inline-field">
           <Select
-            label="Benutzer"
+            label={t('Benutzer')}
             value={choice}
             options={[
-              ['', 'Auswählen'],
+              ['', t('Auswählen')],
               ...users.map((user) => [user.id, user.name] as [string, string]),
             ]}
             onValue={(id) => setChoice(id)}
           />
         </div>
         <Button class="tall" disabled={!chosen} onClick={() => setAsking(true)}>
-          Zur Verwaltung machen
+          {t('Zur Verwaltung machen')}
         </Button>
       </div>
       {asking && chosen && (
-        <Dialog title={`${chosen.name} zur Verwaltung machen?`} onClose={() => setAsking(false)}>
+        <Dialog
+          title={t('{0} zur Verwaltung machen?', chosen.name)}
+          onClose={() => setAsking(false)}
+        >
           <p class="muted">
-            {chosen.name} kann dann Benutzer einladen, sperren und entfernen und den Server
-            einstellen, auch dich entfernen. Inhalte anderer bleiben unlesbar.
+            {t(
+              '{0} kann dann Benutzer einladen, sperren und entfernen und den Server einstellen, auch dich entfernen. Inhalte anderer bleiben unlesbar.',
+              chosen.name,
+            )}
           </p>
           <Problem>{error}</Problem>
           <div class="actions">
-            <Button onClick={() => setAsking(false)}>Abbrechen</Button>
+            <Button onClick={() => setAsking(false)}>{t('Abbrechen')}</Button>
             <Button
               kind="primary"
               busy={busy}
@@ -380,7 +392,7 @@ function Promote({ users, onDone }: { users: UserRow[]; onDone(): void }) {
                 })
               }
             >
-              Zur Verwaltung machen
+              {t('Zur Verwaltung machen')}
             </Button>
           </div>
         </Dialog>
@@ -392,22 +404,29 @@ function Promote({ users, onDone }: { users: UserRow[]; onDone(): void }) {
 const MB = 1_000_000;
 const GB = 1_000_000_000;
 
-export function describeEvent({ kind, subject, amount }: ServerEvent, attempts: number): string {
+export function describeEvent(event: ServerEvent, attempts: number): string {
+  const { kind, amount } = event;
+  const subject = event.subject ?? '';
   const texts: Record<string, string> = {
-    backup_done: 'Sicherung abgeschlossen',
-    backup_failed: 'Sicherung fehlgeschlagen',
-    login_paused: `${attempts} Fehlversuche ${subject ? `bei ${subject}` : 'mit unbekanntem Namen'}, ${duration(amount ?? 0)} Pause`,
-    account_created: `${subject} hat ein Konto angelegt`,
-    account_recovered: `${subject} hat den Zugang wiederhergestellt`,
-    account_deleted: `${subject} hat das eigene Konto gelöscht`,
-    user_blocked: `Zugang von ${subject} gesperrt`,
-    user_unblocked: `Zugang von ${subject} freigegeben`,
-    user_promoted: `${subject} hat jetzt Zugang zur Verwaltung`,
-    user_removed: `${subject} entfernt`,
-    shares_cleaned: `Aufgeräumt, ${count(amount ?? 0, 'Inhalt', 'Inhalte')} gelöscht`,
-    invite_created: `Einladung für ${subject} erstellt`,
+    backup_done: t('Sicherung abgeschlossen'),
+    backup_failed: t('Sicherung fehlgeschlagen'),
+    login_paused: t(
+      '{0} Fehlversuche {1}, {2} Pause',
+      attempts,
+      subject ? t('bei {0}', subject) : t('mit unbekanntem Namen'),
+      duration(amount ?? 0),
+    ),
+    account_created: t('{0} hat ein Konto angelegt', subject),
+    account_recovered: t('{0} hat den Zugang wiederhergestellt', subject),
+    account_deleted: t('{0} hat das eigene Konto gelöscht', subject),
+    user_blocked: t('Zugang von {0} gesperrt', subject),
+    user_unblocked: t('Zugang von {0} freigegeben', subject),
+    user_promoted: t('{0} hat jetzt Zugang zur Verwaltung', subject),
+    user_removed: t('{0} entfernt', subject),
+    shares_cleaned: t('Aufgeräumt, {0} gelöscht', count(amount ?? 0, '{0} Inhalt', '{0} Inhalte')),
+    invite_created: t('Einladung für {0} erstellt', subject),
   };
-  return texts[kind] ?? 'Unbekanntes Ereignis';
+  return texts[kind] ?? t('Unbekanntes Ereignis');
 }
 
 export function ServerPage() {
@@ -419,25 +438,25 @@ export function ServerPage() {
   if (!status || !settings) {
     return (
       <AdminPage current="/verwaltung/server">
-        {error ? <Problem>{error}</Problem> : <p class="muted">Wird geladen.</p>}
+        {error ? <Problem>{error}</Problem> : <p class="muted">{t('Wird geladen.')}</p>}
       </AdminPage>
     );
   }
   const shares = app.modules.some(({ id }) => id === 'share');
   const files = app.modules.some(({ id }) => id === 'files');
   const facts = [
-    ['Version', status.version],
-    ['Läuft seit', since(status.startedAt)],
+    [t('Version'), status.version],
+    [t('Läuft seit'), since(status.startedAt)],
     ...(shares && app.modules.length === 1
       ? [
-          ['Aktive Links', (status.counts.share ?? 0).toLocaleString('de-DE')],
-          ['Belegt', bytes(status.sizes.share ?? 0)],
+          [t('Aktive Links'), number(status.counts.share ?? 0)],
+          [t('Belegt'), bytes(status.sizes.share ?? 0)],
         ]
       : [
           files
-            ? ['Belegt', bytes(Object.values(status.sizes).reduce((sum, size) => sum + size, 0))]
-            : ['Datenbank', bytes(status.database)],
-          ['Freier Speicher', bytes(status.free)],
+            ? [t('Belegt'), bytes(Object.values(status.sizes).reduce((sum, size) => sum + size, 0))]
+            : [t('Datenbank'), bytes(status.database)],
+          [t('Freier Speicher'), bytes(status.free)],
         ]),
   ];
   const { last } = status.backup;
@@ -450,7 +469,7 @@ export function ServerPage() {
           [1, 5, 20, 50, 100, 500].map((n) => n * GB),
           settings.quota,
         ).map((size) => [size, bytes(size)] as [number, string]),
-        [0, 'Unbegrenzt'],
+        [0, t('Unbegrenzt')],
       ]}
       onValue={(choice) => change({ quota: choice || null })}
     />
@@ -462,9 +481,9 @@ export function ServerPage() {
       options={[
         ...withCurrent([30, 90], settings.fileVersionDays || null).map((days): [number, string] => [
           days,
-          count(days, 'Tag', 'Tage'),
+          count(days, '{0} Tag', '{0} Tage'),
         ]),
-        [0, 'Gar nicht'],
+        [0, t('Gar nicht')],
       ]}
       onValue={(fileVersionDays) => change({ fileVersionDays })}
     />
@@ -482,22 +501,28 @@ export function ServerPage() {
       <Problem>{error}</Problem>
       <div>
         {combined && (
-          <Section title="Speicher nach Apps" hint="Die Grenze gilt für alle Apps zusammen.">
+          <Section
+            title={t('Speicher nach Apps')}
+            hint={t('Die Grenze gilt für alle Apps zusammen.')}
+          >
             <UsageBar sizes={status.sizes} />
             <div class="narrow stack">
-              {quota('Grenze pro Benutzer')}
-              {files && versions('Frühere Versionen in Files aufheben')}
+              {quota(t('Grenze pro Benutzer'))}
+              {files && versions(t('Frühere Versionen in Files aufheben'))}
             </div>
           </Section>
         )}
-        <Section title="Neue Konten" hint="Wer sich auf diesem Server ein Konto anlegen darf.">
+        <Section
+          title={t('Neue Konten')}
+          hint={t('Wer sich auf diesem Server ein Konto anlegen darf.')}
+        >
           <fieldset class="choices">
-            <legend class="sr-only">Neue Konten</legend>
+            <legend class="sr-only">{t('Neue Konten')}</legend>
             {(
               [
-                ['invite', 'Nur mit Einladung', 'Du erstellst den Link unter Benutzer'],
-                ['open', 'Offen', 'Jeder mit der Adresse kann sich ein Konto anlegen'],
-                ['closed', 'Geschlossen', 'Auch offene Einladungen gelten nicht mehr'],
+                ['invite', t('Nur mit Einladung'), t('Du erstellst den Link unter Benutzer')],
+                ['open', t('Offen'), t('Jeder mit der Adresse kann sich ein Konto anlegen')],
+                ['closed', t('Geschlossen'), t('Auch offene Einladungen gelten nicht mehr')],
               ] as const
             ).map(([value, label, hint]) => (
               <Radio
@@ -514,12 +539,14 @@ export function ServerPage() {
         {shares && (
           <>
             <Section
-              title="Grenzen für Links"
-              hint="Gilt für alle Benutzer. Kürzere Zeiten bedeuten weniger Daten auf dem Server."
+              title={t('Grenzen für Links')}
+              hint={t(
+                'Gilt für alle Benutzer. Kürzere Zeiten bedeuten weniger Daten auf dem Server.',
+              )}
             >
               <div class="narrow stack">
                 <Select
-                  label="Größe pro Link"
+                  label={t('Größe pro Link')}
                   value={settings.shareMaxSize}
                   options={withCurrent(
                     [50 * MB, 100 * MB, 500 * MB, GB, 2 * GB, 5 * GB],
@@ -528,37 +555,40 @@ export function ServerPage() {
                   onValue={(shareMaxSize) => change({ shareMaxSize })}
                 />
                 <Select
-                  label="Längste Laufzeit"
+                  label={t('Längste Laufzeit')}
                   value={settings.shareMaxDays}
                   options={withCurrent([1, 7, 30, 90], settings.shareMaxDays).map((days) => [
                     days,
-                    count(days, 'Tag', 'Tage'),
+                    count(days, '{0} Tag', '{0} Tage'),
                   ])}
                   onValue={(shareMaxDays) => change({ shareMaxDays })}
                 />
                 <Checkbox
-                  label="Links ohne Öffnungsgrenze verbieten"
+                  label={t('Links ohne Öffnungsgrenze verbieten')}
                   checked={settings.shareRequireLimit}
                   onValue={(shareRequireLimit) => change({ shareRequireLimit })}
                 />
               </div>
             </Section>
             <Section
-              title="Aufräumen"
-              hint="Abgelaufene Inhalte werden gelöscht und nicht gesichert."
+              title={t('Aufräumen')}
+              hint={t('Abgelaufene Inhalte werden gelöscht und nicht gesichert.')}
             >
               <Problem>{cleaning.error}</Problem>
               <div class="rows">
                 <Row
-                  title="Letzter Durchlauf"
+                  title={t('Letzter Durchlauf')}
                   detail={
                     status.lastCleanup
                       ? `${when(status.lastCleanup.at, { exact: true })}, ${
                           status.lastCleanup.removed > 0
-                            ? `${count(status.lastCleanup.removed, 'Inhalt', 'Inhalte')} gelöscht`
-                            : 'nichts zu löschen'
+                            ? t(
+                                '{0} gelöscht',
+                                count(status.lastCleanup.removed, '{0} Inhalt', '{0} Inhalte'),
+                              )
+                            : t('nichts zu löschen')
                         }`
-                      : 'Noch keiner'
+                      : t('Noch keiner')
                   }
                 >
                   <Button
@@ -570,7 +600,7 @@ export function ServerPage() {
                       })
                     }
                   >
-                    Jetzt aufräumen
+                    {t('Jetzt aufräumen')}
                   </Button>
                 </Row>
               </div>
@@ -578,21 +608,25 @@ export function ServerPage() {
           </>
         )}
         <Section
-          title="Sicherung"
+          title={t('Sicherung')}
           hint={
             combined
-              ? 'Sichert alle Apps gemeinsam. Die Dateien sind verschlüsselt. Inhalte aus Share werden nicht gesichert.'
+              ? t(
+                  'Sichert alle Apps gemeinsam. Die Dateien sind verschlüsselt. Inhalte aus Share werden nicht gesichert.',
+                )
               : shares
-                ? 'Gesichert werden Konten und die Namen der Links, nicht ihre Inhalte. Alles darin ist verschlüsselt.'
-                : 'Die Dateien sind verschlüsselt und können auch auf fremdem Speicher liegen.'
+                ? t(
+                    'Gesichert werden Konten und die Namen der Links, nicht ihre Inhalte. Alles darin ist verschlüsselt.',
+                  )
+                : t('Die Dateien sind verschlüsselt und können auch auf fremdem Speicher liegen.')
           }
         >
           <Problem>{backup.error}</Problem>
           <div class="rows">
             <Row
-              title="Letzte Sicherung"
+              title={t('Letzte Sicherung')}
               detail={
-                last ? `${when(last.at, { exact: true })}, ${bytes(last.size)}` : 'Noch keine'
+                last ? `${when(last.at, { exact: true })}, ${bytes(last.size)}` : t('Noch keine')
               }
             >
               <Button
@@ -601,36 +635,36 @@ export function ServerPage() {
                   void backup.run(async () => {
                     await api.post('/admin/backup');
                     await load();
-                    toast('Sicherung abgeschlossen');
+                    toast(t('Sicherung abgeschlossen'));
                   })
                 }
               >
-                {backup.busy ? 'Wird gesichert' : 'Jetzt sichern'}
+                {backup.busy ? t('Wird gesichert') : t('Jetzt sichern')}
               </Button>
             </Row>
           </div>
           <div class="narrow stack">
             <Select
-              label="Zeitplan"
+              label={t('Zeitplan')}
               value={settings.backupSchedule}
               options={[
-                ['daily', 'Täglich um 03:00'],
-                ['weekly', 'Wöchentlich am Sonntag'],
-                ['off', 'Nur von Hand'],
+                ['daily', t('Täglich um 03:00')],
+                ['weekly', t('Wöchentlich am Sonntag')],
+                ['off', t('Nur von Hand')],
               ]}
               onValue={(backupSchedule) => change({ backupSchedule })}
             />
             <Select
-              label="Aufbewahren"
+              label={t('Aufbewahren')}
               value={settings.backupKeep}
               options={withCurrent([3, 7, 14, 30], settings.backupKeep).map((keep) => [
                 keep,
-                keep === 1 ? 'Die letzte Sicherung' : `Die letzten ${keep} Sicherungen`,
+                keep === 1 ? t('Die letzte Sicherung') : t('Die letzten {0} Sicherungen', keep),
               ])}
               onValue={(backupKeep) => change({ backupKeep })}
             />
             <Input
-              label="Ordner auf dem Server"
+              label={t('Ordner auf dem Server')}
               value={status.backup.dir}
               onValue={() => {}}
               readOnly
@@ -638,19 +672,21 @@ export function ServerPage() {
           </div>
           <p class="muted text-width">
             {status.backup.sameDisk &&
-              'Dieser Ordner liegt bei den Daten. Geht die Festplatte kaputt, ist auch die Sicherung weg. '}
-            Einen anderen Ordner legst du auf dem Server fest:{' '}
+              t(
+                'Dieser Ordner liegt bei den Daten. Geht die Festplatte kaputt, ist auch die Sicherung weg. ',
+              )}
+            {t('Einen anderen Ordner legst du auf dem Server fest:')}{' '}
             <code class="mono">{status.backup.command}/mnt/sicherung</code>
           </p>
         </Section>
-        <Section title="Anmeldeschutz" hint="Bremst das Durchprobieren von Passwörtern.">
+        <Section title={t('Anmeldeschutz')} hint={t('Bremst das Durchprobieren von Passwörtern.')}>
           <div class="narrow">
             <Select
-              label="Pause nach Fehlversuchen"
+              label={t('Pause nach Fehlversuchen')}
               value={settings.loginAttempts}
               options={withCurrent([5, 10, 20], settings.loginAttempts).map((n) => [
                 n,
-                `${n} Versuche`,
+                t('{0} Versuche', n),
               ])}
               onValue={(loginAttempts) => change({ loginAttempts })}
             />
@@ -658,21 +694,21 @@ export function ServerPage() {
         </Section>
         {!combined && (
           <Section
-            title={files ? 'Speicherplatz' : 'Speichergrenze'}
+            title={files ? t('Speicherplatz') : t('Speichergrenze')}
             hint={
               files
-                ? 'Gilt für jeden Benutzer einzeln. Papierkorb und frühere Versionen zählen mit.'
-                : 'Gilt für jeden Benutzer einzeln.'
+                ? t('Gilt für jeden Benutzer einzeln. Papierkorb und frühere Versionen zählen mit.')
+                : t('Gilt für jeden Benutzer einzeln.')
             }
           >
             <div class="narrow stack">
-              {quota('Speicher je Benutzer')}
-              {files && versions('Frühere Versionen aufheben')}
+              {quota(t('Speicher je Benutzer'))}
+              {files && versions(t('Frühere Versionen aufheben'))}
             </div>
           </Section>
         )}
-        <Section title="Letzte Ereignisse">
-          {status.events.length === 0 && <p class="muted">Noch nichts passiert.</p>}
+        <Section title={t('Letzte Ereignisse')}>
+          {status.events.length === 0 && <p class="muted">{t('Noch nichts passiert.')}</p>}
           <div class="rows">
             {status.events.map((event, index) => (
               <Row
@@ -684,7 +720,7 @@ export function ServerPage() {
           </div>
         </Section>
       </div>
-      {busy && <span class="sr-only">Wird gespeichert</span>}
+      {busy && <span class="sr-only">{t('Wird gespeichert')}</span>}
     </AdminPage>
   );
 }

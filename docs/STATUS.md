@@ -91,9 +91,20 @@ Alle fünf Programme bestehen die Abnahme auf x86_64. Was sich hier nicht prüfe
 | Installer | erfüllt | „Installertests“ |
 | README | erfüllt | `apps/tools/README.md` |
 
+## Sprachen
+
+Die im Installer gewählte Sprache gilt für Installer, Oberfläche, Befehle und Servermeldungen: Deutsch, Englisch, Chinesisch, Spanisch.
+
+| Punkt | Nachweis |
+|---|---|
+| Keine Übersetzung fehlt, Platzhalter stimmen | `packages/text/test`, `crates/installer-gen`, beim Server prüft der Compiler |
+| Jede Seite jeder App bei 1280, 390 und 320 Pixeln, ohne Querscrollen, mit axe | Rundgänge mit `$env:SR_LANG='en'`, `zh` und `es` in Chromium. Bilder in `.dev/shots/<sprache>/` |
+| Sprache später ändern: Konto, Inhalte, Links, Export und Offline-Seite bleiben brauchbar | `tests/e2e/language.spec.ts` in allen drei Browsern |
+| Installer, Dienst und Befehle sprechen dieselbe Sprache, auch nach Änderung und Update | `languages`, `language_changed_later`, `language_without_questions` in `boxes.py` |
+
 ## Installertests
 
-Am 2026-12-24 mit `installer/test/boxes.py` in Wegwerf-Containern mit systemd: Debian 12 und 13, Ubuntu 24.04 und 26.04, alle x86_64. 29 von 29 bestanden, die letzten beiden nach einer Korrektur am Test. Anleitung in `installer/test/README.md`.
+Am 2026-12-24 mit `installer/test/boxes.py` in Wegwerf-Containern mit systemd: Debian 12 und 13, Ubuntu 24.04 und 26.04, alle x86_64. 37 Abläufe, 37 bestanden. Danach `tests/installer/contents.spec.ts` im Browser: bestanden. Anleitung in `installer/test/README.md`.
 
 | Test aus `INSTALLER.md` | Ablauf | Systeme |
 |---|---|---|
@@ -113,16 +124,17 @@ Die meisten Abläufe laufen mit Notes. Alle fünf Skripte entstehen aus derselbe
 Dabei gefunden und behoben:
 
 - Strg+C beim Anlegen des Benutzers ließ Sperrdateien in `/etc` liegen
+- Wurde das Terminal während der Installation geschlossen, unterblieb selten das Aufräumen, weil das zweite Signal das erste überholte. Einzeln nachgestellt: vorher 604 von 29.986 Versuchen, danach keiner
 - Startete eine neue Version gar nicht, blieb `<kürzel>.old` in `/usr/local/bin` übrig
 
 ## Letzter Lauf
 
 Am 2026-12-23 und 2026-12-24 auf Windows 11:
 
-- `cargo test --workspace`: 65 bestanden. `cargo clippy -D warnings`, `cargo fmt --check`, `cargo deny check`, `cargo audit`, `npm audit`: ohne Befund
-- `npx tsc --noEmit`, `npx eslint`, `npx prettier --check`: ohne Befund. `npx vitest run`: 98 bestanden
-- Playwright, alle fünf Apps, nach dem Umbau vom 2026-12-24: Chromium 78 bestanden, Firefox 76 bestanden und 1 gescheitert, WebKit 76 bestanden. 6 ausgelassen: der Ladetest und Abläufe, die ein Browser nicht kann
-- Der Fehler in Firefox: Der Rundgang durch Share brauchte unter voller Last länger als 4 Minuten. 9 Wiederholungen bestanden, die Grenze der meisten Rundgänge liegt jetzt bei 8 Minuten. Der ganze Lauf wurde danach nicht wiederholt
+- `cargo test --workspace`: 69 bestanden. `cargo clippy -D warnings`, `cargo fmt --check`, `cargo deny check`, `cargo audit`, `npm audit`: ohne Befund
+- `npx tsc --noEmit`, `npx eslint`, `npx prettier --check`: ohne Befund. `npx vitest run`: 108 bestanden
+- Playwright, alle fünf Apps, auf Deutsch nach dem Einbau der Sprachen: Chromium 80 bestanden, Firefox 77 bestanden und 2 gescheitert, WebKit 75 bestanden und 3 gescheitert. 6 ausgelassen: der Ladetest und Abläufe, die ein Browser nicht kann
+- Die 5 gescheiterten liefen gleichzeitig mit den Containertests auf einem überlasteten Rechner und brachen an Zeitgrenzen ab. Danach je dreimal in Firefox und WebKit wiederholt: 30 von 30 bestanden. Der ganze Lauf wurde nicht wiederholt
 - Beim Ausprobieren gefunden und behoben: In Gallery wechselten die Bilder bei manchen Fensterhöhen ständig die Größe, weil der Scrollbalken kam und ging. Test „the pictures hold still in every size of the window“
 - In WebKit gefunden und behoben: Eine Taste gleich nach dem Öffnen einer Seite ging manchmal verloren. 50 Wiederholungen bestanden
 - Früher einmal in WebKit: In Share begann ein Download nicht („files arrive unchanged“). Seitdem nicht mehr aufgetreten, die Ursache ist nicht gefunden
@@ -137,7 +149,8 @@ Am 2026-12-23 und 2026-12-24 auf Windows 11:
 - WebKit im Test überspringt Links mit der Tabulatortaste, wie Safari ohne die passende Einstellung. Links bekommen dort den Fokus im Test direkt.
 - Gallery mit 5.000 Bildern: Der erste Lauf blieb nach 5 Minuten stehen, weil sich die App wie vorgesehen sperrte. Der Test stellt die Sperrzeit jetzt auf 60 Minuten. Mit 500 Bildern bestanden.
 - Alle Apps auf einem echten Handy. Geprüft sind 390 und 320 Pixel Breite im Browser.
-- Installertests seit dem Wechsel der Adresse auf `/srt`: nicht noch einmal gelaufen. Geändert hat sich nur der Pfad, die erzeugten Skripte sind mit `sh -n` geprüft.
+- Die Übersetzungen stammen von Claude. Chinesisch und Spanisch hat noch niemand gelesen, der die Sprache als Muttersprache spricht.
+- Die ausführlichen Abläufe laufen auf Deutsch, in den anderen Sprachen laufen die Rundgänge in Chromium.
 - HEIC-Vorschau in echtem Safari.
 - Files: große Downloads in Safari und auf dem iPhone. Dort läuft der ganze Inhalt durch den Arbeitsspeicher.
 - Files: Tonvorschau in WebKit. Die Testfassung unter Windows spielt keinen Ton ab.

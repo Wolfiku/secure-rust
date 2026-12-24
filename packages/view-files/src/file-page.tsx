@@ -1,5 +1,6 @@
 import { bytes, useStore, when } from '@sr/client';
 import { Link, Main, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Icon, Problem, toast } from '@sr/ui';
 import { useState } from 'preact/hooks';
 import { MoveDialog, RenameDialog } from './dialogs';
@@ -19,7 +20,7 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
   const file = tree.files.get(id);
   const parent = tree.folders.get(file?.parent ?? ROOT) ?? tree.root;
   const home = linkTo(parent);
-  useTitle(file?.name ?? 'Datei');
+  useTitle(file?.name ?? t('Datei'));
 
   useKeys((event) => {
     if (event.key === 'Escape') navigate(home);
@@ -30,17 +31,17 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
       <Main class="page">
         {loaded ? (
           <>
-            <h1 class="h1">Diese Datei gibt es nicht mehr</h1>
-            <p class="muted">Sie wurde gelöscht oder liegt im Papierkorb.</p>
+            <h1 class="h1">{t('Diese Datei gibt es nicht mehr')}</h1>
+            <p class="muted">{t('Sie wurde gelöscht oder liegt im Papierkorb.')}</p>
             <div>
-              <Button onClick={() => navigate('/')}>Zu den Dateien</Button>
+              <Button onClick={() => navigate('/')}>{t('Zu den Dateien')}</Button>
             </div>
           </>
         ) : offline ? (
           <Problem>{offline}</Problem>
         ) : (
           <p class="muted" role="status">
-            Dateien werden geladen und entschlüsselt.
+            {t('Dateien werden geladen und entschlüsselt.')}
           </p>
         )}
       </Main>
@@ -49,9 +50,9 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
 
   const { current } = file;
   const facts: [string, string][] = [
-    ['Ordner', pathText(tree, file.parent)],
-    ['Geändert', when(current.modified)],
-    ['Größe', bytes(current.size)],
+    [t('Ordner'), pathText(tree, file.parent)],
+    [t('Geändert'), when(current.modified)],
+    [t('Größe'), bytes(current.size)],
   ];
   return (
     <div class="viewer">
@@ -67,32 +68,32 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
             onClick={() => void run(() => files.download(file, current))}
           >
             <Icon name="download" />
-            <span>Laden</span>
+            <span>{t('Laden')}</span>
           </Button>
           {share && (
             <Button kind="text" busy={busy} onClick={() => share(files.toShare([file]))}>
               <Icon name="send" />
-              <span>Teilen</span>
+              <span>{t('Teilen')}</span>
             </Button>
           )}
           <Button kind="text" busy={busy} onClick={() => setOpen('rename')}>
             <Icon name="edit" />
-            <span>Umbenennen</span>
+            <span>{t('Umbenennen')}</span>
           </Button>
           <Button kind="text" busy={busy} onClick={() => setOpen('move')}>
             <Icon name="move" />
-            <span>Verschieben</span>
+            <span>{t('Verschieben')}</span>
           </Button>
           <Button kind="text" busy={busy} onClick={() => setOpen('delete')}>
             <Icon name="trash" />
-            <span>Löschen</span>
+            <span>{t('Löschen')}</span>
           </Button>
         </div>
       </header>
       {open === 'delete' && (
         <div class="bar" role="alert">
-          <span>In den Papierkorb legen?</span>
-          <Button onClick={() => setOpen(null)}>Abbrechen</Button>
+          <span>{t('In den Papierkorb legen?')}</span>
+          <Button onClick={() => setOpen(null)}>{t('Abbrechen')}</Button>
           <Button
             kind="primary"
             busy={busy}
@@ -103,7 +104,7 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
               })
             }
           >
-            In den Papierkorb
+            {t('In den Papierkorb')}
           </Button>
         </div>
       )}
@@ -114,7 +115,7 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
             <Preview key={current.id} files={files} file={file} version={current} />
           </div>
         </div>
-        <aside class="viewer-info file-info" aria-label="Angaben zur Datei">
+        <aside class="viewer-info file-info" aria-label={t('Angaben zur Datei')}>
           <h1>{file.name}</h1>
           <>
             <dl class="viewer-facts">
@@ -127,7 +128,7 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
             </dl>
             {file.older.length > 0 && (
               <section class="file-versions">
-                <h2>Frühere Versionen</h2>
+                <h2>{t('Frühere Versionen')}</h2>
                 <ul>
                   {file.older.map((version) => {
                     const date = when(version.at, { exact: true });
@@ -137,15 +138,15 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
                         <Button
                           kind="text"
                           busy={busy}
-                          aria-label={`Version vom ${date} wiederherstellen`}
+                          aria-label={t('Version vom {0} wiederherstellen', date)}
                           onClick={() =>
                             void run(async () => {
                               await files.restoreVersion(id, version.id);
-                              toast(`Version vom ${date} wiederhergestellt.`);
+                              toast(t('Version vom {0} wiederhergestellt.', date));
                             })
                           }
                         >
-                          Wiederherstellen
+                          {t('Wiederherstellen')}
                         </Button>
                       </li>
                     );

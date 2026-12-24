@@ -27,6 +27,8 @@ Notes, Gallery, Share und Files in einem Programm: ein Login, ein Schlüssel, ei
 curl -fsSL https://wolfikuproduction.de/srt/install.sh | sudo sh
 ```
 
+Der Installer fragt am Anfang nach der Sprache: Deutsch, Englisch, Chinesisch oder Spanisch. Sie gilt für die ganze App, ihre Befehle und den Installer. Zum Ändern den Installer noch einmal starten und „Sprache ändern“ wählen.
+
 Das Skript prüft zuerst dein System, fragt nach den Apps und zeigt, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Am Ende steht ein Einrichtungscode, mit dem du im Browser das erste Konto anlegst. Er gilt 30 Minuten, einen neuen gibt es mit `sudo srt code`.
 
 Eintrag für Caddy:

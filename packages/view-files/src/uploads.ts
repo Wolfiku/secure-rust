@@ -10,6 +10,7 @@ import {
   type Session,
 } from '@sr/client';
 import { blockCount } from '@sr/crypto';
+import { t } from '@sr/text';
 import type { Draft } from './draft';
 import type { Files } from './files';
 import { LOST, nameProblem, type FileMeta, type FileNode, type Version } from './model';
@@ -55,7 +56,7 @@ const SMALL = 2_000_000;
 const TOGETHER = 40;
 const READ_AHEAD = 20_000_000;
 
-const CHANGED = 'Die Datei wurde inzwischen verändert oder ist nicht mehr lesbar';
+const CHANGED = t('Die Datei wurde inzwischen verändert oder ist nicht mehr lesbar');
 
 /** Brings files in. The object and its place in the folder are created in one step, so nothing is
  *  ever stored without being listed, and an upload can go on after the page was closed. */
@@ -118,7 +119,7 @@ export class Uploads extends UploadQueue<Entry> {
       if (!this.files.collection.items.value.has(registered.object)) {
         // Given up by the server or removed on another device.
         this.release(entry);
-        throw new Refused('Der Upload wurde inzwischen verworfen', false);
+        throw new Refused(t('Der Upload wurde inzwischen verworfen'), false);
       }
       const { object, blob, begun } = registered;
       registered.begun = true;
@@ -159,7 +160,7 @@ export class Uploads extends UploadQueue<Entry> {
         try {
           blob = await entry.source.read();
         } catch {
-          throw new Refused('Die Datei ließ sich nicht lesen', false);
+          throw new Refused(t('Die Datei ließ sich nicht lesen'), false);
         }
         entry.size = blob.size;
         const started = Date.now();
@@ -211,14 +212,14 @@ export class Uploads extends UploadQueue<Entry> {
         const version = node.open.find(({ id }) => id === source.resume);
         if (!version) continue;
         if (!matches(version)) {
-          return new Refused('Das ist nicht dieselbe Datei, sie hat einen anderen Inhalt');
+          return new Refused(t('Das ist nicht dieselbe Datei, sie hat einen anderen Inhalt'));
         }
         return { object: version.id, file: node.id, begun: true };
       }
-      return new Refused('Dieser Upload wurde inzwischen verworfen oder beendet');
+      return new Refused(t('Dieser Upload wurde inzwischen verworfen oder beendet'));
     }
     const folder = draft.ensure(source.folder, source.path);
-    if (!folder) return new Refused('Den Ordner gibt es nicht mehr');
+    if (!folder) return new Refused(t('Den Ordner gibt es nicht mehr'));
     const siblings = draft.tree.folders.get(folder)?.files ?? [];
     for (const node of siblings) {
       const version = node.open.find((one) => !this.claimed.has(one.id) && matches(one));
@@ -240,7 +241,7 @@ export class Uploads extends UploadQueue<Entry> {
       folder === LOST ||
       !draft.put(folder, file, { kind: 'file', name, versions: [version] })
     ) {
-      return new Refused('Den Ordner gibt es nicht mehr');
+      return new Refused(t('Den Ordner gibt es nicht mehr'));
     }
     const { modified } = source;
     const size = blob.size;

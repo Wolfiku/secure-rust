@@ -7,6 +7,7 @@ import {
   type Session,
 } from '@sr/client';
 import type { ModuleInfo, NavItem } from '@sr/shell';
+import { t } from '@sr/text';
 import './gallery.css';
 import { AlbumsPage } from './albums';
 import { collectPhotos, importPhotos } from './archive';
@@ -24,16 +25,16 @@ export { dayOf, monthSpan } from './model';
 export const GALLERY: ModuleInfo = {
   id: 'gallery',
   name: 'Gallery',
-  about: 'Bilder und Alben',
-  label: 'Bilder',
-  one: 'Bild',
-  many: 'Bilder',
+  about: t('Bilder und Alben'),
+  label: t('Bilder'),
+  one: '{0} Bild',
+  many: '{0} Bilder',
 };
 
 export const GALLERY_NAV: NavItem[] = [
-  { path: '/', label: 'Bilder', icon: 'image', owns: ['/bild/', '/hochladen'] },
-  { path: '/alben', label: 'Alben', icon: 'album', owns: ['/album/'] },
-  { path: `/${FAVORITES}`, label: 'Favoriten', icon: 'heart' },
+  { path: '/', label: t('Bilder'), icon: 'image', owns: ['/bild/', '/hochladen'] },
+  { path: '/alben', label: t('Alben'), icon: 'album', owns: ['/album/'] },
+  { path: `/${FAVORITES}`, label: t('Favoriten'), icon: 'heart' },
 ];
 
 const ID = '([0-9a-f]{32})';
@@ -70,15 +71,17 @@ export function createGallery(session: Session, router = mainRouter) {
     },
     async exportAll(progress: (done: number, total: number) => void): Promise<string> {
       const part = await collect();
-      if (!part) return 'Es gibt noch keine Bilder zum Exportieren.';
+      if (!part) return t('Es gibt noch keine Bilder zum Exportieren.');
       return saveCollected('gallery', [part], progress);
     },
     /** Leads to the uploads unless `show` is false. */
     async importFiles(sources: Importable[], show = true): Promise<string> {
       const { added, skipped } = await importPhotos(gallery, sources);
       if (added > 0 && show) router.navigate('/hochladen');
-      const text = `${count(added, 'Bild wird', 'Bilder werden')} hochgeladen.`;
-      return skipped > 0 ? `${text} ${count(skipped, 'Datei', 'Dateien')} übersprungen.` : text;
+      const text = t('{0} hochgeladen.', count(added, '{0} Bild wird', '{0} Bilder werden'));
+      return skipped > 0
+        ? t('{0} {1} übersprungen.', text, count(skipped, '{0} Datei', '{0} Dateien'))
+        : text;
     },
   };
 }

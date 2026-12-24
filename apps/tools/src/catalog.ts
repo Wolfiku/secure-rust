@@ -1,4 +1,5 @@
 import { count, when } from '@sr/client';
+import { t } from '@sr/text';
 import { ROOT, searchFiles, type Files } from '@sr/view-files';
 import { dayOf, monthSpan, type Gallery } from '@sr/view-gallery';
 import type { Notes } from '@sr/view-notes';
@@ -23,7 +24,7 @@ export interface Sources {
 
 const wordsOf = (query: string): string[] => query.toLowerCase().split(/\s+/).filter(Boolean);
 
-const linkName = ({ meta }: Link): string => meta?.name || 'Ohne Namen';
+const linkName = ({ meta }: Link): string => meta?.name || t('Ohne Namen');
 
 /** Finds things in all apps by their titles, only among what is decrypted at the moment. */
 export class Catalog {
@@ -33,7 +34,7 @@ export class Catalog {
     return {
       app: 'notes',
       id,
-      title: title || 'Ohne Titel',
+      title: title || t('Ohne Titel'),
       detail: when(at),
       path: `/notiz/${id}`,
     };
@@ -98,10 +99,10 @@ export class Catalog {
         const album = albums.find((one) => one.id === id);
         if (!album) return null;
         const { name, photos } = album;
-        const detail = [count(photos.length, 'Bild', 'Bilder'), monthSpan(photos)]
+        const detail = [count(photos.length, '{0} Bild', '{0} Bilder'), monthSpan(photos)]
           .filter(Boolean)
           .join(', ');
-        return { app, id, title: `Album: ${name}`, detail, path: `/album/${id}` };
+        return { app, id, title: t('Album: {0}', name), detail, path: `/album/${id}` };
       }
       case 'share': {
         const link = this.sources.shares.links.value?.find(({ entry }) => entry === id);
@@ -116,7 +117,7 @@ export class Catalog {
         }
         const folder = id === ROOT ? undefined : folders.get(id);
         if (!folder) return null;
-        return { app, id, title: folder.name, detail: 'Ordner', path: `/ordner/${id}` };
+        return { app, id, title: folder.name, detail: t('Ordner'), path: `/ordner/${id}` };
       }
     }
   }

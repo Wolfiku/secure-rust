@@ -1,5 +1,6 @@
 import { messageFor, useStore } from '@sr/client';
 import { Link, Main, useAction, useTitle, useNavigate } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Checkbox, Icon, Input, Problem, Range, Segment, Select } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { UnreadableError, type Gallery } from './gallery';
@@ -22,10 +23,10 @@ export function EditorPage({ gallery, id, back }: { gallery: Gallery; id: string
   if (!loaded) return <Waiting problem={offline} />;
   return (
     <Main class="page">
-      <h1 class="h1">Dieses Bild gibt es nicht mehr</h1>
-      <p class="muted">Es wurde gelöscht, vielleicht auf einem anderen Gerät.</p>
+      <h1 class="h1">{t('Dieses Bild gibt es nicht mehr')}</h1>
+      <p class="muted">{t('Es wurde gelöscht, vielleicht auf einem anderen Gerät.')}</p>
       <div>
-        <Button onClick={() => navigate('/')}>Zu den Bildern</Button>
+        <Button onClick={() => navigate('/')}>{t('Zu den Bildern')}</Button>
       </div>
     </Main>
   );
@@ -46,7 +47,7 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
   const [source, setSource] = useState<ImageBitmap | 'unreadable' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const { busy, error, setError, run } = useAction();
-  useTitle('Bild bearbeiten');
+  useTitle(t('Bild bearbeiten'));
 
   useEffect(() => {
     const abort = new AbortController();
@@ -78,7 +79,7 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
         else await gallery.rename(photo.id, name);
       } catch (reason) {
         if (!(reason instanceof UnreadableError)) throw reason;
-        setError('Dieser Browser konnte das bearbeitete Bild nicht erzeugen.');
+        setError(t('Dieser Browser konnte das bearbeitete Bild nicht erzeugen.'));
         return;
       }
       await gallery.setAlbums(photo.id, chosen);
@@ -90,7 +91,7 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
       <header class="edit-bar">
         <Link to={back} class="button text back-link">
           <Icon name="back" />
-          Zurück
+          {t('Zurück')}
         </Link>
         <Button
           kind="text"
@@ -98,14 +99,14 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
           disabled={!image || isPlain(edit)}
           onClick={() => setEdit(NO_EDIT)}
         >
-          Zurücksetzen
+          {t('Zurücksetzen')}
         </Button>
         <Button
           kind="primary"
           busy={busy || (!image && source !== 'unreadable')}
           onClick={() => void save()}
         >
-          {busy ? 'Wird gespeichert' : 'Speichern'}
+          {busy ? t('Wird gespeichert') : t('Speichern')}
         </Button>
       </header>
       <Problem>{error}</Problem>
@@ -122,24 +123,26 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
             <p class="stage-text" role="status">
               {problem ??
                 (source === 'unreadable'
-                  ? 'Dieser Browser kann das Bild nicht anzeigen. Titel und Album lassen sich trotzdem ändern.'
-                  : 'Original wird geladen und entschlüsselt')}
+                  ? t(
+                      'Dieser Browser kann das Bild nicht anzeigen. Titel und Album lassen sich trotzdem ändern.',
+                    )
+                  : t('Original wird geladen und entschlüsselt'))}
             </p>
           )}
         </div>
-        <aside class="edit-panel" aria-label="Werkzeuge">
-          <h1>Bild bearbeiten</h1>
+        <aside class="edit-panel" aria-label={t('Werkzeuge')}>
+          <h1>{t('Bild bearbeiten')}</h1>
           {image && (
             <>
               <div class="edit-group">
                 <span class="edit-label" id="crop-label">
-                  Zuschneiden
+                  {t('Zuschneiden')}
                 </span>
                 <Segment<Ratio>
-                  label="Zuschneiden"
+                  label={t('Zuschneiden')}
                   value={edit.ratio}
                   options={[
-                    ['original', 'Original'],
+                    ['original', t('Original')],
                     ['1:1', '1:1'],
                     ['4:5', '4:5'],
                     ['16:9', '16:9'],
@@ -148,8 +151,9 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
                 />
                 {edit.ratio !== 'original' && (
                   <p class="small">
-                    Den Ausschnitt kannst du mit der Maus, dem Finger oder den Pfeiltasten
-                    verschieben.
+                    {t(
+                      'Den Ausschnitt kannst du mit der Maus, dem Finger oder den Pfeiltasten verschieben.',
+                    )}
                   </p>
                 )}
               </div>
@@ -159,10 +163,10 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
                 }
               >
                 <Icon name="rotate" />
-                Um 90 Grad drehen
+                {t('Um 90 Grad drehen')}
               </Button>
               <Range
-                label="Helligkeit"
+                label={t('Helligkeit')}
                 text={signed(edit.brightness)}
                 value={edit.brightness}
                 min={-50}
@@ -170,7 +174,7 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
                 onValue={(brightness) => change({ brightness })}
               />
               <Range
-                label="Kontrast"
+                label={t('Kontrast')}
                 text={signed(edit.contrast)}
                 value={edit.contrast}
                 min={-50}
@@ -180,10 +184,10 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
               <hr />
             </>
           )}
-          <Input label="Titel" value={title} onValue={setTitle} maxLength={200} />
+          <Input label={t('Titel')} value={title} onValue={setTitle} maxLength={200} />
           {several ? (
             <fieldset class="edit-albums">
-              <legend>Alben</legend>
+              <legend>{t('Alben')}</legend>
               {albums.map(({ id, name }) => (
                 <Checkbox
                   key={id}
@@ -200,17 +204,19 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
             </fieldset>
           ) : (
             <Select
-              label="Album"
+              label={t('Album')}
               value={[...chosen][0] ?? ''}
               options={[
-                ['', 'Kein Album'],
+                ['', t('Kein Album')],
                 ...albums.map(({ id, name }): [string, string] => [id, name]),
               ]}
               onValue={(id) => setChosen(new Set(id ? [id] : []))}
             />
           )}
           <p class="muted">
-            Das Original bleibt erhalten. Mit „Zurücksetzen“ kommst du jederzeit dorthin zurück.
+            {t(
+              'Das Original bleibt erhalten. Mit „Zurücksetzen“ kommst du jederzeit dorthin zurück.',
+            )}
           </p>
         </aside>
       </Main>
@@ -291,7 +297,7 @@ function Crop({
           class="crop-frame"
           role="group"
           tabIndex={0}
-          aria-label="Ausschnitt, mit den Pfeiltasten verschieben"
+          aria-label={t('Ausschnitt, mit den Pfeiltasten verschieben')}
           style={{
             left: percent(cut.x, whole.width),
             top: percent(cut.y, whole.height),

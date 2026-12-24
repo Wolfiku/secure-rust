@@ -8,6 +8,7 @@ fresh container with its own network and its own web server, so nothing reaches 
 import concurrent.futures
 import hashlib
 import http.server
+import json
 import os
 import pty
 import re
@@ -238,17 +239,17 @@ class Box:
             need(done.returncode == 0, f"failed: {command}", done.stdout + done.stderr)
         return done
 
-    def command(self, short, options="", tail=""):
+    def command(self, short, options="", tail="", lang="de", env=""):
         base = f"http://{self.address}:8000"
         # Interactive shells survive Ctrl+C themselves, so this one has to as well.
         return (f"trap : INT; curl -fsSL {base}/{APPS[short][2]}/install.sh | "
-                f"sudo SR_BASE_URL={base}/release sh -s -- {options}{tail}")
+                f"sudo {env} SR_BASE_URL={base}/release sh -s -- {f'--lang {lang} ' if lang else ''}{options}{tail}")
 
     def install(self, short, options="--yes", check=True):
         return self.sh(self.command(short, options), check)
 
-    def terminal(self, short, options=""):
-        return Terminal(self, self.command(short, options))
+    def terminal(self, short, options="", lang="de"):
+        return Terminal(self, self.command(short, options, lang=lang))
 
     def program(self, short, arguments, check=True):
         return self.sh(f"sudo SR_BASE_URL=http://{self.address}:8000/release {short} {arguments}", check)
@@ -257,6 +258,16 @@ class Box:
         answer = self.sh(f"curl -fsS http://localhost:{port or APPS[short][1]}/api/info", check=False).stdout
         found = re.search(r'"version":"([^"]+)"', answer)
         return found[1] if found else None
+
+    def speaks(self, short, lang, port=None):
+        """The page, the manifest and the command are in this language."""
+        at = f"http://localhost:{port or APPS[short][1]}"
+        page = self.sh(f"curl -fsS {at}/").stdout
+        need(f'<html lang="{lang}"' in page, f"{short}: page is not {lang}", page[:400])
+        manifest = self.sh(f"curl -fsS {at}/manifest.webmanifest").stdout
+        need(json.loads(manifest)["lang"] == lang, f"{short}: manifest is not {lang}", manifest)
+        text = self.program(short, "status").stdout
+        need(STATUS[lang] in text, f"{short}: status is not {lang}", text)
 
     def snapshot(self):
         """Everything an installer could leave behind, with owner, mode and content."""
@@ -628,6 +639,114 @@ def small_things(box):
     box.install("srn", "--yes --uninstall")
     box.sh("rm -rf /srv/a /mnt/sicherung")
     box.same(clean, "something is left")
+
+
+# number in the menu, title, enter, yes, done, state in the update, delete word, all removed
+STATUS = {"de": "Version", "en": "Version", "zh": "版本", "es": "Versión"}
+LANGUAGES = {
+    "de": ("1", "System prüfen", "Enter weiter", "j", "Fertig. Notes läuft.", "ist die neueste Version", "löschen", "alle Daten sind entfernt"),
+    "en": ("2", "Checking the system", "Enter continue", "y", "Done. Notes is running.", "is the latest version", "delete", "all data have been removed"),
+    "zh": ("3", "检查系统", "Enter 继续", "y", "完成。Notes 正在运行。", "已是最新版本", "delete", "所有数据已移除"),
+    "es": ("4", "Comprobar el sistema", "Enter continuar", "s", "Listo. Notes está en marcha.", "es la versión más reciente", "borrar", "todos los datos"),
+}
+GERMAN = re.compile(r"[äöüß]|Datenordner|Benutzer|Dienst|Fehler|Abbrechen|weiter")
+
+
+@test(*EVERY)
+def languages(box):
+    clean = box.snapshot()
+    for lang, (number, title, enter, yes, done, newest, word, removed) in LANGUAGES.items():
+        seen = []
+        term = box.terminal("srn", lang=None)
+        term.expect("Sprache / Language / 语言 / Idioma").expect("Español").expect("[2]").send("9\n").expect("[2]").send(f"{number}\n")
+        term.expect(title).expect(enter).send("\n").expect("[/var/lib/srn]").send("\n").expect("[8421]").send("\n")
+        term.expect("localhost").expect(": ").send("notes.example\n")
+        box.same(clean, f"{lang}: something changed before the confirmation", r"tmp(/|$)")
+        term.expect("3/3").expect(" N ").send("x\n").expect(" N ").send(f"{yes}\n").expect(done).expect("sudo srn uninstall").end()
+        seen.append(term.plain())
+        need(box.version("srn") == OLD, f"{lang}: does not answer")
+        box.speaks("srn", lang)
+        # From here on nobody says which language, it was remembered.
+        text = box.program("srn", "update").stdout
+        need(newest in text, f"{lang}: update", text)
+        seen.append(text)
+        term = Terminal(box, box.command("srn", lang=None))
+        term.expect("Notes").expect("3").expect("Enter").send("3\n").expect("Enter").send("2\n")
+        term.expect(word).expect(": ").send("no\n").end()
+        need(term.code == 0 and box.version("srn") == OLD, f"{lang}: removed without the word", term.plain())
+        term = Terminal(box, "sudo srn uninstall")
+        term.expect("Enter").send("2\n").expect(word).expect(": ").send(f"{word}\n").expect(removed).end()
+        seen.append(term.plain())
+        box.same(clean, f"{lang}: something is left")
+        if lang != "de":
+            # The first menu names German itself.
+            left = [line for text in seen for line in text.splitlines() if GERMAN.search(line)]
+            need(not left, f"{lang}: German is left", "\n".join(left))
+    term = box.terminal("srn", lang=None)
+    term.expect("[2]").send("\x03").end()
+    box.same(clean, "Ctrl+C at the language: something is left")
+
+
+@test("debian13", "ubuntu2404")
+def language_changed_later(box):
+    for short in APPS:
+        box.install(short)
+        box.speaks(short, "de")
+    # The newest version is already there, only the language is new.
+    for short, lang in zip(APPS, ("en", "zh", "es", "en", "zh")):
+        text = box.sh(box.command(short, "--yes", lang=lang)).stdout
+        need(not GERMAN.search(text), f"{short}: German is left", text)
+        box.speaks(short, lang)
+        need(box.version(short) == OLD, f"{short}: does not answer")
+    term = Terminal(box, box.command("srn", lang=None))
+    term.expect("Change language").expect("Type a number").send("4\n").expect("[2]").send("4\n")
+    term.expect("Notes está ahora en español.").end()
+    box.speaks("srn", "es")
+    term = Terminal(box, box.command("srt", lang=None))
+    term.expect("更改语言").expect("输入编号").send("5\n").expect("[3]").send("1\n")
+    term.expect("Tools ist jetzt auf Deutsch.").end()
+    box.speaks("srt", "de")
+    # An update by the program itself keeps it.
+    box.release = "new"
+    box.program("srn", "update")
+    need(box.version("srn") == NEW, "not updated")
+    box.speaks("srn", "es")
+
+
+@test("debian13", "ubuntu2604")
+def language_without_questions(box):
+    clean = box.snapshot()
+    for env, title in (("LANG=de_DE.UTF-8", "System prüfen"), ("LANG=es_MX.UTF-8", "Comprobar el sistema"),
+                       ("LANG=zh_CN.UTF-8", "检查系统"), ("LANG=fr_FR.UTF-8", "Checking the system"),
+                       ("LANG=C.UTF-8", "Checking the system"), ("LC_ALL=es_ES.UTF-8 LANG=de_DE.UTF-8", "Comprobar el sistema")):
+        text = box.sh(box.command("srn", "--dry-run", lang=None, env=env)).stdout
+        need(title in text, env, text)
+    text = box.sh(box.command("srn", "--dry-run", lang="zh", env="LANG=de_DE.UTF-8")).stdout
+    need("检查系统" in text, "--lang does not win", text)
+    done = box.install("srn", "--yes --lang fr", check=False)
+    need(done.returncode != 0 and "Diese Sprache gibt es nicht: fr" in done.stderr, "unknown language", done.stderr)
+    for lang, wanted in (("en", "There is no option --nonsense"), ("es", "no existe"), ("zh", "没有选项")):
+        done = box.sh(box.command("srn", f"--nonsense --lang {lang}", lang=None), check=False)
+        need(done.returncode != 0 and wanted in done.stderr, f"{lang}: error", done.stderr)
+    for lang, options in (("en", "Options"), ("es", "Opciones"), ("zh", "选项")):
+        text = box.sh(box.command("srt", "--help", lang=lang)).stdout
+        need(options in text and "--lang" in text and not GERMAN.search(text), f"{lang}: help", text)
+    box.same(clean, "something changed")
+    box.release = "foreign-key"
+    done = box.sh(box.command("srn", "--yes", lang="en"), check=False)
+    need("The signature is not valid" in done.stderr, "signature in English", done.stderr)
+    box.release = "old"
+    box.sh(box.command("srn", "--yes", lang="en"))
+    need("SR_LANG=en" in (box.root / "etc/default/srn").read_text(), "not remembered")
+    box.release = "crashes"
+    done = box.program("srn", "update", check=False)
+    need(done.returncode != 0 and f"{OLD} is running again" in done.stderr, "failed update in English", done.stdout + done.stderr)
+    need(box.version("srn") == OLD, "does not answer")
+    box.release = "new"
+    box.sh(box.command("srn", "--yes", lang="es"))
+    need("SR_LANG=es" in (box.root / "etc/default/srn").read_text(), "language not changed by an update")
+    text = box.sh(box.command("srn", "--yes --uninstall", lang=None)).stdout
+    need("Tus datos están en /var/lib/srn" in text, "removal in Spanish", text)
 
 
 # ---------------------------------------------------------------- running

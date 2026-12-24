@@ -1,4 +1,5 @@
 import { bytes, lowerDay, when } from '@sr/client';
+import { t } from '@sr/text';
 import { Button, Checkbox, Logo, Problem, toast } from '@sr/ui';
 import { useState } from 'preact/hooks';
 import { AdminPage } from './admin';
@@ -13,7 +14,7 @@ export function AppsPage() {
   if (!status || !settings) {
     return (
       <AdminPage current="/verwaltung/apps">
-        {error ? <Problem>{error}</Problem> : <p class="muted">Wird geladen.</p>}
+        {error ? <Problem>{error}</Problem> : <p class="muted">{t('Wird geladen.')}</p>}
       </AdminPage>
     );
   }
@@ -23,7 +24,7 @@ export function AppsPage() {
     const next = disabled.filter((other) => other !== id);
     if (!on) next.push(id);
     if (next.length >= app.modules.length) {
-      setError('Mindestens eine App muss eingeschaltet bleiben.');
+      setError(t('Mindestens eine App muss eingeschaltet bleiben.'));
       return;
     }
     change({ disabledModules: next }, () => void session.refreshAccount().catch(() => {}));
@@ -42,14 +43,14 @@ export function AppsPage() {
               <div class="row-text">
                 <span class="row-title">{name}</span>
                 <span class="small">
-                  {about}, {bytes(status.sizes[id] ?? 0)} belegt
+                  {t('{0}, {1} belegt', about, bytes(status.sizes[id] ?? 0))}
                 </span>
               </div>
-              <span class="muted">Version {version}</span>
+              <span class="muted">{t('Version {0}', version)}</span>
               {/* Drawn anew after a refusal, the browser has already changed the box. */}
               <Checkbox
                 key={`${id} ${error ?? ''}`}
-                label="Eingeschaltet"
+                label={t('Eingeschaltet')}
                 checked={!disabled.includes(id)}
                 onValue={(on) => turn(id, on)}
               />
@@ -57,26 +58,29 @@ export function AppsPage() {
           ))}
         </ul>
         <p class="muted text-width">
-          Eine ausgeschaltete App verschwindet bei allen Benutzern. Ihre Inhalte bleiben erhalten
-          und sind wieder da, sobald du sie einschaltest.
+          {t(
+            'Eine ausgeschaltete App verschwindet bei allen Benutzern. Ihre Inhalte bleiben erhalten und sind wieder da, sobald du sie einschaltest.',
+          )}
         </p>
       </section>
       {updates && (
         <div>
           <Section
-            title="Neue Versionen"
-            hint="Dafür fragt dein Server einmal am Tag bei GitHub nach. Dort ist dann seine Internetadresse sichtbar, sonst nichts."
+            title={t('Neue Versionen')}
+            hint={t(
+              'Dafür fragt dein Server einmal am Tag bei GitHub nach. Dort ist dann seine Internetadresse sichtbar, sonst nichts.',
+            )}
           >
             <Checkbox
-              label="Nach neuen Versionen suchen"
+              label={t('Nach neuen Versionen suchen')}
               checked={updateCheck}
               onValue={(on) => change({ updateCheck: on })}
             />
             {updateCheck && (
               <p class="muted">
                 {updates.checkedAt === null
-                  ? 'Die erste Suche läuft in der nächsten Minute.'
-                  : `Zuletzt gesucht: ${lowerDay(when(updates.checkedAt, { exact: true }))}`}
+                  ? t('Die erste Suche läuft in der nächsten Minute.')
+                  : t('Zuletzt gesucht: {0}', lowerDay(when(updates.checkedAt, { exact: true })))}
               </p>
             )}
           </Section>
@@ -99,7 +103,7 @@ function UpdateNotice({
   return (
     <div class="link-box update-box" role="status">
       <span>
-        Version {latest} ist da, installiert ist {version}. Auf dem Server ausführen:
+        {t('Version {0} ist da, installiert ist {1}. Auf dem Server ausführen:', latest, version)}
       </span>
       <span class="link-note">
         <span class="mono">{command}</span>
@@ -108,11 +112,11 @@ function UpdateNotice({
           onClick={() => {
             navigator.clipboard.writeText(command).then(
               () => setCopied(true),
-              () => toast('Kopieren ist hier nicht erlaubt. Markiere den Befehl von Hand.'),
+              () => toast(t('Kopieren ist hier nicht erlaubt. Markiere den Befehl von Hand.')),
             );
           }}
         >
-          {copied ? 'Kopiert' : 'Kopieren'}
+          {copied ? t('Kopiert') : t('Kopieren')}
         </Button>
       </span>
     </div>

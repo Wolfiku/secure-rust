@@ -1,4 +1,4 @@
-use crate::{ApiError, ApiResult};
+use crate::{ApiError, ApiResult, language::say};
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 use std::{
     path::Path,
@@ -76,7 +76,12 @@ fn migrate(connection: &mut Connection, path: &Path) -> Result<(), String> {
     let text = |error: rusqlite::Error| error.to_string();
     let version = schema_version(connection).map_err(text)?;
     if version > CURRENT_VERSION {
-        return Err("Die Datenbank stammt aus einer neueren Version dieses Programms.".into());
+        return Err(say!(
+            "Die Datenbank stammt aus einer neueren Version dieses Programms.",
+            "The database is from a newer version of this program.",
+            "数据库来自此程序的更新版本。",
+            "La base de datos es de una versión más nueva de este programa."
+        ));
     }
     if version == CURRENT_VERSION {
         return Ok(());

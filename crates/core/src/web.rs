@@ -1,4 +1,8 @@
-use crate::{ApiError, AppState, accounts, admin, housekeeping, objects};
+use crate::{
+    ApiError, AppState, accounts, admin, housekeeping,
+    language::{language, mark, say},
+    objects,
+};
 use axum::{
     Router,
     extract::{Request, State},
@@ -38,9 +42,12 @@ pub async fn serve(state: AppState) -> Result<(), String> {
     let listener = tokio::net::TcpListener::bind(address)
         .await
         .map_err(|error| {
-            format!(
-                "Port {} lässt sich nicht öffnen: {error}",
-                state.config.port
+            let port = state.config.port;
+            say!(
+                "Port {port} lässt sich nicht öffnen: {error}",
+                "Port {port} cannot be opened: {error}",
+                "无法打开端口 {port}：{error}",
+                "No se puede abrir el puerto {port}: {error}"
             )
         })?;
     tracing::info!(version = state.app.version, %address, "ready");
@@ -144,7 +151,10 @@ async fn asset(State(state): State<AppState>, method: Method, uri: Uri) -> Respo
         .is_some_and(|name| name.contains('.'));
     let name = if is_file { path } else { "index.html" };
     match (state.app.assets)(name) {
-        Some(asset) => ([(header::CONTENT_TYPE, asset.mime)], asset.data).into_response(),
+        Some(asset) => {
+            let data = mark(name, &asset.data, language()).map_or(asset.data, Into::into);
+            ([(header::CONTENT_TYPE, asset.mime)], data).into_response()
+        }
         None => ApiError::not_found().into_response(),
     }
 }

@@ -1,4 +1,5 @@
 import { messageFor, useStore } from '@sr/client';
+import { t } from '@sr/text';
 import { Logo, type LogoName } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -140,10 +141,10 @@ const PASSWORD_MIN = 12;
 /** Returns what is wrong with a new password, or null. */
 export function passwordProblem(password: string, name = ''): string | null {
   if ([...password].length < PASSWORD_MIN)
-    return `Das Passwort braucht mindestens ${PASSWORD_MIN} Zeichen.`;
-  if (new Set(password).size < 5) return 'Das Passwort wiederholt nur wenige Zeichen.';
+    return t('Das Passwort braucht mindestens {0} Zeichen.', PASSWORD_MIN);
+  if (new Set(password).size < 5) return t('Das Passwort wiederholt nur wenige Zeichen.');
   if (name.length > 2 && password.toLowerCase().replaceAll(name.toLowerCase(), '').length < 6) {
-    return 'Das Passwort darf nicht nur aus deinem Namen bestehen.';
+    return t('Das Passwort darf nicht nur aus deinem Namen bestehen.');
   }
   return null;
 }

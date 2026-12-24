@@ -1,5 +1,6 @@
 import { count, messageFor, saveCollected, saveFile, useStore } from '@sr/client';
 import { Link, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Dialog, Icon, Input, Problem, SearchField, toast } from '@sr/ui';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { collectPhotos } from './archive';
@@ -7,7 +8,7 @@ import { fileTitle, pathOfPhoto, type Gallery } from './gallery';
 import { Grid } from './grid';
 import { FAVORITES, monthSpan, type Album, type Photo } from './model';
 
-const pictures = (amount: number): string => count(amount, 'Bild', 'Bilder');
+const pictures = (amount: number): string => count(amount, '{0} Bild', '{0} Bilder');
 
 /** All pictures, the favourites or an album, see `Gallery.visible`. */
 export function PhotosPage({ gallery, place }: { gallery: Gallery; place: string | null }) {
@@ -21,7 +22,7 @@ export function PhotosPage({ gallery, place }: { gallery: Gallery; place: string
   const favorites = place === FAVORITES;
   const album = library.albums.find(({ id }) => id === place);
   const photos = useMemo(() => gallery.visible(place, query), [gallery, library, query, place]);
-  const title = album?.name ?? (favorites ? 'Favoriten' : 'Bilder');
+  const title = album?.name ?? (favorites ? t('Favoriten') : t('Bilder'));
   useTitle(title);
 
   useKeys((event) => {
@@ -31,10 +32,10 @@ export function PhotosPage({ gallery, place }: { gallery: Gallery; place: string
   if (place && !favorites && !album) {
     return loaded ? (
       <div class="page">
-        <h1 class="h1">Dieses Album gibt es nicht mehr</h1>
-        <p class="muted">Es wurde gelöscht, vielleicht auf einem anderen Gerät.</p>
+        <h1 class="h1">{t('Dieses Album gibt es nicht mehr')}</h1>
+        <p class="muted">{t('Es wurde gelöscht, vielleicht auf einem anderen Gerät.')}</p>
         <div>
-          <Button onClick={() => navigate('/alben')}>Zu den Alben</Button>
+          <Button onClick={() => navigate('/alben')}>{t('Zu den Alben')}</Button>
         </div>
       </div>
     ) : (
@@ -67,14 +68,14 @@ export function PhotosPage({ gallery, place }: { gallery: Gallery; place: string
       ) : (
         <div class="photos-tools">
           <SearchField
-            label="Bilder durchsuchen"
+            label={t('Bilder durchsuchen')}
             value={query}
             onValue={(value) => gallery.query.set(value)}
           />
           {!favorites && (
             <Link class="button primary with-icon" to={`/hochladen${album ? `/${album.id}` : ''}`}>
               <Icon name="upload" />
-              Hochladen
+              {t('Hochladen')}
             </Link>
           )}
           <Button
@@ -82,7 +83,7 @@ export function PhotosPage({ gallery, place }: { gallery: Gallery; place: string
             disabled={photos.length === 0}
             onClick={() => setSelected(new Set())}
           >
-            Auswählen
+            {t('Auswählen')}
           </Button>
         </div>
       )}
@@ -101,16 +102,23 @@ export function PhotosPage({ gallery, place }: { gallery: Gallery; place: string
         onToggle={toggle}
       />
       <div class="photos-hint muted" role="status">
-        {!loaded && !offline && photos.length === 0 && 'Bilder werden geladen und entschlüsselt.'}
+        {!loaded &&
+          !offline &&
+          photos.length === 0 &&
+          t('Bilder werden geladen und entschlüsselt.')}
         {loaded &&
           photos.length === 0 &&
           (query && gallery.visible(place, '').length > 0
-            ? 'Kein Bild gefunden. Gesucht wird nur in deinem Browser, nicht auf dem Server.'
+            ? t('Kein Bild gefunden. Gesucht wird nur in deinem Browser, nicht auf dem Server.')
             : album
-              ? 'Dieses Album ist noch leer. Lade Bilder hoch oder wähle unter „Bilder“ welche aus.'
+              ? t(
+                  'Dieses Album ist noch leer. Lade Bilder hoch oder wähle unter „Bilder“ welche aus.',
+                )
               : favorites
-                ? 'Noch keine Favoriten. Öffne ein Bild und tippe auf das Herz.'
-                : 'Noch keine Bilder. Lade die ersten hoch, sie werden auf deinem Gerät verschlüsselt.')}
+                ? t('Noch keine Favoriten. Öffne ein Bild und tippe auf das Herz.')
+                : t(
+                    'Noch keine Bilder. Lade die ersten hoch, sie werden auf deinem Gerät verschlüsselt.',
+                  ))}
       </div>
     </div>
   );
@@ -123,7 +131,7 @@ export function Waiting({ problem }: { problem: string | null }) {
         <Problem>{problem}</Problem>
       ) : (
         <p class="muted" role="status">
-          Bilder werden geladen und entschlüsselt.
+          {t('Bilder werden geladen und entschlüsselt.')}
         </p>
       )}
     </div>
@@ -137,8 +145,8 @@ function UploadNote({ gallery }: { gallery: Gallery }) {
   if (!gallery.uploads.active) return null;
   return (
     <p class="notice plain">
-      {problem ?? `Wird hochgeladen, ${saved} von ${entries.length} gespeichert.`}{' '}
-      <Link to="/hochladen">Ansehen</Link>
+      {problem ?? t('Wird hochgeladen, {0} von {1} gespeichert.', saved, entries.length)}{' '}
+      <Link to="/hochladen">{t('Ansehen')}</Link>
     </p>
   );
 }
@@ -151,29 +159,32 @@ function Damaged({ gallery }: { gallery: Gallery }) {
   return (
     <div class="notice damaged">
       <span>
-        {amount === 1
-          ? 'Ein Bild ist beschädigt oder lässt sich nicht entschlüsseln.'
-          : `${amount} Bilder sind beschädigt oder lassen sich nicht entschlüsseln.`}{' '}
-        Alle anderen sind davon nicht betroffen.
+        {t(
+          '{0} Alle anderen sind davon nicht betroffen.',
+          amount === 1
+            ? t('Ein Bild ist beschädigt oder lässt sich nicht entschlüsseln.')
+            : t('{0} Bilder sind beschädigt oder lassen sich nicht entschlüsseln.', amount),
+        )}
       </span>
       <Button kind="text" onClick={() => setAsking(true)}>
-        Entfernen
+        {t('Entfernen')}
       </Button>
       {asking && (
-        <Dialog title="Beschädigte Bilder entfernen?" onClose={() => setAsking(false)}>
+        <Dialog title={t('Beschädigte Bilder entfernen?')} onClose={() => setAsking(false)}>
           <p class="muted">
-            Vielleicht gibt es eine Sicherung des Servers, in der sie noch heil sind. Nach dem
-            Entfernen sind sie hier endgültig weg.
+            {t(
+              'Vielleicht gibt es eine Sicherung des Servers, in der sie noch heil sind. Nach dem Entfernen sind sie hier endgültig weg.',
+            )}
           </p>
           <Problem>{error}</Problem>
           <div class="actions">
-            <Button onClick={() => setAsking(false)}>Abbrechen</Button>
+            <Button onClick={() => setAsking(false)}>{t('Abbrechen')}</Button>
             <Button
               kind="primary"
               busy={busy}
               onClick={() => void run(() => gallery.remove(damaged.photos))}
             >
-              Entfernen
+              {t('Entfernen')}
             </Button>
           </div>
         </Dialog>
@@ -192,7 +203,7 @@ function AlbumHead({ gallery, album }: { gallery: Gallery; album: Album }) {
     <div class="album-head">
       <Link to="/alben" class="button text back-link">
         <Icon name="back" />
-        Alben
+        {t('Alben')}
       </Link>
       <div class="album-title">
         <div>
@@ -209,15 +220,15 @@ function AlbumHead({ gallery, album }: { gallery: Gallery; album: Album }) {
               setOpen('rename');
             }}
           >
-            Umbenennen
+            {t('Umbenennen')}
           </Button>
           <Button kind="text" onClick={() => setOpen('remove')}>
-            Album löschen
+            {t('Album löschen')}
           </Button>
         </div>
       </div>
       {open === 'rename' && (
-        <Dialog title="Album umbenennen" onClose={close}>
+        <Dialog title={t('Album umbenennen')} onClose={close}>
           <form
             class="stack"
             onSubmit={(event) => {
@@ -226,7 +237,7 @@ function AlbumHead({ gallery, album }: { gallery: Gallery; album: Album }) {
             }}
           >
             <Input
-              label="Name des Albums"
+              label={t('Name des Albums')}
               value={name}
               onValue={setName}
               maxLength={100}
@@ -234,20 +245,20 @@ function AlbumHead({ gallery, album }: { gallery: Gallery; album: Album }) {
             />
             <Problem>{error}</Problem>
             <div class="actions">
-              <Button onClick={close}>Abbrechen</Button>
+              <Button onClick={close}>{t('Abbrechen')}</Button>
               <Button kind="primary" type="submit" busy={busy || !name.trim()}>
-                Umbenennen
+                {t('Umbenennen')}
               </Button>
             </div>
           </form>
         </Dialog>
       )}
       {open === 'remove' && (
-        <Dialog title={`Album „${album.name}“ löschen?`} onClose={close}>
-          <p class="muted">Die Bilder darin bleiben unter „Bilder“ erhalten.</p>
+        <Dialog title={t('Album „{0}“ löschen?', album.name)} onClose={close}>
+          <p class="muted">{t('Die Bilder darin bleiben unter „Bilder“ erhalten.')}</p>
           <Problem>{error}</Problem>
           <div class="actions">
-            <Button onClick={close}>Abbrechen</Button>
+            <Button onClick={close}>{t('Abbrechen')}</Button>
             <Button
               kind="primary"
               busy={busy}
@@ -258,7 +269,7 @@ function AlbumHead({ gallery, album }: { gallery: Gallery; album: Album }) {
                 })
               }
             >
-              Album löschen
+              {t('Album löschen')}
             </Button>
           </div>
         </Dialog>
@@ -295,10 +306,10 @@ function SelectionBar({
   return (
     <>
       <div class="selection">
-        <Button kind="text" square aria-label="Auswahl beenden" onClick={onEnd}>
+        <Button kind="text" square aria-label={t('Auswahl beenden')} onClick={onEnd}>
           <Icon name="close" />
         </Button>
-        <p role="status">{pictures(photos.length)} ausgewählt</p>
+        <p role="status">{t('{0} ausgewählt', pictures(photos.length))}</p>
       </div>
       <div class="dark-actions selection-actions">
         <Button
@@ -308,17 +319,17 @@ function SelectionBar({
           onClick={() => act(() => gallery.setFavorite(ids, !all))}
         >
           <Icon name="heart" filled={all} />
-          <span>Favorit</span>
+          <span>{t('Favorit')}</span>
         </Button>
         {share && (
           <Button kind="text" busy={none} onClick={() => share(gallery.toShare(photos))}>
             <Icon name="send" />
-            <span>Teilen</span>
+            <span>{t('Teilen')}</span>
           </Button>
         )}
         <Button kind="text" busy={none} onClick={() => setOpen('album')}>
           <Icon name="album" />
-          <span>Zu Album</span>
+          <span>{t('Zu Album')}</span>
         </Button>
         {album && (
           <Button
@@ -327,8 +338,8 @@ function SelectionBar({
             onClick={() =>
               act(async () => {
                 await gallery.takeFrom(album.id, ids);
-                toast(`Aus „${album.name}“ entfernt.`, {
-                  label: 'Rückgängig',
+                toast(t('Aus „{0}“ entfernt.', album.name), {
+                  label: t('Rückgängig'),
                   run: () => void attempt(() => gallery.addTo(album.id, ids)),
                 });
                 onEnd();
@@ -336,16 +347,16 @@ function SelectionBar({
             }
           >
             <Icon name="close" />
-            <span>Aus Album</span>
+            <span>{t('Aus Album')}</span>
           </Button>
         )}
         <Button kind="text" busy={none} onClick={() => act(() => save(gallery, photos))}>
           <Icon name="download" />
-          <span>Laden</span>
+          <span>{t('Laden')}</span>
         </Button>
         <Button kind="text" busy={none} onClick={() => setOpen('remove')}>
           <Icon name="trash" />
-          <span>Löschen</span>
+          <span>{t('Löschen')}</span>
         </Button>
       </div>
       {open === 'album' && (
@@ -360,27 +371,29 @@ function SelectionBar({
       )}
       {open === 'remove' && (
         <Dialog
-          title={`${pictures(photos.length)} endgültig löschen?`}
+          title={t('{0} endgültig löschen?', pictures(photos.length))}
           onClose={() => setOpen(null)}
         >
           <p class="muted">
-            {photos.length === 1 ? 'Es verschwindet' : 'Sie verschwinden'} auch aus allen Alben.
+            {photos.length === 1
+              ? t('Es verschwindet auch aus allen Alben.')
+              : t('Sie verschwinden auch aus allen Alben.')}
           </p>
           <Problem>{error}</Problem>
           <div class="actions">
-            <Button onClick={() => setOpen(null)}>Abbrechen</Button>
+            <Button onClick={() => setOpen(null)}>{t('Abbrechen')}</Button>
             <Button
               kind="primary"
               busy={busy}
               onClick={() =>
                 void run(async () => {
                   await gallery.remove(ids);
-                  toast(`${pictures(ids.length)} gelöscht.`);
+                  toast(t('{0} gelöscht.', pictures(ids.length)));
                   onEnd();
                 })
               }
             >
-              Löschen
+              {t('Löschen')}
             </Button>
           </div>
         </Dialog>
@@ -394,7 +407,7 @@ export async function save(gallery: Gallery, photos: Photo[]): Promise<void> {
   const [first] = photos;
   if (!first) return;
   if (photos.length > 1) {
-    toast(await saveCollected('bilder', [collectPhotos(gallery, photos)]));
+    toast(await saveCollected(t('bilder'), [collectPhotos(gallery, photos)]));
     return;
   }
   const { blob, extension } = await gallery.finished(first);
@@ -415,11 +428,11 @@ function ChooseAlbum({
   const { busy, error, run } = useAction();
   const ids = photos.map(({ id }) => id);
   const finish = (title: string) => {
-    toast(`Zu „${title}“ hinzugefügt.`);
+    toast(t('Zu „{0}“ hinzugefügt.', title));
     onClose(true);
   };
   return (
-    <Dialog title="Zu Album hinzufügen" onClose={() => onClose(false)}>
+    <Dialog title={t('Zu Album hinzufügen')} onClose={() => onClose(false)}>
       {albums.length > 0 && (
         <ul class="album-choice">
           {albums.map((album) => (
@@ -447,12 +460,12 @@ function ChooseAlbum({
           }
         }}
       >
-        <Input label="Neues Album" value={name} onValue={setName} maxLength={100} />
+        <Input label={t('Neues Album')} value={name} onValue={setName} maxLength={100} />
         <Problem>{error}</Problem>
         <div class="actions">
-          <Button onClick={() => onClose(false)}>Abbrechen</Button>
+          <Button onClick={() => onClose(false)}>{t('Abbrechen')}</Button>
           <Button kind="primary" type="submit" busy={busy || !name.trim()}>
-            Anlegen und hinzufügen
+            {t('Anlegen und hinzufügen')}
           </Button>
         </div>
       </form>

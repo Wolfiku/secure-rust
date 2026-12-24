@@ -1,3 +1,4 @@
+import { t } from '@sr/text';
 import { Zip, ZipPassThrough } from 'fflate';
 import { saveFile } from './save';
 
@@ -103,7 +104,7 @@ export async function saveCollected(
   }
   const texts: string[] = [];
   for (const part of parts) texts.push(await part.finish());
-  if (groups.length > 1) texts.push(`Der Export besteht aus ${groups.length} Archiven.`);
+  if (groups.length > 1) texts.push(t('Der Export besteht aus {0} Archiven.', groups.length));
   return texts.join(' ');
 }
 

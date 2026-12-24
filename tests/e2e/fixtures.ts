@@ -1,5 +1,6 @@
 import { expect, test as base, type Browser, type Page } from '@playwright/test';
 import { TestServer } from './server';
+import { oneOf, say } from './language';
 
 export const PASSWORD = 'nur fuer diesen Test 4711';
 
@@ -24,32 +25,42 @@ const opened = (page: Page) =>
   expect(
     page
       .locator('main')
-      .getByText(/^(Neue Notiz|Hochladen|Link erstellen)$/)
+      .getByText(oneOf('Neue Notiz', 'Hochladen', 'Link erstellen'))
       .first(),
   ).toBeVisible();
 
 export { expect };
 
+/** The button below the recovery key, with the words of every app. */
+const ONWARD = [
+  'Weiter zu den Notizen',
+  'Weiter zu den Bildern',
+  'Weiter zu den Dateien',
+  'Weiter zum Teilen',
+  'Weiter zur Übersicht',
+  'Zurück zum Konto',
+];
+
 async function fillNewPassword(page: Page, password: string): Promise<void> {
-  await page.getByLabel('Passwort', { exact: true }).fill(password);
-  await page.getByLabel('Passwort wiederholen').fill(password);
-  await page.getByRole('button', { name: 'Konto anlegen' }).click();
+  await page.getByLabel(say('Passwort'), { exact: true }).fill(password);
+  await page.getByLabel(say('Passwort wiederholen')).fill(password);
+  await page.getByRole('button', { name: say('Konto anlegen') }).click();
 }
 
 /** Confirms the page with the recovery key and returns the key. */
 export async function keepRecoveryKey(page: Page): Promise<string> {
-  const box = page.getByRole('group', { name: 'Wiederherstellungsschlüssel' });
+  const box = page.getByRole('group', { name: say('Wiederherstellungsschlüssel') });
   await expect(box).toBeVisible({ timeout: 20_000 });
   const key = (await box.locator('span').allInnerTexts()).join('-');
-  await page.getByLabel('Ich habe den Schlüssel sicher aufbewahrt').check();
-  await page.getByRole('button', { name: /Weiter zu|Zurück zum Konto/ }).click();
+  await page.getByLabel(say('Ich habe den Schlüssel sicher aufbewahrt')).check();
+  await page.getByRole('button', { name: oneOf(...ONWARD) }).click();
   return key;
 }
 
 export async function setup(page: Page, server: TestServer, name = 'mira'): Promise<string> {
   await page.goto(server.url);
-  await page.getByLabel('Einrichtungscode').fill(server.run('code'));
-  await page.getByLabel('Benutzername').fill(name);
+  await page.getByLabel(say('Einrichtungscode')).fill(server.run('code'));
+  await page.getByLabel(say('Benutzername')).fill(name);
   await fillNewPassword(page, PASSWORD);
   const key = await keepRecoveryKey(page);
   await opened(page);
@@ -63,14 +74,14 @@ export async function login(
   password = PASSWORD,
 ): Promise<void> {
   await page.goto(server.url);
-  await page.getByLabel('Benutzername').fill(name);
-  await page.getByLabel('Passwort', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Anmelden' }).click();
+  await page.getByLabel(say('Benutzername')).fill(name);
+  await page.getByLabel(say('Passwort'), { exact: true }).fill(password);
+  await page.getByRole('button', { name: say('Anmelden') }).click();
 }
 
 export async function unlock(page: Page, password = PASSWORD): Promise<void> {
-  await page.getByLabel('Passwort', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Entsperren' }).click();
+  await page.getByLabel(say('Passwort'), { exact: true }).fill(password);
+  await page.getByRole('button', { name: say('Entsperren') }).click();
 }
 
 /** Another browser with cookies of its own. */
@@ -81,12 +92,12 @@ export async function device(browser: Browser): Promise<Page> {
 
 export async function invite(admin: Page, browser: Browser, name: string): Promise<Page> {
   await go(admin, '/verwaltung');
-  await admin.getByLabel('Benutzername').fill(name);
-  await admin.getByRole('button', { name: 'Einladungslink erstellen' }).click();
+  await admin.getByLabel(say('Benutzername')).fill(name);
+  await admin.getByRole('button', { name: say('Einladungslink erstellen') }).click();
   const link = new URL(await admin.locator('.link-box .mono').innerText());
   const guest = await device(browser);
   await guest.goto(new URL(link.pathname + link.hash, admin.url()).href);
-  await expect(guest.getByLabel('Benutzername')).toHaveValue(name);
+  await expect(guest.getByLabel(say('Benutzername'))).toHaveValue(name);
   await fillNewPassword(guest, PASSWORD);
   await keepRecoveryKey(guest);
   await opened(guest);
@@ -101,16 +112,16 @@ export const go = (page: Page, path: string): Promise<unknown> =>
   }, path);
 
 export async function write(page: Page, title: string, text: string): Promise<void> {
-  await page.getByRole('button', { name: 'Neue Notiz' }).click();
-  await page.getByLabel('Titel', { exact: true }).fill(title);
-  await page.getByLabel('Text der Notiz').fill(text);
+  await page.getByRole('button', { name: say('Neue Notiz') }).click();
+  await page.getByLabel(say('Titel'), { exact: true }).fill(title);
+  await page.getByLabel(say('Text der Notiz')).fill(text);
   await saved(page);
-  await page.getByRole('button', { name: 'Fertig' }).click();
+  await page.getByRole('button', { name: say('Fertig') }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
 }
 
 export const saved = (page: Page): Promise<void> =>
-  expect(page.getByText('Verschlüsselt gespeichert', { exact: true })).toBeVisible();
+  expect(page.getByText(say('Verschlüsselt gespeichert'), { exact: true })).toBeVisible();
 
 export const item = (page: Page, title: string) =>
   page.locator('.note-item').filter({ hasText: title });

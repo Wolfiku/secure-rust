@@ -1,3 +1,4 @@
+import { t } from '@sr/text';
 import MarkdownIt from 'markdown-it';
 import { Fragment, h, type ComponentChildren } from 'preact';
 import './markdown.css';
@@ -62,7 +63,7 @@ function leaf(token: Token): ComponentChildren {
       return h('hr', null);
     case 'image':
       // Loading it would tell a foreign server who reads this and when.
-      return link(token.attrGet('src'), token.content || 'Bild');
+      return link(token.attrGet('src'), token.content || t('Bild'));
     default:
       return token.content;
   }

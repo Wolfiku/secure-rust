@@ -1,4 +1,5 @@
 import { expect, go, test, setup } from './fixtures';
+import { say } from './language';
 import { Tour } from './tour';
 
 const NOTES: [string, string][] = [
@@ -14,8 +15,8 @@ const NOTES: [string, string][] = [
 ];
 
 const WORDS = {
-  empty: 'Noch keine Notizen.',
-  continue: 'Weiter zu den Notizen',
+  empty: say('Noch keine Notizen.'),
+  continue: say('Weiter zu den Notizen'),
 };
 
 test('every page of Notes', async ({ page, server }) => {
@@ -24,33 +25,33 @@ test('every page of Notes', async ({ page, server }) => {
   try {
     await tour.begin();
     for (const [title, text] of NOTES) {
-      await page.getByRole('button', { name: 'Neue Notiz' }).click();
-      await page.getByLabel('Titel', { exact: true }).fill(title);
-      await page.getByLabel('Text der Notiz').fill(text);
+      await page.getByRole('button', { name: say('Neue Notiz') }).click();
+      await page.getByLabel(say('Titel'), { exact: true }).fill(title);
+      await page.getByLabel(say('Text der Notiz')).fill(text);
       if (/Fahrrad|Wartung/.test(title)) {
-        await page.getByRole('button', { name: 'Anheften' }).click();
+        await page.getByRole('button', { name: say('Anheften') }).click();
       }
-      await expect(page.getByText('Verschlüsselt gespeichert')).toBeVisible();
-      await page.getByRole('button', { name: 'Fertig' }).click();
+      await expect(page.getByText(say('Verschlüsselt gespeichert'))).toBeVisible();
+      await page.getByRole('button', { name: say('Fertig') }).click();
       await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
     }
     const note = new URL(page.url()).pathname;
     await tour.visit('Notiz');
     await go(page, '/');
     await tour.visit('Notizen');
-    await page.getByLabel('Notizen durchsuchen').fill('gibt es nicht');
-    await expect(page.getByText('Keine Notiz gefunden.')).toBeVisible();
+    await page.getByLabel(say('Notizen durchsuchen')).fill('gibt es nicht');
+    await expect(page.getByText(say('Keine Notiz gefunden.'))).toBeVisible();
     await tour.visit('Suche-leer');
-    await page.getByLabel('Notizen durchsuchen').fill('');
+    await page.getByLabel(say('Notizen durchsuchen')).fill('');
     await go(page, '/notiz/neu');
-    await expect(page.getByLabel('Titel', { exact: true })).toBeVisible();
+    await expect(page.getByLabel(say('Titel'), { exact: true })).toBeVisible();
     await tour.visit('Neu');
     await go(page, `${note}/bearbeiten`);
-    await expect(page.getByLabel('Text der Notiz')).toBeVisible();
+    await expect(page.getByLabel(say('Text der Notiz'))).toBeVisible();
     await tour.visit('Bearbeiten');
-    await page.getByRole('button', { name: 'Notiz löschen' }).click();
+    await page.getByRole('button', { name: say('Notiz löschen') }).click();
     await tour.visit('Bearbeiten-Loeschen');
-    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await page.getByRole('button', { name: say('Abbrechen') }).click();
   } finally {
     console.log(tour.problems.join('\n'));
   }

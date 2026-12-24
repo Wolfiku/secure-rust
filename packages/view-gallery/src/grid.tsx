@@ -1,3 +1,4 @@
+import { count, t } from '@sr/text';
 import { Icon } from '@sr/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Gallery } from './gallery';
@@ -31,7 +32,9 @@ export function Thumb({ gallery, photo }: { gallery: Gallery; photo: Photo }) {
   if (typeof shown === 'object') return <img src={shown.url} alt="" draggable={false} />;
   if (shown === 'loading') return null;
   return (
-    <span class="thumb-text">{shown === 'none' ? 'Keine Vorschau' : 'Vorschau beschädigt'}</span>
+    <span class="thumb-text">
+      {shown === 'none' ? t('Keine Vorschau') : t('Vorschau beschädigt')}
+    </span>
   );
 }
 
@@ -124,9 +127,7 @@ export function Grid({
             >
               <h2 class="h2">
                 {group.title}
-                <span>
-                  {group.items.length} {group.items.length === 1 ? 'Bild' : 'Bilder'}
-                </span>
+                <span>{count(group.items.length, '{0} Bild', '{0} Bilder')}</span>
               </h2>
               {group.rows
                 .filter((row) => {
@@ -141,7 +142,11 @@ export function Grid({
                         key={photo.id}
                         type="button"
                         class={on ? 'tile on' : 'tile'}
-                        aria-label={`${selected ? 'Auswählen' : 'Öffnen'}: ${photo.title}`}
+                        aria-label={
+                          selected
+                            ? t('Auswählen: {0}', photo.title)
+                            : t('Öffnen: {0}', photo.title)
+                        }
                         aria-pressed={selected ? on : undefined}
                         style={{
                           top: `${row.y}px`,
@@ -159,7 +164,7 @@ export function Grid({
                         )}
                         {photo.favorite && (
                           <span class="tile-heart">
-                            <Icon name="heart" size={16} label="Favorit" filled />
+                            <Icon name="heart" size={16} label={t('Favorit')} filled />
                           </span>
                         )}
                       </button>

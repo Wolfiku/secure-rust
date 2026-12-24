@@ -1,6 +1,5 @@
 import {
   ApiError,
-  OFFLINE_TEXT,
   OfflineError,
   VaultError,
   bytes,
@@ -10,6 +9,7 @@ import {
 } from '@sr/client';
 import { fileName, uniqueName } from '@sr/client/save';
 import type { ShareFile } from '@sr/crypto/protocol';
+import { t } from '@sr/text';
 import { Button, Dialog, Icon, Input, Problem, Progress } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { remaining, span } from './link';
@@ -66,17 +66,19 @@ export function Receive({
     case 'loading':
       return (
         <p class="muted" role="status">
-          Der Link wird geprüft.
+          {t('Der Link wird geprüft.')}
         </p>
       );
     case 'offline':
       return (
         <>
-          <h1 class="h1">Keine Verbindung</h1>
-          <p class="muted">Der Server antwortet nicht. Der Link ist dadurch nicht verbraucht.</p>
+          <h1 class="h1">{t('Keine Verbindung')}</h1>
+          <p class="muted">
+            {t('Der Server antwortet nicht. Der Link ist dadurch nicht verbraucht.')}
+          </p>
           <div class="buttons">
             <Button kind="primary" big onClick={() => void load()}>
-              Noch einmal versuchen
+              {t('Noch einmal versuchen')}
             </Button>
           </div>
         </>
@@ -84,31 +86,35 @@ export function Receive({
     case 'incomplete':
       return (
         <>
-          <h1 class="h1">Der Link ist unvollständig</h1>
+          <h1 class="h1">{t('Der Link ist unvollständig')}</h1>
           <p class="receive-text">
-            Der Teil nach dem # fehlt oder wurde verändert. Er enthält den Schlüssel, ohne ihn lässt
-            sich nichts öffnen.
+            {t(
+              'Der Teil nach dem # fehlt oder wurde verändert. Er enthält den Schlüssel, ohne ihn lässt sich nichts öffnen.',
+            )}
           </p>
           <p class="muted">
-            Öffne den Link noch einmal aus der Nachricht, in der du ihn bekommen hast. Verbraucht
-            ist er dadurch nicht.
+            {t(
+              'Öffne den Link noch einmal aus der Nachricht, in der du ihn bekommen hast. Verbraucht ist er dadurch nicht.',
+            )}
           </p>
         </>
       );
     case 'gone':
       return (
         <>
-          <h1 class="receive-title">Hier ist nichts mehr</h1>
+          <h1 class="receive-title">{t('Hier ist nichts mehr')}</h1>
           <p class="gone-link mono">
             <s>{address.replace(/^https?:\/\//, '')}</s>
           </p>
           <p class="receive-text">
-            Der Link wurde schon geöffnet, ist abgelaufen oder wurde zurückgezogen. Der Inhalt ist
-            gelöscht und lässt sich nicht wiederherstellen.
+            {t(
+              'Der Link wurde schon geöffnet, ist abgelaufen oder wurde zurückgezogen. Der Inhalt ist gelöscht und lässt sich nicht wiederherstellen.',
+            )}
           </p>
           <p class="muted">
-            Hast du ihn nicht selbst geöffnet? Dann sag der Person Bescheid, die ihn dir geschickt
-            hat. Vielleicht hat jemand anderes mitgelesen.
+            {t(
+              'Hast du ihn nicht selbst geöffnet? Dann sag der Person Bescheid, die ihn dir geschickt hat. Vielleicht hat jemand anderes mitgelesen.',
+            )}
           </p>
         </>
       );
@@ -164,10 +170,12 @@ export function Receive({
     case 'closed':
       return (
         <>
-          <h1 class="h1">Geschlossen</h1>
+          <h1 class="h1">{t('Geschlossen')}</h1>
           <p class="receive-text" role="status">
-            {state.deleted && 'Der Inhalt ist vom Server gelöscht. '}
-            {preview ? 'Der Link ist unverändert.' : 'Du kannst dieses Fenster jetzt schließen.'}
+            {state.deleted && t('Der Inhalt ist vom Server gelöscht. ')}
+            {preview
+              ? t('Der Link ist unverändert.')
+              : t('Du kannst dieses Fenster jetzt schließen.')}
           </p>
         </>
       );
@@ -177,24 +185,31 @@ export function Receive({
 const isLast = ({ opens, maxOpens }: Pick<Opened, 'opens' | 'maxOpens'>): boolean =>
   maxOpens !== null && opens >= maxOpens;
 
-const PREVIEW_NOTE = 'Das ist deine Vorschau. Sie zählt nicht als Öffnung.';
+const PREVIEW_NOTE = t('Das ist deine Vorschau. Sie zählt nicht als Öffnung.');
 
 function textNote(opened: Opened, deleted: boolean, preview: boolean): string {
   if (preview) return PREVIEW_NOTE;
   if (deleted) {
-    return 'Auf dem Server ist dieser Text schon gelöscht. Wenn du die Seite schließt, ist er weg.';
+    return t(
+      'Auf dem Server ist dieser Text schon gelöscht. Wenn du die Seite schließt, ist er weg.',
+    );
   }
   if (isLast(opened)) {
-    return 'Der Link ist verbraucht. Der Server löscht diesen Text spätestens in einer Stunde. Wenn du die Seite schließt, ist er weg.';
+    return t(
+      'Der Link ist verbraucht. Der Server löscht diesen Text spätestens in einer Stunde. Wenn du die Seite schließt, ist er weg.',
+    );
   }
   return remaining(opened, Date.now());
 }
 
 function filesNote(opened: Opened, preview: boolean): string {
-  const local = 'Entschlüsselt wird auf deinem Gerät.';
+  const local = t('Entschlüsselt wird auf deinem Gerät.');
   if (preview) return `${PREVIEW_NOTE} ${local}`;
   if (isLast(opened)) {
-    return `Der Link ist verbraucht. Lade die Dateien jetzt, nach spätestens einer Stunde löscht sie der Server. ${local}`;
+    return t(
+      'Der Link ist verbraucht. Lade die Dateien jetzt, nach spätestens einer Stunde löscht sie der Server. {0}',
+      local,
+    );
   }
   return `${remaining(opened, Date.now())} ${local}`;
 }
@@ -219,7 +234,11 @@ function Waiting({ seen, onOpen }: { seen: Seen; onOpen(password: string | null)
             if (problem instanceof ApiError && problem.code === 'wrong_share_password') {
               setWrong(true);
             } else if (problem instanceof OfflineError) {
-              setError(`${OFFLINE_TEXT} Versuch es gleich noch einmal, der Link gilt weiter.`);
+              setError(
+                t(
+                  'Keine Verbindung zum Server. Versuch es gleich noch einmal, der Link gilt weiter.',
+                ),
+              );
             } else {
               setError(messageFor(problem));
             }
@@ -228,18 +247,18 @@ function Waiting({ seen, onOpen }: { seen: Seen; onOpen(password: string | null)
       }}
     >
       <h1 class="receive-title">
-        Jemand hat dir <br />
-        {seen.kind === 'text' ? 'einen Text geschickt' : 'Dateien geschickt'}
+        {t('Jemand hat dir')} <br />
+        {seen.kind === 'text' ? t('einen Text geschickt') : t('Dateien geschickt')}
       </h1>
       <p class="receive-text">
-        {left === null && 'Du kannst den Link öffnen, bis er verfällt.'}
+        {left === null && t('Du kannst den Link öffnen, bis er verfällt.')}
         {left === 1 &&
           (seen.kind === 'text'
-            ? 'Du kannst ihn nur einmal öffnen. Danach wird er vom Server gelöscht.'
-            : 'Du kannst sie nur einmal öffnen. Danach werden sie vom Server gelöscht.')}
+            ? t('Du kannst ihn nur einmal öffnen. Danach wird er vom Server gelöscht.')
+            : t('Du kannst sie nur einmal öffnen. Danach werden sie vom Server gelöscht.'))}
         {left !== null &&
           left > 1 &&
-          `Der Link lässt sich noch ${left}-mal öffnen. Danach wird der Inhalt gelöscht.`}
+          t('Der Link lässt sich noch {0}-mal öffnen. Danach wird der Inhalt gelöscht.', left)}
       </p>
       <p class="cipher-block receive-cipher" aria-hidden="true">
         {seen.header}
@@ -248,9 +267,11 @@ function Waiting({ seen, onOpen }: { seen: Seen; onOpen(password: string | null)
       {seen.password && (
         <div class="receive-password">
           <Input
-            label="Passwort für diesen Link"
-            hint="Du bekommst es von der Person, die dir den Link geschickt hat. Ein falsches Passwort verbraucht den Link nicht."
-            error={wrong ? 'Dieses Passwort stimmt nicht. Der Link gilt weiter.' : null}
+            label={t('Passwort für diesen Link')}
+            hint={t(
+              'Du bekommst es von der Person, die dir den Link geschickt hat. Ein falsches Passwort verbraucht den Link nicht.',
+            )}
+            error={wrong ? t('Dieses Passwort stimmt nicht. Der Link gilt weiter.') : null}
             type="password"
             value={password}
             onValue={setPassword}
@@ -262,10 +283,10 @@ function Waiting({ seen, onOpen }: { seen: Seen; onOpen(password: string | null)
       )}
       <div class="receive-open">
         <Button kind="primary" big type="submit" busy={busy}>
-          {busy ? 'Wird geöffnet' : 'Jetzt öffnen'}
+          {busy ? t('Wird geöffnet') : t('Jetzt öffnen')}
         </Button>
         <p class="muted">
-          Verfällt in {span(seen.expiresAt - Date.now())}. Du brauchst kein Konto.
+          {t('Verfällt in {0}. Du brauchst kein Konto.', span(seen.expiresAt - Date.now()))}
         </p>
       </div>
     </form>
@@ -277,9 +298,9 @@ function TextContent({ text, note, onClose }: { text: string; note: string; onCl
   const [error, setError] = useState<string | null>(null);
   return (
     <>
-      <h1 class="h1">Text für dich</h1>
+      <h1 class="h1">{t('Text für dich')}</h1>
       {/* Focusable, because a long text scrolls inside. */}
-      <div class="received-text" tabIndex={0} role="region" aria-label="Text">
+      <div class="received-text" tabIndex={0} role="region" aria-label={t('Text')}>
         {text}
       </div>
       <Problem>{error}</Problem>
@@ -290,15 +311,15 @@ function TextContent({ text, note, onClose }: { text: string; note: string; onCl
           onClick={() => {
             navigator.clipboard.writeText(text).then(
               () => setCopied(true),
-              () => setError('Kopieren ist hier nicht erlaubt. Markiere den Text von Hand.'),
+              () => setError(t('Kopieren ist hier nicht erlaubt. Markiere den Text von Hand.')),
             );
           }}
         >
           <Icon name="copy" />
-          <span role="status">{copied ? 'Kopiert' : 'Text kopieren'}</span>
+          <span role="status">{copied ? t('Kopiert') : t('Text kopieren')}</span>
         </Button>
         <Button big onClick={onClose}>
-          Schließen
+          {t('Schließen')}
         </Button>
       </div>
       <p class="notice plain">{note}</p>
@@ -343,7 +364,7 @@ function FilesContent({
       if (!abort.current.signal.aborted) {
         setError(
           problem instanceof ApiError && problem.status === 404
-            ? 'Die Dateien sind nicht mehr auf dem Server.'
+            ? t('Die Dateien sind nicht mehr auf dem Server.')
             : messageFor(problem),
         );
       }
@@ -380,15 +401,16 @@ function FilesContent({
           }
         },
       }));
-      await saveCollected('dateien', [{ sources, finish: () => '' }]);
-      if (failed > 0) setError('Ein Teil der Dateien ist beschädigt und fehlt in der ZIP-Datei.');
+      await saveCollected(t('dateien'), [{ sources, finish: () => '' }]);
+      if (failed > 0)
+        setError(t('Ein Teil der Dateien ist beschädigt und fehlt in der ZIP-Datei.'));
       else setSaved(new Set(files));
     });
   };
   return (
     <>
       <h1 class="h1">
-        {files.length === 1 ? 'Eine Datei für dich' : `${files.length} Dateien für dich`}
+        {files.length === 1 ? t('Eine Datei für dich') : t('{0} Dateien für dich', files.length)}
       </h1>
       <ul class="received-files">
         {files.map((file) => (
@@ -398,48 +420,49 @@ function FilesContent({
               <span class="row-title">{file.name}</span>
               <span class="small">
                 {bytes(file.size)}
-                {saved.has(file) && ', geladen'}
+                {saved.has(file) && t(', geladen')}
               </span>
               {busy?.file === file && <Progress label={file.name} value={busy.progress} />}
             </div>
             <Button
               kind="text"
               busy={busy !== null}
-              aria-label={`${file.name} laden`}
+              aria-label={t('{0} laden', file.name)}
               onClick={() => void loadOne(file)}
             >
               <Icon name="download" size={18} />
-              Laden
+              {t('Laden')}
             </Button>
           </li>
         ))}
       </ul>
-      {busy && !busy.file && <Progress label="Alle Dateien" value={busy.progress} />}
+      {busy && !busy.file && <Progress label={t('Alle Dateien')} value={busy.progress} />}
       <Problem>{error}</Problem>
       <div class="buttons receive-actions">
         <Button kind="primary" big busy={busy !== null} onClick={() => void loadAll()}>
           <Icon name="download" />
           {busy && !busy.file
-            ? `${Math.round(busy.progress * 100)} % geladen`
+            ? t('{0} % geladen', Math.round(busy.progress * 100))
             : files.length === 1
-              ? 'Datei laden'
-              : 'Alle laden'}
+              ? t('Datei laden')
+              : t('Alle laden')}
         </Button>
         <Button big onClick={() => (open ? setAsking(true) : onClose())}>
-          Schließen
+          {t('Schließen')}
         </Button>
       </div>
       <p class="notice plain">{note}</p>
       {asking && (
-        <Dialog title="Ohne die Dateien schließen?" onClose={() => setAsking(false)}>
+        <Dialog title={t('Ohne die Dateien schließen?')} onClose={() => setAsking(false)}>
           <p class="muted">
-            Du hast noch nicht alles geladen. Nach dem Schließen sind die Dateien vom Server
-            gelöscht.
+            {t(
+              'Du hast noch nicht alles geladen. Nach dem Schließen sind die Dateien vom Server gelöscht.',
+            )}
           </p>
           <div class="actions">
-            <Button onClick={() => setAsking(false)}>Zurück</Button>
+            <Button onClick={() => setAsking(false)}>{t('Zurück')}</Button>
             <Button kind="primary" onClick={onClose}>
-              Trotzdem schließen
+              {t('Trotzdem schließen')}
             </Button>
           </div>
         </Dialog>

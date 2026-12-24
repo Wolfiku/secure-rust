@@ -1,4 +1,5 @@
 import { Session, navigate, usePath, useStore, type Phase } from '@sr/client';
+import { t } from '@sr/text';
 import { Button, Icon, ToastArea, type IconName } from '@sr/ui';
 import { render, type ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
@@ -22,12 +23,12 @@ function Frame({ path, children }: { path: string; children: ComponentChildren }
   if (app.bare?.(path)) return <div class="frame">{children}</div>;
   const nav: NavItem[] = [
     ...app.nav,
-    { path: '/konto', label: 'Konto', icon: 'account' },
+    { path: '/konto', label: t('Konto'), icon: 'account' },
     ...(session.account.admin
       ? [
           {
             path: '/verwaltung',
-            label: 'Verwaltung',
+            label: t('Verwaltung'),
             icon: 'manage' as IconName,
             owns: ['/verwaltung/'],
           },
@@ -40,7 +41,7 @@ function Frame({ path, children }: { path: string; children: ComponentChildren }
     <div class="frame">
       <header class="top">
         <Brand />
-        <nav class="nav" aria-label="Hauptmenü">
+        <nav class="nav" aria-label={t('Hauptmenü')}>
           {nav.map((item) => (
             <Link key={item.path} to={item.path} aria-current={active(item) ? 'page' : undefined}>
               <Icon name={item.icon} />
@@ -50,7 +51,7 @@ function Frame({ path, children }: { path: string; children: ComponentChildren }
         </nav>
         <Button class="lock" onClick={() => void session.lock('manual')}>
           <Icon name="lock" />
-          <span>Sperren</span>
+          <span>{t('Sperren')}</span>
         </Button>
       </header>
       <main class="main" ref={main} tabIndex={-1}>
@@ -71,12 +72,14 @@ function Page({ path }: { path: string }) {
   if (session.account.modules.length === 0) {
     return (
       <div class="page">
-        <h1 class="h1">Kein Zugang</h1>
+        <h1 class="h1">{t('Kein Zugang')}</h1>
         <p class="muted">
-          {app.modules.length > 1
-            ? 'Für dein Konto ist keine App freigegeben.'
-            : 'Diese App ist für dein Konto nicht freigegeben.'}{' '}
-          Deine Inhalte bleiben gespeichert. Wende dich an die Verwaltung dieses Servers.
+          {t(
+            '{0} Deine Inhalte bleiben gespeichert. Wende dich an die Verwaltung dieses Servers.',
+            app.modules.length > 1
+              ? t('Für dein Konto ist keine App freigegeben.')
+              : t('Diese App ist für dein Konto nicht freigegeben.'),
+          )}
         </p>
       </div>
     );
@@ -91,7 +94,7 @@ function Screen({ phase, path }: { phase: Phase; path: string }) {
     case 'loading':
       return (
         <p class="loading" role="status">
-          Wird geladen
+          {t('Wird geladen')}
         </p>
       );
     case 'offline':
@@ -138,6 +141,10 @@ export function start(create: (session: Session) => AppDefinition, short: string
   if (target) render(<Root app={app} session={session} />, target);
   void session.start();
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    void navigator.serviceWorker.register('/sw.js').catch(() => {});
+    // Safari looks for a new version only now and then on its own.
+    void navigator.serviceWorker
+      .register('/sw.js')
+      .then((registration) => registration.update())
+      .catch(() => {});
   }
 }

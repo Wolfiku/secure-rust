@@ -7,6 +7,7 @@ import {
   type Session,
 } from '@sr/client';
 import type { ModuleInfo, NavItem } from '@sr/shell';
+import { t } from '@sr/text';
 import './files.css';
 import { collectNodes, fromFile, importFiles } from './archive';
 import { FilePage } from './file-page';
@@ -21,15 +22,15 @@ export { ROOT, search as searchFiles } from './model';
 export const FILES: ModuleInfo = {
   id: 'files',
   name: 'Files',
-  about: 'Dateien und Ordner',
-  label: 'Dateien',
-  one: 'Datei',
-  many: 'Dateien',
+  about: t('Dateien und Ordner'),
+  label: t('Dateien'),
+  one: '{0} Datei',
+  many: '{0} Dateien',
 };
 
 export const FILES_NAV: NavItem[] = [
-  { path: '/', label: 'Dateien', icon: 'folder', owns: ['/ordner/', '/datei/'] },
-  { path: '/papierkorb', label: 'Papierkorb', icon: 'trash' },
+  { path: '/', label: t('Dateien'), icon: 'folder', owns: ['/ordner/', '/datei/'] },
+  { path: '/papierkorb', label: t('Papierkorb'), icon: 'trash' },
 ];
 
 const ID = '[0-9a-f]{32}';
@@ -60,15 +61,17 @@ export function createFiles(session: Session, router = mainRouter) {
     },
     async exportAll(progress: (done: number, total: number) => void): Promise<string> {
       const part = await collect();
-      if (!part) return 'Es gibt noch keine Dateien zum Exportieren.';
+      if (!part) return t('Es gibt noch keine Dateien zum Exportieren.');
       return saveCollected('files', [part], progress);
     },
     /** Leads to the top folder unless `show` is false. */
     async importFiles(chosen: Importable[], show = true): Promise<string> {
       const { added, skipped } = await importFiles(files, chosen);
       if (added > 0 && show) router.navigate('/');
-      const text = `${count(added, 'Datei wird', 'Dateien werden')} hochgeladen.`;
-      return skipped > 0 ? `${text} ${count(skipped, 'Eintrag', 'Einträge')} übersprungen.` : text;
+      const text = t('{0} hochgeladen.', count(added, '{0} Datei wird', '{0} Dateien werden'));
+      return skipped > 0
+        ? t('{0} {1} übersprungen.', text, count(skipped, '{0} Eintrag', '{0} Einträge'))
+        : text;
     },
   };
 }

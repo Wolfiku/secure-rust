@@ -8,6 +8,7 @@ import {
   type Piece,
   type Session,
 } from '@sr/client';
+import { t } from '@sr/text';
 import type { Gallery } from './gallery';
 import { MIME, cleanPlace, detect, takenAt } from './metadata';
 import type { PhotoMeta, PreviewMeta, PreviewRef } from './model';
@@ -121,7 +122,7 @@ export class Uploads extends UploadQueue<Entry> {
     }
     const { id, upload, preview } = prepared;
     await this.send(entry, upload);
-    entry.state.set({ name: 'saved', ...(!preview && { note: 'ohne Vorschau' }) });
+    entry.state.set({ name: 'saved', ...(!preview && { note: t('ohne Vorschau') }) });
     this.putInto(entry.source.albums, id);
     await this.gallery.fresh.refresh();
     if (!this.active) await this.file();
@@ -135,15 +136,15 @@ export class Uploads extends UploadQueue<Entry> {
     // New for every attempt: an id must never be used with two different keys.
     const id = newId();
     abort.signal.throwIfAborted();
-    if (source.size > MAX_SIZE) throw new Refused('Zu groß, höchstens 100 MB');
+    if (source.size > MAX_SIZE) throw new Refused(t('Zu groß, höchstens 100 MB'));
     let data: Uint8Array<ArrayBuffer>;
     try {
       data = new Uint8Array(await (await source.read()).arrayBuffer());
     } catch {
-      throw new Refused('Die Datei ließ sich nicht lesen', false);
+      throw new Refused(t('Die Datei ließ sich nicht lesen'), false);
     }
     const format = detect(data);
-    if (!format) throw new Refused('Kein Bild, das Gallery speichern kann');
+    if (!format) throw new Refused(t('Kein Bild, das Gallery speichern kann'));
     entry.size = data.length;
     const { restored } = source;
     const place = cleanPlace(data, format, source.removePlace);

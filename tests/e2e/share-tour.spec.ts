@@ -1,4 +1,5 @@
 import { device, expect, go, shareTest as test, setup } from './fixtures';
+import { say } from './language';
 import { Tour } from './tour';
 
 const TEXT = `Hallo Tom,
@@ -10,8 +11,8 @@ Passwort: moos-lampe-ufer-42
 Der Schlüssel liegt im Kasten neben der Tür.`;
 
 const WORDS = {
-  empty: 'Was möchtest du teilen?',
-  continue: 'Weiter zum Teilen',
+  empty: say('Was möchtest du teilen?'),
+  continue: say('Weiter zum Teilen'),
 };
 
 test('every page of Share', async ({ page, server, browser }) => {
@@ -25,24 +26,24 @@ test('every page of Share', async ({ page, server, browser }) => {
   ];
   const link = async () => (await page.locator('.link-parts .mono').allInnerTexts()).join('');
   const make = async (name: string, opens: string, password?: string) => {
-    await page.getByLabel('Wie oft darf der Link').selectOption({ label: opens });
+    await page.getByLabel(say('Wie oft darf der Link')).selectOption({ label: say(opens) });
     if (password) {
-      await page.getByLabel('Zusätzlich mit Passwort schützen').check();
-      await page.getByLabel('Passwort für diesen Link').fill(password);
+      await page.getByLabel(say('Zusätzlich mit Passwort schützen')).check();
+      await page.getByLabel(say('Passwort für diesen Link')).fill(password);
     }
-    await page.getByLabel('Name für deine Liste').fill(name);
+    await page.getByLabel(say('Name für deine Liste')).fill(name);
   };
   const finish = async () => {
-    await page.getByRole('button', { name: 'Link erstellen' }).click();
-    await expect(page.getByRole('heading', { name: 'Dein Link ist fertig' })).toBeVisible({
+    await page.getByRole('button', { name: say('Link erstellen') }).click();
+    await expect(page.getByRole('heading', { name: say('Dein Link ist fertig') })).toBeVisible({
       timeout: 20_000,
     });
   };
-  const text = page.getByLabel('Text, den du teilen möchtest');
+  const text = page.getByLabel(say('Text, den du teilen möchtest'));
   try {
     await tour.begin();
     await go(page, '/links');
-    await expect(page.getByText('Noch keine Links.')).toBeVisible();
+    await expect(page.getByText(say('Noch keine Links.'))).toBeVisible();
     await tour.visit('Links-Leer');
 
     await go(page, '/');
@@ -52,12 +53,12 @@ test('every page of Share', async ({ page, server, browser }) => {
     await finish();
     await tour.visit('Fertig');
     const once = await link();
-    await page.getByRole('link', { name: 'Vorschau ansehen' }).click();
-    await expect(page.getByRole('button', { name: 'Jetzt öffnen' })).toBeVisible();
+    await page.getByRole('link', { name: say('Vorschau ansehen') }).click();
+    await expect(page.getByRole('button', { name: say('Jetzt öffnen') })).toBeVisible();
     await tour.visit('Vorschau');
 
     await go(page, '/');
-    await page.getByRole('button', { name: 'Dateien', exact: true }).click();
+    await page.getByRole('button', { name: say('Dateien'), exact: true }).click();
     await tour.visit('TeilenDatei-Leer');
     await page.locator('input[type=file]').setInputFiles(files);
     await expect(page.getByText('Mietvertrag.pdf')).toBeVisible();
@@ -68,42 +69,44 @@ test('every page of Share', async ({ page, server, browser }) => {
     const locked = await link();
 
     await go(page, '/');
-    await page.getByRole('button', { name: 'Dateien', exact: true }).click();
+    await page.getByRole('button', { name: say('Dateien'), exact: true }).click();
     await page.locator('input[type=file]').setInputFiles(files);
     await make('Rezepte', '5-mal');
     await finish();
     const several = await link();
 
     await guest.goto(once);
-    await expect(guest.getByRole('button', { name: 'Jetzt öffnen' })).toBeVisible();
+    await expect(guest.getByRole('button', { name: say('Jetzt öffnen') })).toBeVisible();
     await tour.visit('Empfang', guest);
-    await guest.getByRole('button', { name: 'Jetzt öffnen' }).click();
-    await expect(guest.getByRole('heading', { name: 'Text für dich' })).toBeVisible();
+    await guest.getByRole('button', { name: say('Jetzt öffnen') }).click();
+    await expect(guest.getByRole('heading', { name: say('Text für dich') })).toBeVisible();
     await tour.visit('EmpfangText', guest);
-    await guest.getByRole('button', { name: 'Schließen' }).click();
-    await expect(guest.getByRole('heading', { name: 'Geschlossen' })).toBeVisible();
+    await guest.getByRole('button', { name: say('Schließen') }).click();
+    await expect(guest.getByRole('heading', { name: say('Geschlossen') })).toBeVisible();
     await tour.visit('Empfang-Geschlossen', guest);
     await guest.goto(once);
-    await expect(guest.getByRole('heading', { name: 'Hier ist nichts mehr' })).toBeVisible();
+    await expect(guest.getByRole('heading', { name: say('Hier ist nichts mehr') })).toBeVisible();
     await tour.visit('Abgelaufen', guest);
 
     await guest.goto(locked);
-    await expect(guest.getByLabel('Passwort für diesen Link')).toBeVisible();
+    await expect(guest.getByLabel(say('Passwort für diesen Link'))).toBeVisible();
     await tour.visit('EmpfangPasswort', guest);
     await guest.goto(locked.split('#')[0]!);
-    await expect(guest.getByRole('heading', { name: 'Der Link ist unvollständig' })).toBeVisible();
+    await expect(
+      guest.getByRole('heading', { name: say('Der Link ist unvollständig') }),
+    ).toBeVisible();
     await tour.visit('Empfang-Unvollstaendig', guest);
     await guest.goto(several);
-    await guest.getByRole('button', { name: 'Jetzt öffnen' }).click();
-    await expect(guest.getByRole('heading', { name: '2 Dateien für dich' })).toBeVisible();
+    await guest.getByRole('button', { name: say('Jetzt öffnen') }).click();
+    await expect(guest.getByRole('heading', { name: say('2 Dateien für dich') })).toBeVisible();
     await tour.visit('EmpfangDatei', guest);
 
     await go(page, '/links');
-    await expect(page.getByRole('row', { name: /Rezepte/ })).toContainText('1 von 5');
+    await expect(page.getByRole('row', { name: /Rezepte/ })).toContainText(say('1 von 5'));
     await tour.visit('Links');
     await page
       .getByRole('row', { name: /Rezepte/ })
-      .getByRole('button', { name: /Link löschen/ })
+      .getByRole('button', { name: say('Rezepte: Link löschen') })
       .click();
     await tour.visit('Links-Loeschen');
     await page.keyboard.press('Escape');

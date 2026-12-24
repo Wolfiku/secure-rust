@@ -71,3 +71,7 @@
 | 2026-12-24 | Ein Repository `secure-rust` für alle fünf Programme, Lizenz bleibt MIT | Sie teilen sich Kern, Version und Veröffentlichung, und jeder soll sie frei selbst betreiben können |
 | 2026-12-24 | „Lesbar / Auf dem Server“, Formatierungsleiste und Bildgröße entfernt, Schreiben neben der Liste, Favoriten als eigener Punkt, Ziehen in Ordner | Wunsch des Nutzers nach dem Ausprobieren, Einzelheiten in `VERBESSERUNGEN.md` |
 | 2026-12-24 | Website und Installer liegen unter `wolfikuproduction.de/srt` statt `/tools` | Wunsch des Nutzers |
+| 2026-12-24 | Installer, Oberfläche und Befehle auf Deutsch, Englisch, Chinesisch und Spanisch | Wunsch des Nutzers nach zwei weiteren viel gesprochenen Sprachen. Hindi hat etwas mehr Sprecher als Spanisch, viele Terminals stellen die Schrift aber falsch dar |
+| 2026-12-24 | Ohne Rückfragen und ohne erkennbare Sprache spricht der Installer Englisch | Server haben oft keine Sprache eingestellt |
+| 2026-12-24 | Die Sprache gilt für die ganze Installation und steht nur als `SR_LANG` in `/etc/default/<kürzel>` | Wunsch des Nutzers: Wer im Installer eine Sprache wählt, bekommt die App in dieser Sprache. Eine einzige Stelle kann sich nicht widersprechen |
+| 2026-12-24 | Der deutsche Text im Quelltext ist der Schlüssel der Übersetzungen, Adressen bleiben deutsch | Der Code bleibt lesbar, ein Test findet jede Lücke, und Links gelten nach einer Änderung der Sprache weiter |

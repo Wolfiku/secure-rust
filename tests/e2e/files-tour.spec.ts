@@ -3,12 +3,13 @@ import type { Page } from '@playwright/test';
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { pdf, text } from './documents';
 import { expect, filesTest as test, go, setup } from './fixtures';
+import { say, sayPattern } from './language';
 import { picture } from './pictures';
 import { Tour } from './tour';
 
 const WORDS = {
-  empty: 'Hier ist noch nichts.',
-  continue: 'Weiter zu den Dateien',
+  empty: say('Hier ist noch nichts.'),
+  continue: say('Weiter zu den Dateien'),
 };
 
 const CHECKLIST = pdf('Umzug-Checkliste.pdf', [
@@ -77,7 +78,8 @@ const entry = (page: Page, name: string) =>
 const choose = (page: Page, files: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0]) =>
   page.locator('.files-tools input[type=file]').setInputFiles(files);
 
-const closeList = (page: Page) => page.getByRole('button', { name: 'Liste schließen' }).click();
+const closeList = (page: Page) =>
+  page.getByRole('button', { name: say('Liste schließen') }).click();
 
 test('every page of Files', async ({ page, server }) => {
   test.setTimeout(360_000);
@@ -88,15 +90,15 @@ test('every page of Files', async ({ page, server }) => {
     await page
       .locator('input[type=file]')
       .setInputFiles({ name: 'a.zip', mimeType: 'application/zip', buffer: designs() });
-    await expect(page.getByText('17 von 17 gespeichert')).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText(say('17 von 17 gespeichert'))).toBeVisible({ timeout: 40_000 });
     await closeList(page);
 
     const discard = async (path: string[], name: string) => {
       await go(page, '/');
       for (const part of path) await entry(page, part).click();
-      await page.getByLabel(`${name} auswählen`, { exact: true }).click();
-      await page.getByRole('button', { name: 'Löschen' }).click();
-      await expect(page.getByText(`„${name}“ liegt im Papierkorb.`)).toBeVisible();
+      await page.getByLabel(say(`${name} auswählen`), { exact: true }).click();
+      await page.getByRole('button', { name: say('Löschen') }).click();
+      await expect(page.getByText(say(`„${name}“ liegt im Papierkorb.`))).toBeVisible();
     };
     await discard(['Technik'], 'Router-Sicherung-alt.cfg');
     await discard(['Projekte', 'Website'], 'Entwürfe');
@@ -108,62 +110,67 @@ test('every page of Files', async ({ page, server }) => {
         ? pdf(CHECKLIST.name, [[[title, 20]]])
         : { ...CHECKLIST, buffer: Buffer.concat([CHECKLIST.buffer, Buffer.from('\n')]) };
       await choose(page, file);
-      await page.getByRole('button', { name: 'Weiter', exact: true }).click();
-      await expect(page.getByText('1 von 1 gespeichert')).toBeVisible();
+      await page.getByRole('button', { name: say('Weiter'), exact: true }).click();
+      await expect(page.getByText(say('1 von 1 gespeichert'))).toBeVisible();
       await closeList(page);
     }
     await page.waitForTimeout(4500);
     await tour.visit('Dateien');
 
-    await page.getByRole('button', { name: 'Neuer Ordner' }).click();
+    await page.getByRole('button', { name: say('Neuer Ordner') }).click();
     await tour.visit('NeuerOrdner');
-    await page.getByRole('button', { name: 'Anlegen' }).click();
-    await expect(page.getByText('Gib einen Namen ein.')).toBeVisible();
+    await page.getByRole('button', { name: say('Anlegen') }).click();
+    await expect(page.getByText(say('Gib einen Namen ein.'))).toBeVisible();
     await tour.visit('NeuerOrdner-Fehler');
-    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await page.getByRole('button', { name: say('Abbrechen') }).click();
 
     for (const name of ['Packliste.md', 'Umzug-Checkliste.pdf']) {
-      await page.getByLabel(`${name} auswählen`).click();
+      await page.getByLabel(say(`${name} auswählen`)).click();
     }
     await tour.visit('Auswahl');
-    await page.getByRole('button', { name: 'Verschieben', exact: true }).click();
+    await page.getByRole('button', { name: say('Verschieben'), exact: true }).click();
     await page.getByRole('radio', { name: 'Dokumente' }).check();
     await tour.visit('Verschieben');
     await page.keyboard.press('Escape');
-    await page.getByLabel('Packliste.md auswählen').click();
-    await page.getByRole('button', { name: 'Umbenennen' }).click();
+    await page.getByLabel(say('Packliste.md auswählen')).click();
+    await page.getByRole('button', { name: say('Umbenennen') }).click();
     await tour.visit('Umbenennen');
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Auswahl aufheben' }).click();
+    await page.getByRole('button', { name: say('Auswahl aufheben') }).click();
 
     await choose(page, [text('Packliste.md', 'neu'), text('Adressen.csv', 'neu')]);
-    await expect(page.getByRole('heading', { name: '2 Dateien gibt es hier schon' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: say('2 Dateien gibt es hier schon') }),
+    ).toBeVisible();
     await tour.visit('Konflikt');
     await page.keyboard.press('Escape');
 
-    await page.getByLabel('Alle Dateien durchsuchen').fill('vertrag');
-    await expect(page.getByText('In Dokumente/Verträge').first()).toBeVisible();
+    await page.getByLabel(say('Alle Dateien durchsuchen')).fill('vertrag');
+    await expect(page.getByText(sayPattern('In {0}', 'Dokumente/Verträge')).first()).toBeVisible();
     await tour.visit('Suche');
-    await page.getByLabel('Alle Dateien durchsuchen').fill('gibt es nicht');
+    await page.getByLabel(say('Alle Dateien durchsuchen')).fill('gibt es nicht');
     await tour.visit('Suche-leer');
-    await page.getByLabel('Alle Dateien durchsuchen').fill('');
+    await page.getByLabel(say('Alle Dateien durchsuchen')).fill('');
 
     await entry(page, 'Dokumente').click();
     await entry(page, 'Verträge').click();
     await tour.visit('Ordner');
     await entry(page, 'Internet-Kündigung.odt').click();
-    await expect(page.getByText('Keine Vorschau für diese Datei')).toBeVisible();
+    await expect(page.getByText(say('Keine Vorschau für diese Datei'))).toBeVisible();
     await tour.visit('Datei-OhneVorschau');
 
     await go(page, '/');
     await entry(page, 'Umzug-Checkliste.pdf').click();
-    await expect(page.getByRole('group', { name: 'Seite 1 von 1' })).toContainText('Checkliste', {
-      timeout: 20_000,
-    });
+    await expect(page.getByRole('group', { name: say('Seite 1 von 1') })).toContainText(
+      'Checkliste',
+      {
+        timeout: 20_000,
+      },
+    );
     await tour.visit('Datei');
-    await page.getByRole('button', { name: 'Löschen' }).click();
+    await page.getByRole('button', { name: say('Löschen') }).click();
     await tour.visit('Datei-Loeschen');
-    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await page.getByRole('button', { name: say('Abbrechen') }).click();
     await go(page, '/');
     await entry(page, 'Packliste.md').click();
     await expect(page.locator('.sheet h2').first()).toBeVisible();
@@ -174,10 +181,10 @@ test('every page of Files', async ({ page, server }) => {
 
     await go(page, '/papierkorb');
     await tour.visit('Papierkorb');
-    await page.getByRole('button', { name: 'Papierkorb leeren' }).click();
+    await page.getByRole('button', { name: say('Papierkorb leeren') }).click();
     await tour.visit('Papierkorb-Leeren');
-    await page.getByRole('button', { name: 'Abbrechen' }).click();
-    await page.getByRole('button', { name: 'Entwürfe endgültig löschen' }).click();
+    await page.getByRole('button', { name: say('Abbrechen') }).click();
+    await page.getByRole('button', { name: say('Entwürfe endgültig löschen') }).click();
     await tour.visit('Papierkorb-Loeschen');
     await page.keyboard.press('Escape');
     await go(page, '/datei/00000000000000000000000000000000');
@@ -210,16 +217,27 @@ test.describe(() => {
         text('ein ziemlich langer Name für ein Protokoll aus dem Dezember.odt', 'Protokoll'),
         { name: 'geht/nicht.txt', mimeType: '', buffer: Buffer.from('x') },
       ]);
-      await expect(page.getByText(/^\d\d % von 22 MB$/)).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByText(/^[34] von 5 gespeichert$/)).toBeVisible();
+      await expect(page.getByText(sayPattern('{0} % von {1}', '\\d\\d', '22.MB'))).toBeVisible({
+        timeout: 20_000,
+      });
+      await expect(
+        page.getByText(sayPattern('{0} von {1} gespeichert', '[34]', '5')),
+      ).toBeVisible();
       await tour.visit('Hochladen');
-      await page.getByRole('button', { name: 'Liste ausblenden' }).click();
+      await page.getByRole('button', { name: say('Liste ausblenden') }).click();
       await tour.visit('Hochladen-Ausgeblendet');
       page.once('dialog', (dialog) => void dialog.accept());
       await page.reload();
-      await page.getByLabel('Passwort', { exact: true }).fill('nur fuer diesen Test 4711');
-      await page.getByRole('button', { name: 'Entsperren' }).click();
-      await expect(page.getByText('ist noch nicht vollständig hochgeladen')).toBeVisible();
+      await page.getByLabel(say('Passwort'), { exact: true }).fill('nur fuer diesen Test 4711');
+      await page.getByRole('button', { name: say('Entsperren') }).click();
+      await expect(
+        page.getByText(
+          sayPattern(
+            '„{0}“ ist noch nicht vollständig hochgeladen. Läuft das nicht gerade auf einem anderen Gerät, dann wähle dieselbe Datei noch einmal, und es geht an derselben Stelle weiter.',
+            '.+',
+          ),
+        ),
+      ).toBeVisible();
       await tour.visit('Unterbrochen');
     } finally {
       console.log(tour.problems.join('\n'));

@@ -4,6 +4,8 @@
 use std::{env, fs, path::Path, path::PathBuf};
 
 const TEMPLATE: &str = include_str!("../../../installer/template.sh");
+const TEXTS: &str = include_str!("../../../installer/texts.txt");
+const LANGUAGES: [&str; 4] = ["de", "en", "zh", "es"];
 /// The logo at the left of every banner.
 const LOGO_COLUMNS: usize = 17;
 
@@ -121,11 +123,68 @@ fn banner(text: &str) -> (String, usize) {
     (lines.join("\n"), width)
 }
 
+/// The texts by name, in the order of `LANGUAGES`.
+fn parse_texts(source: &str) -> Result<Vec<(&str, Vec<&str>)>, String> {
+    let mut texts: Vec<(&str, Vec<&str>)> = Vec::new();
+    for line in source.lines().map(str::trim_end) {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let Some(entry) = line.strip_prefix("  ") else {
+            if texts.iter().any(|(name, _)| *name == line) {
+                return Err(format!("texts.txt: {line} exists twice"));
+            }
+            texts.push((line, Vec::new()));
+            continue;
+        };
+        let (name, values) = texts.last_mut().ok_or("texts.txt: text without a name")?;
+        let expected = LANGUAGES.get(values.len()).copied().unwrap_or("nothing");
+        let text = entry
+            .strip_prefix(expected)
+            .and_then(|rest| rest.strip_prefix(' '))
+            .ok_or_else(|| format!("texts.txt: {name} needs {expected} here: {entry}"))?;
+        values.push(text);
+    }
+    for (name, values) in &texts {
+        if values.len() != LANGUAGES.len() {
+            return Err(format!("texts.txt: {name} is missing in a language"));
+        }
+        for text in values {
+            // The texts are formats for printf, anything else after % would print nonsense.
+            if text.matches("%s").count() != values[0].matches("%s").count()
+                || text.matches('%').count() != text.matches("%s").count()
+                || text.starts_with('-')
+                || text.replace("\\n", "").contains('\\')
+            {
+                return Err(format!("texts.txt: {name} has a wrong placeholder: {text}"));
+            }
+        }
+    }
+    Ok(texts)
+}
+
+fn text_function() -> Result<String, String> {
+    let mut lines = vec![
+        "find_text() {".to_owned(),
+        "    case \"$LANG_CODE $1\" in".into(),
+    ];
+    for (name, values) in parse_texts(TEXTS)? {
+        for (language, text) in LANGUAGES.iter().zip(values) {
+            let text = text.replace('\'', r"'\''");
+            lines.push(format!("        '{language} {name}') FORMAT='{text}' ;;"));
+        }
+    }
+    lines.extend(["    esac".into(), "}".into()]);
+    Ok(lines.join("\n"))
+}
+
 pub fn render(program: &Program, version: &str, release: &Release) -> Result<String, String> {
     let file = root().join(format!("assets/banner/{}.txt", program.id));
     let art = fs::read_to_string(&file).map_err(|error| format!("{}: {error}", file.display()))?;
     let (lines, width) = banner(&art);
+    let texts = text_function()?;
     let script = [
+        ("@TEXTS@", texts.as_str()),
         ("@NAME@", program.name),
         ("@SHORT@", program.short),
         ("@VERSION@", version),
@@ -148,6 +207,10 @@ pub fn render(program: &Program, version: &str, release: &Release) -> Result<Str
 /// For the build scripts of the programs.
 pub fn embed(id: &str) {
     println!("cargo:rerun-if-env-changed=SR_RELEASE_DIR");
+    println!(
+        "cargo:rerun-if-changed={}",
+        root().join("installer").display()
+    );
     println!(
         "cargo:rerun-if-changed={}",
         root().join("release").display()
@@ -197,6 +260,47 @@ mod tests {
             assert!(script.is_ascii() || script.contains("prüfen"));
             assert!(script.ends_with("\nmain \"$@\"\n"));
             assert!(!script.contains('\r'));
+        }
+    }
+
+    #[test]
+    fn every_text_exists_with_all_its_values() {
+        let texts = parse_texts(TEXTS).unwrap();
+        // Every `$(t name "value")`. Names put together at run time are not covered.
+        let mut used = 0;
+        for call in TEMPLATE.split("$(t ").skip(1) {
+            let name: String = call
+                .chars()
+                .take_while(|c| c.is_ascii_lowercase() || *c == '_')
+                .collect();
+            let (_, values) = texts
+                .iter()
+                .find(|(known, _)| *known == name)
+                .unwrap_or_else(|| panic!("unknown text {name}"));
+            let plain = call[name.len()..].starts_with(')') || call[name.len()..].starts_with(" |");
+            assert_eq!(plain, !values[0].contains("%s"), "values of {name}");
+            used += 1;
+        }
+        assert!(used > 150);
+        // German stays in texts.txt.
+        let left: Vec<&str> = TEMPLATE
+            .lines()
+            .filter(|line| line.contains(['ä', 'ö', 'ü', 'ß']))
+            .collect();
+        assert_eq!(left, Vec::<&str>::new());
+    }
+
+    #[test]
+    fn incomplete_texts_are_refused() {
+        assert!(parse_texts("a\n  de x\n  en x\n  zh x\n  es x\n").is_ok());
+        for wrong in [
+            "a\n  de x\n  en x\n  zh x\n",
+            "a\n  de x\n  zh x\n  en x\n  es x\n",
+            "a\n  de %s\n  en x\n  zh %s\n  es %s\n",
+            "a\n  de 5%\n  en x\n  zh x\n  es x\n",
+            "  de x\n",
+        ] {
+            assert!(parse_texts(wrong).is_err(), "{wrong}");
         }
     }
 

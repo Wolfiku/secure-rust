@@ -8,7 +8,16 @@
   </head>
   <body>
     <div id="app"></div>
-    <noscript>Secure Rust Notes braucht JavaScript, weil im Browser verschlüsselt wird.</noscript>
-    <script type="module" src="/src/main.tsx"></script>
+    <noscript>
+      <p lang="de">Secure Rust Notes braucht JavaScript, weil im Browser verschlüsselt wird.</p>
+      <p lang="en">
+        Secure Rust Notes needs JavaScript, because encryption happens in the browser.
+      </p>
+      <p lang="zh">Secure Rust Notes 需要 JavaScript，因为加密在浏览器中进行。</p>
+      <p lang="es">
+        Secure Rust Notes necesita JavaScript porque el cifrado se hace en el navegador.
+      </p>
+    </noscript>
+    <script type="module" src="/src/entry.ts"></script>
   </body>
 </html>

@@ -1,4 +1,5 @@
 import type { Items } from '@sr/client';
+import { locale, t } from '@sr/text';
 
 /** One stored content of a file. The id names the object with its blocks. */
 export interface Version {
@@ -123,7 +124,7 @@ export interface Tree {
   unknown: string[];
 }
 
-const collator = new Intl.Collator('de', { numeric: true });
+const collator = new Intl.Collator(locale, { numeric: true });
 export const byName = (a: { name: string }, b: { name: string }): number =>
   collator.compare(a.name, b.name);
 
@@ -216,7 +217,7 @@ export function buildTree(items: Items<Meta>): Tree {
   const root: FolderNode = {
     kind: 'folder',
     id: ROOT,
-    name: 'Meine Dateien',
+    name: t('Meine Dateien'),
     parent: null,
     home: null,
     at: 0,
@@ -249,7 +250,7 @@ export function buildTree(items: Items<Meta>): Tree {
 
   // A damaged folder must not take its content with it, and two devices that move two folders into
   // each other at the same moment cut both off. Whatever no list mentions shows up here.
-  const lost: FolderNode = { ...root, id: LOST, name: 'Wiedergefunden', parent: ROOT, at: 0 };
+  const lost: FolderNode = { ...root, id: LOST, name: t('Wiedergefunden'), parent: ROOT, at: 0 };
   lost.folders = [];
   lost.files = [];
   const inside = new Set<string>();
@@ -369,10 +370,10 @@ export function freeName(name: string, taken: ReadonlySet<string>): string {
 /** What is wrong with a name, or null. */
 export function nameProblem(name: string): string | null {
   const text = name.trim();
-  if (!text) return 'Gib einen Namen ein.';
-  if (text.length > 200) return 'Der Name ist zu lang, höchstens 200 Zeichen.';
+  if (!text) return t('Gib einen Namen ein.');
+  if (text.length > 200) return t('Der Name ist zu lang, höchstens 200 Zeichen.');
   if (/[/\\\u0000-\u001f\u007f]/.test(text) || text === '.' || text === '..') {
-    return 'Schrägstriche und Steuerzeichen gehen in Namen nicht.';
+    return t('Schrägstriche und Steuerzeichen gehen in Namen nicht.');
   }
   return null;
 }

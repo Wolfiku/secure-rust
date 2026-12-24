@@ -1,0 +1,1120 @@
+# Everything the installer says. The generator turns this file into a function of the script and
+# refuses to build if a language is missing or has other placeholders than the first one.
+# \n starts a new line. Placeholders are always %s and keep their order in every language.
+
+# ---------------------------------------------------------------- words
+
+decimal
+  de ,
+  en .
+  zh .
+  es ,
+error
+  de Fehler
+  en Error
+  zh 错误
+  es Error
+busy
+  de belegt
+  en in use
+  zh 占用
+  es ocupado
+key_cancel
+  de Strg+C
+  en Ctrl+C
+  zh Ctrl+C
+  es Ctrl+C
+cancel
+  de abbrechen
+  en cancel
+  zh 取消
+  es cancelar
+next
+  de weiter
+  en continue
+  zh 继续
+  es continuar
+yes_key
+  de J
+  en Y
+  zh Y
+  es S
+yes_words
+  de j ja
+  en y yes
+  zh y yes 是
+  es s si sí
+no_words
+  de n nein
+  en n no
+  zh n no 否
+  es n no
+program
+  de Programm
+  en Program
+  zh 程序
+  es Programa
+apps
+  de Apps
+  en Apps
+  zh 应用
+  es Apps
+address
+  de Adresse
+  en Address
+  zh 地址
+  es Dirección
+data
+  de Daten
+  en Data
+  zh 数据
+  es Datos
+service
+  de Dienst
+  en Service
+  zh 服务
+  es Servicio
+user
+  de Benutzer
+  en User
+  zh 用户
+  es Usuario
+version
+  de Version
+  en Version
+  zh 版本
+  es Versión
+port
+  de Port
+  en Port
+  zh 端口
+  es Puerto
+update
+  de Aktualisieren
+  en Update
+  zh 更新
+  es Actualizar
+repair
+  de Reparieren
+  en Repair
+  zh 修复
+  es Reparar
+remove
+  de Entfernen
+  en Remove
+  zh 卸载
+  es Desinstalar
+
+# ---------------------------------------------------------------- stopping and undoing
+
+nothing_changed
+  de Es wurde nichts geändert.
+  en Nothing was changed.
+  zh 未做任何更改。
+  es No se ha cambiado nada.
+server_unchanged
+  de An deinem Server wurde nichts geändert.
+  en Nothing was changed on your server.
+  zh 你的服务器未做任何更改。
+  es No se ha cambiado nada en tu servidor.
+aborted
+  de Abgebrochen. An deinem Server wurde nichts geändert.
+  en Cancelled. Nothing was changed on your server.
+  zh 已取消。你的服务器未做任何更改。
+  es Cancelado. No se ha cambiado nada en tu servidor.
+dry_run
+  de Nur angezeigt. An deinem Server wurde nichts geändert.
+  en Preview only. Nothing was changed on your server.
+  zh 仅预览。你的服务器未做任何更改。
+  es Solo una vista previa. No se ha cambiado nada en tu servidor.
+remove_interrupted
+  de Das Entfernen wurde unterbrochen. Führe es noch einmal aus: sudo sh install.sh --uninstall
+  en Removal was interrupted. Run it again: sudo sh install.sh --uninstall
+  zh 卸载被中断。请重新运行：sudo sh install.sh --uninstall
+  es La desinstalación se ha interrumpido. Ejecútala de nuevo: sudo sh install.sh --uninstall
+undoing
+  de Die Installation wird zurückgenommen.
+  en Undoing the installation.
+  zh 正在撤销安装。
+  es Se está deshaciendo la instalación.
+undone
+  de Alles aus diesem Lauf ist wieder entfernt.
+  en Everything from this run has been removed again.
+  zh 本次运行创建的内容已全部移除。
+  es Se ha eliminado todo lo creado en esta ejecución.
+restoring
+  de Die bisherige Fassung wird wiederhergestellt.
+  en Restoring the previous version.
+  zh 正在恢复之前的版本。
+  es Se está restaurando la versión anterior.
+runs_again
+  de %s %s läuft wieder. Deine Daten sind unverändert.
+  en %s %s is running again. Your data is unchanged.
+  zh %s %s 已恢复运行。你的数据没有变化。
+  es %s %s vuelve a funcionar. Tus datos no han cambiado.
+old_silent
+  de Auch die bisherige Fassung antwortet nicht. Mehr dazu: journalctl -u %s
+  en The previous version does not respond either. Details: journalctl -u %s
+  zh 之前的版本也没有响应。详情：journalctl -u %s
+  es La versión anterior tampoco responde. Más detalles: journalctl -u %s
+
+# ---------------------------------------------------------------- checks
+
+no_terminal
+  de Es gibt kein Terminal für Rückfragen.
+  en There is no terminal for asking questions.
+  zh 没有可用于提问的终端。
+  es No hay ningún terminal para hacer preguntas.
+no_terminal_hint
+  de Ohne Rückfragen installieren: curl -fsSL %s | sudo sh -s -- --yes --domain ADRESSE
+  en Install without questions: curl -fsSL %s | sudo sh -s -- --yes --domain ADDRESS
+  zh 不提问直接安装：curl -fsSL %s | sudo sh -s -- --yes --domain ADDRESS
+  es Instalar sin preguntas: curl -fsSL %s | sudo sh -s -- --yes --domain DIRECCION
+os_unsupported
+  de Dieses Betriebssystem wird nicht unterstützt.
+  en This operating system is not supported.
+  zh 不支持此操作系统。
+  es Este sistema operativo no es compatible.
+os_needed
+  de Nötig ist Linux mit systemd, am besten Debian oder Ubuntu.
+  en You need Linux with systemd, preferably Debian or Ubuntu.
+  zh 需要带有 systemd 的 Linux，推荐 Debian 或 Ubuntu。
+  es Se necesita Linux con systemd, preferiblemente Debian o Ubuntu.
+cpu_unsupported
+  de Der Prozessor %s wird nicht unterstützt.
+  en The processor %s is not supported.
+  zh 不支持处理器 %s。
+  es El procesador %s no es compatible.
+cpu_possible
+  de Möglich sind x86_64 und aarch64.
+  en Supported are x86_64 and aarch64.
+  zh 支持 x86_64 和 aarch64。
+  es Se admiten x86_64 y aarch64.
+no_systemd
+  de systemd läuft hier nicht.
+  en systemd is not running here.
+  zh 此处未运行 systemd。
+  es systemd no está en ejecución.
+systemd_needed
+  de %s braucht systemd, damit es mit dem Server startet.
+  en %s needs systemd to start together with the server.
+  zh %s 需要 systemd 才能随服务器启动。
+  es %s necesita systemd para iniciarse con el servidor.
+tool_missing
+  de %s fehlt.
+  en %s is missing.
+  zh 缺少 %s。
+  es Falta %s.
+tool_install
+  de Installiere es zuerst, unter Debian und Ubuntu mit: sudo apt install %s
+  en Install it first, on Debian and Ubuntu with: sudo apt install %s
+  zh 请先安装，在 Debian 和 Ubuntu 上运行：sudo apt install %s
+  es Instálalo primero, en Debian y Ubuntu con: sudo apt install %s
+space_low
+  de Zu wenig Speicher: %s frei.
+  en Not enough disk space: %s free.
+  zh 磁盘空间不足：剩余 %s。
+  es No hay espacio suficiente: %s libres.
+space_needed
+  de Für Programm und Datenbank sollten mindestens 300 MB frei sein.
+  en At least 300 MB should be free for the program and the database.
+  zh 程序和数据库至少需要 300 MB 可用空间。
+  es Debe haber al menos 300 MB libres para el programa y la base de datos.
+port_used_by
+  de benutzt von %s (PID %s)
+  en used by %s (PID %s)
+  zh 被 %s 使用（PID %s）
+  es usado por %s (PID %s)
+path_absolute
+  de Bitte einen vollständigen Pfad angeben, der mit / beginnt.
+  en Please enter a full path that starts with /.
+  zh 请输入以 / 开头的完整路径。
+  es Indica una ruta completa que empiece por /.
+path_characters
+  de Der Pfad darf keine Leer- und Sonderzeichen enthalten.
+  en The path must not contain spaces or special characters.
+  zh 路径不能包含空格或特殊字符。
+  es La ruta no puede contener espacios ni caracteres especiales.
+path_simple
+  de Bitte einen einfachen Pfad ohne .. und ohne / am Ende angeben.
+  en Please enter a simple path without .. and without / at the end.
+  zh 请输入简单路径，不含 ..，末尾不带 /。
+  es Indica una ruta sencilla, sin .. y sin / al final.
+path_protected
+  de Auf diesen Ordner hat der Dienst zum Schutz keinen Zugriff. Nimm zum Beispiel /var/lib, /srv oder /mnt.
+  en For protection, the service has no access to this folder. Use /var/lib, /srv or /mnt, for example.
+  zh 出于安全考虑，服务无法访问此文件夹。可以使用例如 /var/lib、/srv 或 /mnt。
+  es Por seguridad, el servicio no tiene acceso a esta carpeta. Usa por ejemplo /var/lib, /srv o /mnt.
+path_taken
+  de %s gibt es schon und enthält etwas anderes.
+  en %s already exists and contains something else.
+  zh %s 已存在，并且包含其他内容。
+  es %s ya existe y contiene otra cosa.
+
+# ---------------------------------------------------------------- apps
+
+about_notes
+  de Notizen in Markdown
+  en Notes in Markdown
+  zh Markdown 笔记
+  es Notas en Markdown
+about_gallery
+  de Bilder und Alben
+  en Pictures and albums
+  zh 图片和相册
+  es Imágenes y álbumes
+about_share
+  de Links, die verfallen
+  en Links that expire
+  zh 会过期的分享链接
+  es Enlaces que caducan
+about_files
+  de Dateien und Ordner
+  en Files and folders
+  zh 文件和文件夹
+  es Archivos y carpetas
+apps_toggle
+  de Nummer tippen schaltet um. Du kannst Apps auch später noch hinzufügen.
+  en Type a number to switch an app on or off. You can also add apps later.
+  zh 输入编号可切换选择。以后也可以再添加应用。
+  es Escribe un número para activar o desactivar. También puedes añadir apps más tarde.
+apps_minimum
+  de Mindestens eine App muss ausgewählt sein.
+  en At least one app must be selected.
+  zh 至少要选择一个应用。
+  es Tiene que haber al menos una app seleccionada.
+apps_which_use
+  de Welche Apps möchtest du benutzen?
+  en Which apps do you want to use?
+  zh 你想使用哪些应用？
+  es ¿Qué apps quieres usar?
+apps_which_install
+  de Welche Apps möchtest du installieren?
+  en Which apps do you want to install?
+  zh 你想安装哪些应用？
+  es ¿Qué apps quieres instalar?
+apps_unchanged
+  de Die Auswahl ist unverändert.
+  en The selection is unchanged.
+  zh 选择没有变化。
+  es La selección no ha cambiado.
+apps_not_saved
+  de Die Auswahl ließ sich nicht speichern.
+  en The selection could not be saved.
+  zh 无法保存选择。
+  es No se ha podido guardar la selección.
+apps_stopped
+  de Gespeichert. %s läuft gerade nicht.
+  en Saved. %s is not running at the moment.
+  zh 已保存。%s 当前未运行。
+  es Guardado. %s no está en ejecución ahora mismo.
+apps_kept
+  de Inhalte ausgeschalteter Apps bleiben gespeichert.
+  en The contents of apps that are switched off are kept.
+  zh 已关闭应用的内容会保留。
+  es El contenido de las apps desactivadas se conserva.
+unchanged
+  de unverändert
+  en unchanged
+  zh 没有变化
+  es sin cambios
+
+# ---------------------------------------------------------------- download
+
+no_key
+  de Dieses Skript enthält keinen Schlüssel für die Signatur.
+  en This script contains no key for the signature.
+  zh 此脚本不包含用于验证签名的密钥。
+  es Este script no contiene ninguna clave para la firma.
+load_again
+  de Lade es neu: %s
+  en Download it again: %s
+  zh 请重新下载：%s
+  es Descárgalo de nuevo: %s
+signature_wrong
+  de Die Signatur stimmt nicht
+  en The signature is not valid
+  zh 签名不正确
+  es La firma no es válida
+no_program
+  de Für %s gibt es kein Programm in dieser Veröffentlichung.
+  en This release contains no program for %s.
+  zh 此版本没有适用于 %s 的程序。
+  es Esta versión no incluye ningún programa para %s.
+too_old
+  de Angeboten wird %s, das ist älter als %s.
+  en The offered version %s is older than %s.
+  zh 提供的版本 %s 比 %s 旧。
+  es La versión ofrecida, %s, es anterior a %s.
+no_older
+  de Aus Sicherheitsgründen wird keine ältere Fassung installiert.
+  en For security reasons, older versions are not installed.
+  zh 出于安全考虑，不会安装旧版本。
+  es Por seguridad no se instalan versiones anteriores.
+damaged
+  de Die Datei ist beschädigt oder wurde verändert. Sie wurde gelöscht und nicht ausgeführt.
+  en The file is damaged or has been changed. It was deleted and not run.
+  zh 文件已损坏或被修改。它已被删除，并未运行。
+  es El archivo está dañado o ha sido modificado. Se ha eliminado y no se ha ejecutado.
+sum_wanted
+  de Prüfsumme soll
+  en Expected checksum
+  zh 预期校验和
+  es Suma esperada
+sum_actual
+  de Prüfsumme ist
+  en Actual checksum
+  zh 实际校验和
+  es Suma obtenida
+report
+  de Versuch es noch einmal. Passiert es wieder, installiere nicht weiter und melde es dem Projekt.
+  en Try again. If it happens again, do not install and report it to the project.
+  zh 请再试一次。如果再次出现，请停止安装并向项目报告。
+  es Inténtalo de nuevo. Si vuelve a ocurrir, no sigas con la instalación y avisa al proyecto.
+download
+  de %s %s herunterladen
+  en Download %s %s
+  zh 下载 %s %s
+  es Descargar %s %s
+download_failed
+  de Der Download ist fehlgeschlagen.
+  en The download failed.
+  zh 下载失败。
+  es La descarga ha fallado.
+check_connection
+  de An deinem Server wurde nichts geändert. Prüfe die Internetverbindung und versuch es noch einmal.
+  en Nothing was changed on your server. Check the internet connection and try again.
+  zh 你的服务器未做任何更改。请检查网络连接后重试。
+  es No se ha cambiado nada en tu servidor. Comprueba la conexión a internet e inténtalo de nuevo.
+check_signature
+  de Signatur prüfen
+  en Check signature
+  zh 验证签名
+  es Comprobar la firma
+unreachable
+  de Die Veröffentlichung ist nicht erreichbar.
+  en The release cannot be reached.
+  zh 无法访问发布内容。
+  es No se puede acceder a la versión publicada.
+
+# ---------------------------------------------------------------- first installation
+
+intro
+  de Installer %s. Bis zu deiner Bestätigung wird nichts verändert.
+  en Installer %s. Nothing is changed until you confirm.
+  zh 安装程序 %s。在你确认之前不会做任何更改。
+  es Instalador %s. No se cambia nada hasta que lo confirmes.
+check_title
+  de System prüfen
+  en Checking the system
+  zh 检查系统
+  es Comprobar el sistema
+os
+  de Betriebssystem
+  en Operating system
+  zh 操作系统
+  es Sistema operativo
+services
+  de Dienste
+  en Services
+  zh 服务
+  es Servicios
+systemd_found
+  de systemd gefunden
+  en systemd found
+  zh 已找到 systemd
+  es systemd encontrado
+space
+  de Speicher
+  en Disk space
+  zh 磁盘空间
+  es Espacio
+space_free
+  de %s frei
+  en %s free
+  zh 剩余 %s
+  es %s libres
+port_number
+  de Port %s
+  en Port %s
+  zh 端口 %s
+  es Puerto %s
+port_invalid
+  de %s ist kein gültiger Port.
+  en %s is not a valid port.
+  zh %s 不是有效端口。
+  es %s no es un puerto válido.
+port_range
+  de Möglich sind 1024 bis 65535.
+  en Possible are 1024 to 65535.
+  zh 可用范围是 1024 到 65535。
+  es Son posibles de 1024 a 65535.
+port_in_use
+  de wird schon benutzt
+  en already in use
+  zh 已被使用
+  es ya está en uso
+port_taken
+  de Port %s ist belegt.
+  en Port %s is in use.
+  zh 端口 %s 已被占用。
+  es El puerto %s está ocupado.
+port_option
+  de Gib mit --port einen anderen an.
+  en Choose another one with --port.
+  zh 请用 --port 指定其他端口。
+  es Indica otro con --port.
+port_other
+  de Das andere Programm bleibt, wie es ist. %s nimmt einfach einen anderen Port. %s ist frei.
+  en The other program stays as it is. %s simply uses another port. %s is free.
+  zh 另一个程序保持不变。%s 会使用其他端口。%s 可用。
+  es El otro programa se queda como está. %s simplemente usa otro puerto. %s está libre.
+free
+  de frei
+  en free
+  zh 可用
+  es libre
+previous
+  de Frühere Version
+  en Previous version
+  zh 之前的版本
+  es Versión anterior
+data_found
+  de Daten gefunden in %s
+  en Data found in %s
+  zh 在 %s 中找到数据
+  es Datos encontrados en %s
+none_found
+  de keine gefunden
+  en none found
+  zh 未找到
+  es ninguna
+where
+  de Wo soll %s laufen?
+  en Where should %s run?
+  zh %s 应该在哪里运行？
+  es ¿Dónde debe funcionar %s?
+data_folder
+  de Datenordner
+  en Data folder
+  zh 数据文件夹
+  es Carpeta
+https_note
+  de Ohne HTTPS kann der Browser nicht verschlüsseln. Leer lassen, wenn du %s nur auf diesem Rechner unter localhost nutzt.
+  en Without HTTPS the browser cannot encrypt. Leave empty if you only use %s on this computer at localhost.
+  zh 没有 HTTPS，浏览器就无法加密。如果只在本机通过 localhost 使用 %s，请留空。
+  es Sin HTTPS el navegador no puede cifrar. Déjalo vacío si solo usas %s en este equipo con localhost.
+domain_format
+  de Erwartet wird ein Name wie notes.example, ohne https:// davor.
+  en Enter a name like notes.example, without https:// in front.
+  zh 请输入类似 notes.example 的名称，前面不带 https://。
+  es Se espera un nombre como notes.example, sin https:// delante.
+domain_invalid
+  de Die Adresse ist ungültig.
+  en The address is not valid.
+  zh 地址无效。
+  es La dirección no es válida.
+domain_example
+  de Erwartet wird ein Name wie notes.example.
+  en Enter a name like notes.example.
+  zh 请输入类似 notes.example 的名称。
+  es Se espera un nombre como notes.example.
+user_exists
+  de Auf diesem Server gibt es schon einen Benutzer %s.
+  en There is already a user %s on this server.
+  zh 此服务器上已有用户 %s。
+  es En este servidor ya existe un usuario %s.
+user_alone
+  de Der Dienst braucht diesen Namen für sich allein.
+  en The service needs this name for itself.
+  zh 该服务需要独占此名称。
+  es El servicio necesita ese nombre solo para él.
+summary
+  de Das wird installiert
+  en This will be installed
+  zh 将要安装的内容
+  es Esto se va a instalar
+data_reused
+  de %s, vorhandene werden übernommen
+  en %s, existing data is kept
+  zh %s，保留现有数据
+  es %s, se conservan los existentes
+service_starts
+  de %s, startet mit dem Server
+  en %s, starts with the server
+  zh %s，随服务器启动
+  es %s, se inicia con el servidor
+user_plain
+  de %s, ohne Anmeldung und ohne Rootrechte
+  en %s, without login and without root rights
+  zh %s，不能登录，没有 root 权限
+  es %s, sin inicio de sesión ni permisos de root
+reachable
+  de Erreichbar unter
+  en Reachable at
+  zh 访问地址
+  es Accesible en
+reach_proxy
+  de 127.0.0.1:%s, nach außen über deinen Reverse Proxy
+  en 127.0.0.1:%s, from outside through your reverse proxy
+  zh 127.0.0.1:%s，外部通过你的反向代理访问
+  es 127.0.0.1:%s, desde fuera a través de tu proxy inverso
+reach_local
+  de http://localhost:%s, nur auf diesem Rechner
+  en http://localhost:%s, only on this computer
+  zh http://localhost:%s，仅限本机
+  es http://localhost:%s, solo en este equipo
+install_now
+  de Jetzt installieren?
+  en Install now?
+  zh 现在安装吗？
+  es ¿Instalar ahora?
+install
+  de installieren
+  en install
+  zh 安装
+  es instalar
+installing
+  de Installation läuft
+  en Installing
+  zh 正在安装
+  es Instalando
+add_user
+  de Benutzer %s anlegen
+  en Create user %s
+  zh 创建用户 %s
+  es Crear el usuario %s
+add_user_failed
+  de Der Benutzer ließ sich nicht anlegen.
+  en The user could not be created.
+  zh 无法创建用户。
+  es No se ha podido crear el usuario.
+add_data
+  de Datenordner anlegen
+  en Create data folder
+  zh 创建数据文件夹
+  es Crear la carpeta de datos
+program_fails
+  de Das Programm startet auf diesem System nicht.
+  en The program does not start on this system.
+  zh 程序无法在此系统上启动。
+  es El programa no arranca en este sistema.
+data_not_saved
+  de Die vorhandenen Daten ließen sich nicht sichern.
+  en The existing data could not be backed up.
+  zh 无法备份现有数据。
+  es No se ha podido hacer una copia de los datos existentes.
+add_data_failed
+  de Der Datenordner ließ sich nicht anlegen.
+  en The data folder could not be created.
+  zh 无法创建数据文件夹。
+  es No se ha podido crear la carpeta de datos.
+init_failed
+  de Der Datenordner ließ sich nicht einrichten.
+  en The data folder could not be set up.
+  zh 无法设置数据文件夹。
+  es No se ha podido configurar la carpeta de datos.
+add_service
+  de Dienst einrichten
+  en Set up service
+  zh 设置服务
+  es Configurar el servicio
+settings_failed
+  de Die Einstellungen ließen sich nicht speichern.
+  en The settings could not be saved.
+  zh 无法保存设置。
+  es No se han podido guardar los ajustes.
+add_service_failed
+  de Der Dienst ließ sich nicht einrichten.
+  en The service could not be set up.
+  zh 无法设置服务。
+  es No se ha podido configurar el servicio.
+start
+  de Starten und Antwort abwarten
+  en Start and wait for a response
+  zh 启动并等待响应
+  es Iniciar y esperar respuesta
+no_answer
+  de %s antwortet nicht.
+  en %s does not respond.
+  zh %s 没有响应。
+  es %s no responde.
+ready
+  de Fertig. %s läuft.
+  en Done. %s is running.
+  zh 完成。%s 正在运行。
+  es Listo. %s está en marcha.
+browser
+  de Weiter im Browser
+  en Continue in the browser
+  zh 在浏览器中继续
+  es Continúa en el navegador
+browser_account
+  de Weiter im Browser, mit deinem bisherigen Konto
+  en Continue in the browser with your existing account
+  zh 在浏览器中使用你现有的账户继续
+  es Continúa en el navegador con tu cuenta actual
+code
+  de Einrichtungscode
+  en Setup code
+  zh 设置代码
+  es Código de configuración
+code_note
+  de Gilt einmal und 30 Minuten lang. Leerzeichen kannst du weglassen. Neuer Code: sudo %s code
+  en Works once and for 30 minutes. You can leave out the spaces. New code: sudo %s code
+  zh 只能使用一次，30 分钟内有效。可以省略空格。获取新代码：sudo %s code
+  es Sirve una sola vez y durante 30 minutos. Puedes omitir los espacios. Nuevo código: sudo %s code
+caddy
+  de Eintrag für deinen Reverse Proxy, hier für Caddy:
+  en Entry for your reverse proxy, here for Caddy:
+  zh 反向代理的配置，以 Caddy 为例：
+  es Entrada para tu proxy inverso, aquí para Caddy:
+command_status
+  de Läuft alles?
+  en Is everything running?
+  zh 一切正常吗？
+  es ¿Funciona todo?
+command_backup
+  de Jetzt sichern
+  en Back up now
+  zh 立即备份
+  es Hacer una copia ahora
+
+# ---------------------------------------------------------------- existing installation
+
+existing
+  de %s ist hier schon installiert
+  en %s is already installed here
+  zh %s 已安装在此处
+  es %s ya está instalado aquí
+runs
+  de läuft
+  en running
+  zh 正在运行
+  es en marcha
+stopped
+  de läuft nicht
+  en not running
+  zh 未运行
+  es parado
+broken
+  de beschädigt
+  en damaged
+  zh 已损坏
+  es dañado
+installed
+  de Installiert
+  en Installed
+  zh 已安装
+  es Instalado
+available
+  de Verfügbar
+  en Available
+  zh 可用版本
+  es Disponible
+not_available
+  de nicht abrufbar
+  en cannot be retrieved
+  zh 无法获取
+  es no se puede consultar
+update_about
+  de Sichert vorher. Daten und Einstellungen bleiben.
+  en Backs up first. Data and settings are kept.
+  zh 先备份。数据和设置会保留。
+  es Antes hace una copia. Los datos y ajustes se conservan.
+apps_change
+  de Apps ändern
+  en Change apps
+  zh 更改应用
+  es Cambiar apps
+apps_change_about
+  de Apps hinzufügen oder ausschalten
+  en Add apps or switch them off
+  zh 添加或关闭应用
+  es Añadir o desactivar apps
+repair_about
+  de Programm und Dienst neu einrichten
+  en Set up program and service again
+  zh 重新设置程序和服务
+  es Volver a configurar programa y servicio
+remove_about
+  de Fragt nach, ob die Daten bleiben sollen
+  en Asks whether to keep the data
+  zh 会询问是否保留数据
+  es Pregunta si se conservan los datos
+lang_change
+  de Sprache ändern
+  en Change language
+  zh 更改语言
+  es Cambiar idioma
+lang_change_about
+  de Für die App, ihre Befehle und den Installer
+  en For the app, its commands and the installer
+  zh 用于应用、其命令和安装程序
+  es Para la app, sus comandos y el instalador
+lang_changed
+  de %s ist jetzt auf Deutsch.
+  en %s is now in English.
+  zh %s 现在使用中文。
+  es %s está ahora en español.
+choose_update
+  de Nummer tippen, oder Enter für Aktualisieren.
+  en Type a number, or press Enter to update.
+  zh 输入编号，或按 Enter 更新。
+  es Escribe un número, o pulsa Enter para actualizar.
+newest
+  de %s %s ist die neueste Version.
+  en %s %s is the latest version.
+  zh %s %s 已是最新版本。
+  es %s %s es la versión más reciente.
+no_data
+  de In %s liegen keine Daten von %s.
+  en %s contains no data of %s.
+  zh %s 中没有 %s 的数据。
+  es En %s no hay datos de %s.
+disk_mounted
+  de Ist die Festplatte eingehängt? Es wurde nichts geändert.
+  en Is the disk mounted? Nothing was changed.
+  zh 磁盘是否已挂载？未做任何更改。
+  es ¿Está montado el disco? No se ha cambiado nada.
+updating
+  de Aktualisierung läuft
+  en Updating
+  zh 正在更新
+  es Actualizando
+repairing
+  de Reparatur läuft
+  en Repairing
+  zh 正在修复
+  es Reparando
+backup
+  de Sicherung anlegen
+  en Create backup
+  zh 创建备份
+  es Crear copia de seguridad
+backup_skipped
+  de Sicherung übersprungen, das Programm startet nicht
+  en Backup skipped, the program does not start
+  zh 已跳过备份，程序无法启动
+  es Copia omitida, el programa no arranca
+backup_failed
+  de Die Sicherung ist fehlgeschlagen.
+  en The backup failed.
+  zh 备份失败。
+  es La copia de seguridad ha fallado.
+backup_needed
+  de Ohne Sicherung wird nicht aktualisiert. Es wurde nichts geändert.
+  en There is no update without a backup. Nothing was changed.
+  zh 没有备份就不会更新。未做任何更改。
+  es Sin copia de seguridad no se actualiza. No se ha cambiado nada.
+no_space
+  de Es ist kein Speicher mehr frei.
+  en There is no free disk space left.
+  zh 没有可用磁盘空间了。
+  es Ya no queda espacio libre.
+stop
+  de Dienst anhalten
+  en Stop service
+  zh 停止服务
+  es Detener el servicio
+stop_failed
+  de Der Dienst lässt sich nicht anhalten.
+  en The service cannot be stopped.
+  zh 无法停止服务。
+  es No se puede detener el servicio.
+state_not_saved
+  de Der bisherige Stand ließ sich nicht sichern.
+  en The current state could not be saved.
+  zh 无法保存当前状态。
+  es No se ha podido guardar el estado actual.
+replace
+  de Programm austauschen
+  en Replace program
+  zh 替换程序
+  es Sustituir el programa
+old_not_kept
+  de Das bisherige Programm ließ sich nicht aufheben.
+  en The previous program could not be kept.
+  zh 无法保留之前的程序。
+  es No se ha podido conservar el programa anterior.
+new_fails
+  de Das neue Programm startet auf diesem System nicht.
+  en The new program does not start on this system.
+  zh 新程序无法在此系统上启动。
+  es El programa nuevo no arranca en este sistema.
+folder_foreign
+  de Der Datenordner gehört jemand anderem.
+  en The data folder belongs to someone else.
+  zh 数据文件夹属于其他用户。
+  es La carpeta de datos pertenece a otra persona.
+database_failed
+  de Die Datenbank ließ sich nicht umstellen.
+  en The database could not be converted.
+  zh 无法转换数据库。
+  es No se ha podido adaptar la base de datos.
+
+# ---------------------------------------------------------------- removal
+
+remove_title
+  de %s entfernen
+  en Remove %s
+  zh 卸载 %s
+  es Desinstalar %s
+removed_label
+  de Wird entfernt
+  en Will be removed
+  zh 将被移除
+  es Se elimina
+removed_parts
+  de Programm, Dienst und Benutzer %s
+  en Program, service and user %s
+  zh 程序、服务和用户 %s
+  es Programa, servicio y usuario %s
+kept_label
+  de Bleibt erhalten
+  en Will be kept
+  zh 将被保留
+  es Se conserva
+keep
+  de Daten behalten
+  en Keep data
+  zh 保留数据
+  es Conservar datos
+keep_about
+  de Eine neue Installation findet sie wieder.
+  en A new installation will find it again.
+  zh 重新安装时可以找回。
+  es Una nueva instalación los encontrará.
+wipe
+  de Alles löschen
+  en Delete all
+  zh 全部删除
+  es Borrar todo
+wipe_about
+  de Auch die Sicherungen in diesem Ordner
+  en Including the backups in this folder
+  zh 包括此文件夹中的备份
+  es También las copias de esta carpeta
+choose_keep
+  de Nummer tippen, oder Enter für Daten behalten.
+  en Type a number, or press Enter to keep the data.
+  zh 输入编号，或按 Enter 保留数据。
+  es Escribe un número, o pulsa Enter para conservar los datos.
+wipe_warning
+  de Das lässt sich nicht rückgängig machen, auch nicht mit einem\nWiederherstellungsschlüssel. Zum Bestätigen %s eintippen.
+  en This cannot be undone, not even with a recovery key.\nType %s to confirm.
+  zh 此操作无法撤销，即使有恢复密钥也不行。\n请输入 %s 以确认。
+  es Esto no se puede deshacer, ni siquiera con una clave de\nrecuperación. Escribe %s para confirmar.
+wipe_word
+  de löschen
+  en delete
+  zh delete
+  es borrar
+confirmation
+  de Bestätigung
+  en Confirmation
+  zh 确认
+  es Confirmación
+wrong_word
+  de Das war nicht das Wort. An deinem Server wurde nichts geändert.
+  en That was not the word. Nothing was changed on your server.
+  zh 输入的内容不符。你的服务器未做任何更改。
+  es Esa no era la palabra. No se ha cambiado nada en tu servidor.
+not_data
+  de %s sieht nicht nach einem Datenordner von %s aus.
+  en %s does not look like a data folder of %s.
+  zh %s 看起来不是 %s 的数据文件夹。
+  es %s no parece una carpeta de datos de %s.
+remove_service
+  de Dienst entfernen
+  en Remove service
+  zh 移除服务
+  es Eliminar el servicio
+wipe_data
+  de Daten löschen
+  en Delete data
+  zh 删除数据
+  es Borrar los datos
+wipe_failed
+  de %s ließ sich nicht vollständig löschen.
+  en %s could not be deleted completely.
+  zh 无法完全删除 %s。
+  es No se ha podido borrar %s por completo.
+remove_rest
+  de Programm und Benutzer entfernen
+  en Remove program and user
+  zh 移除程序和用户
+  es Eliminar el programa y el usuario
+remove_user_failed
+  de Der Benutzer %s ließ sich nicht entfernen.
+  en The user %s could not be removed.
+  zh 无法移除用户 %s。
+  es No se ha podido eliminar el usuario %s.
+all_removed
+  de %s und alle Daten sind entfernt.
+  en %s and all data have been removed.
+  zh %s 和所有数据已移除。
+  es Se han eliminado %s y todos los datos.
+other_backups
+  de Sicherungen in anderen Ordnern sind noch da.
+  en Backups in other folders are still there.
+  zh 其他文件夹中的备份仍然存在。
+  es Las copias en otras carpetas siguen ahí.
+removed
+  de %s ist entfernt. Deine Daten liegen in %s.
+  en %s has been removed. Your data is in %s.
+  zh %s 已卸载。你的数据在 %s 中。
+  es %s se ha desinstalado. Tus datos están en %s.
+
+# ---------------------------------------------------------------- options
+
+usage
+  de Secure Rust %s installieren, aktualisieren oder entfernen.
+  en Install, update or remove Secure Rust %s.
+  zh 安装、更新或卸载 Secure Rust %s。
+  es Instalar, actualizar o desinstalar Secure Rust %s.
+options
+  de Optionen
+  en Options
+  zh 选项
+  es Opciones
+value_list
+  de LISTE
+  en LIST
+  zh LIST
+  es LISTA
+value_address
+  de ADRESSE
+  en ADDRESS
+  zh ADDRESS
+  es DIRECCION
+value_number
+  de ZAHL
+  en NUMBER
+  zh NUMBER
+  es NUMERO
+value_folder
+  de ORDNER
+  en FOLDER
+  zh FOLDER
+  es CARPETA
+value_language
+  de SPRACHE
+  en LANGUAGE
+  zh LANGUAGE
+  es IDIOMA
+option_apps
+  de z. B. notes,files. Ohne Angabe: alle
+  en e.g. notes,files. If left out: all
+  zh 例如 notes,files。省略则为全部
+  es p. ej. notes,files. Si se omite: todas
+option_domain
+  de Adresse, unter der %s erreichbar ist
+  en Address where %s can be reached
+  zh 访问 %s 的地址
+  es Dirección en la que se accede a %s
+option_default
+  de Standard: %s
+  en Default: %s
+  zh 默认：%s
+  es Por defecto: %s
+option_lang
+  de Sprache von App und Installer: de, en, zh oder es
+  en Language of app and installer: de, en, zh or es
+  zh 应用和安装程序的语言：de、en、zh 或 es
+  es Idioma de la app y del instalador: de, en, zh o es
+option_yes
+  de Nicht nachfragen, für Skripte
+  en Do not ask, for scripts
+  zh 不提问，用于脚本
+  es No preguntar, para scripts
+option_dry_run
+  de Nur anzeigen, nichts verändern
+  en Only show, change nothing
+  zh 仅显示，不做更改
+  es Solo mostrar, no cambiar nada
+option_uninstall
+  de Entfernen, die Daten bleiben
+  en Remove, the data is kept
+  zh 卸载，保留数据
+  es Desinstalar, los datos se conservan
+option_help
+  de Diese Hilfe
+  en This help
+  zh 显示此帮助
+  es Esta ayuda
+usage_unattended
+  de Ohne Rückfragen installieren
+  en Install without questions
+  zh 不提问直接安装
+  es Instalar sin preguntas
+usage_inspect
+  de Skript vorher ansehen
+  en Read the script first
+  zh 先查看脚本
+  es Ver antes el script
+missing_value
+  de Nach %s fehlt eine Angabe.
+  en A value is missing after %s.
+  zh %s 后面缺少值。
+  es Falta un valor después de %s.
+unknown_option
+  de Die Option %s gibt es nicht.
+  en There is no option %s.
+  zh 没有选项 %s。
+  es La opción %s no existe.
+see_help
+  de Alle Optionen zeigt --help.
+  en See all options with --help.
+  zh 使用 --help 查看所有选项。
+  es Con --help se ven todas las opciones.
+unknown_apps
+  de Diese Auswahl gibt es nicht: %s
+  en This selection does not exist: %s
+  zh 没有这个选择：%s
+  es Esta selección no existe: %s
+apps_possible
+  de Möglich sind, mit Komma getrennt: %s
+  en Possible, separated by commas: %s
+  zh 可选项，用逗号分隔：%s
+  es Posibles, separadas por comas: %s
+unknown_lang
+  de Diese Sprache gibt es nicht: %s
+  en This language is not available: %s
+  zh 不支持此语言：%s
+  es Este idioma no está disponible: %s
+langs_possible
+  de Möglich sind de, en, zh und es.
+  en Possible are de, en, zh and es.
+  zh 可选 de、en、zh 和 es。
+  es Son posibles de, en, zh y es.
+root_needed
+  de Dafür sind Rootrechte nötig.
+  en This needs root rights.
+  zh 此操作需要 root 权限。
+  es Para esto se necesitan permisos de root.
+use_sudo
+  de Starte das Skript mit sudo.
+  en Start the script with sudo.
+  zh 请使用 sudo 运行脚本。
+  es Inicia el script con sudo.
+no_work
+  de Es ließ sich kein Arbeitsordner anlegen.
+  en The working folder could not be created.
+  zh 无法创建工作文件夹。
+  es No se ha podido crear la carpeta de trabajo.
+already_installed
+  de %s ist schon installiert, die Daten liegen in %s.
+  en %s is already installed, the data is in %s.
+  zh %s 已安装，数据在 %s 中。
+  es %s ya está instalado, los datos están en %s.
+data_fixed
+  de Der Datenordner lässt sich nachträglich nicht ändern.
+  en The data folder cannot be changed afterwards.
+  zh 安装后无法更改数据文件夹。
+  es La carpeta de datos no se puede cambiar después.
+not_installed
+  de %s ist hier nicht installiert.
+  en %s is not installed here.
+  zh %s 未安装在此处。
+  es %s no está instalado aquí.

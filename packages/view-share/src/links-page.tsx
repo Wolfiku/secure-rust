@@ -1,12 +1,13 @@
 import { useStore, when } from '@sr/client';
 import { Link as PageLink, useAction, useTitle, useNavigate } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Dialog, Icon, Problem, toast } from '@sr/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { ENDINGS, address, contentText, openedText, span, type Link } from './link';
 import type { Shares } from './shares';
 
 const title = ({ meta, createdAt }: Link): string =>
-  meta?.name || `Ohne Namen, ${when(createdAt, { exact: true })}`;
+  meta?.name || t('Ohne Namen, {0}', when(createdAt, { exact: true }));
 
 export function LinksPage({ shares }: { shares: Shares }) {
   const navigate = useNavigate();
@@ -15,7 +16,7 @@ export function LinksPage({ shares }: { shares: Shares }) {
   const [removing, setRemoving] = useState<Link | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const { busy, error, run } = useAction();
-  useTitle('Meine Links');
+  useTitle(t('Meine Links'));
   // The numbers change when somebody opens a link, not when something happens here.
   useEffect(() => void shares.fresh.refresh(), []);
   useEffect(() => {
@@ -39,58 +40,62 @@ export function LinksPage({ shares }: { shares: Shares }) {
       {link.meta && (
         <Button
           kind="text"
-          aria-label={`${title(link)}: Link ${copied === link.share ? 'kopiert' : 'kopieren'}`}
+          aria-label={
+            copied === link.share
+              ? t('{0}: Link kopiert', title(link))
+              : t('{0}: Link kopieren', title(link))
+          }
           onClick={() => {
             navigator.clipboard.writeText(`${address(link.share)}#${link.meta!.secret}`).then(
               () => setCopied(link.share),
-              () => toast('Kopieren ist hier nicht erlaubt. Öffne den Link und markier ihn.'),
+              () => toast(t('Kopieren ist hier nicht erlaubt. Öffne den Link und markier ihn.')),
             );
           }}
         >
-          {copied === link.share ? 'Kopiert' : 'Kopieren'}
+          {copied === link.share ? t('Kopiert') : t('Kopieren')}
         </Button>
       )}
       <Button
         kind="text"
-        aria-label={`${title(link)}: Link löschen`}
+        aria-label={t('{0}: Link löschen', title(link))}
         onClick={() => setRemoving(link)}
       >
-        Löschen
+        {t('Löschen')}
       </Button>
     </div>
   );
-  const expires = (link: Link) => `in ${span((link.row?.expiresAt ?? 0) - Date.now())}`;
-  const opened = (link: Link) => (link.row ? openedText(link.row) : 'Unbekannt');
+  const expires = (link: Link) => t('in {0}', span((link.row?.expiresAt ?? 0) - Date.now()));
+  const opened = (link: Link) => (link.row ? openedText(link.row) : t('Unbekannt'));
   return (
     <div class="page share-page">
       <div class="page-head">
-        <h1 class="h1">Meine Links</h1>
+        <h1 class="h1">{t('Meine Links')}</h1>
         <Button kind="primary" onClick={() => navigate('/')}>
           <Icon name="plus" />
-          Neuer Link
+          {t('Neuer Link')}
         </Button>
       </div>
       <Problem>{error ?? problem}</Problem>
-      {!links && !problem && <p class="muted">Wird geladen.</p>}
+      {!links && !problem && <p class="muted">{t('Wird geladen.')}</p>}
       {links && active.length === 0 && ended.length === 0 && (
-        <p class="muted">Noch keine Links. Was du teilst, erscheint hier.</p>
+        <p class="muted">{t('Noch keine Links. Was du teilst, erscheint hier.')}</p>
       )}
       {links && (active.length > 0 || ended.length > 0) && (
         <section class="stack">
-          <h2 class="h2">Aktiv</h2>
+          <h2 class="h2">{t('Aktiv')}</h2>
           {active.length === 0 ? (
-            <p class="muted">Gerade ist kein Link aktiv.</p>
+            <p class="muted">{t('Gerade ist kein Link aktiv.')}</p>
           ) : (
             <>
               <table class="table">
                 <thead>
                   <tr>
-                    <th scope="col">Name</th>
-                    <th scope="col">Inhalt</th>
-                    <th scope="col">Geöffnet</th>
-                    <th scope="col">Verfällt</th>
+                    <th scope="col">{t('Name')}</th>
+                    <th scope="col">{t('Inhalt')}</th>
+                    <th scope="col">{t('Geöffnet')}</th>
+                    <th scope="col">{t('Verfällt')}</th>
                     <th scope="col" class="right">
-                      Link
+                      {t('Link')}
                     </th>
                   </tr>
                 </thead>
@@ -113,8 +118,8 @@ export function LinksPage({ shares }: { shares: Shares }) {
                       <span class="card-name">{name(link)}</span>
                       <span class="small">{contentText(link.meta)}</span>
                     </div>
-                    <span class="muted">Geöffnet: {opened(link)}</span>
-                    <span class="muted">Verfällt {expires(link)}</span>
+                    <span class="muted">{t('Geöffnet: {0}', opened(link))}</span>
+                    <span class="muted">{t('Verfällt {0}', expires(link))}</span>
                     {actions(link)}
                   </li>
                 ))}
@@ -126,19 +131,19 @@ export function LinksPage({ shares }: { shares: Shares }) {
       {ended.length > 0 && (
         <section class="stack">
           <div class="page-head">
-            <h2 class="h2">Abgelaufen</h2>
+            <h2 class="h2">{t('Abgelaufen')}</h2>
             <Button kind="text" busy={busy} onClick={() => void run(() => shares.clear())}>
-              Liste leeren
+              {t('Liste leeren')}
             </Button>
           </div>
           <table class="table">
             <thead>
               <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Inhalt</th>
-                <th scope="col">Geöffnet</th>
+                <th scope="col">{t('Name')}</th>
+                <th scope="col">{t('Inhalt')}</th>
+                <th scope="col">{t('Geöffnet')}</th>
                 <th scope="col" class="right">
-                  Grund
+                  {t('Grund')}
                 </th>
               </tr>
             </thead>
@@ -160,26 +165,29 @@ export function LinksPage({ shares }: { shares: Shares }) {
                   <span class="card-name">{title(link)}</span>
                   <span class="small">{contentText(link.meta)}</span>
                 </div>
-                <span class="muted">Geöffnet: {opened(link)}</span>
+                <span class="muted">{t('Geöffnet: {0}', opened(link))}</span>
                 <span class="muted">{ENDINGS[link.ending!]}</span>
               </li>
             ))}
           </ul>
           <p class="muted text-width">
-            Die Inhalte abgelaufener Links sind gelöscht. Hier stehen nur noch die Namen, und auch
-            die sind verschlüsselt.
+            {t(
+              'Die Inhalte abgelaufener Links sind gelöscht. Hier stehen nur noch die Namen, und auch die sind verschlüsselt.',
+            )}
           </p>
         </section>
       )}
       {removing && (
-        <Dialog title="Link löschen?" onClose={() => setRemoving(null)}>
+        <Dialog title={t('Link löschen?')} onClose={() => setRemoving(null)}>
           <p class="muted">
-            „{title(removing)}“ lässt sich danach nicht mehr öffnen, auch nicht von jemandem, der
-            den Link schon hat. Der Inhalt wird vom Server gelöscht.
+            {t(
+              '„{0}“ lässt sich danach nicht mehr öffnen, auch nicht von jemandem, der den Link schon hat. Der Inhalt wird vom Server gelöscht.',
+              title(removing),
+            )}
           </p>
           <Problem>{error}</Problem>
           <div class="actions">
-            <Button onClick={() => setRemoving(null)}>Abbrechen</Button>
+            <Button onClick={() => setRemoving(null)}>{t('Abbrechen')}</Button>
             <Button
               kind="primary"
               busy={busy}
@@ -190,7 +198,7 @@ export function LinksPage({ shares }: { shares: Shares }) {
                 })
               }
             >
-              Link löschen
+              {t('Link löschen')}
             </Button>
           </div>
         </Dialog>

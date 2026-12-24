@@ -57,4 +57,4 @@ Für jede Ansicht, die es betrifft:
 
 ## Später, nicht in der ersten Fassung
 
-Englische Oberfläche (Texte aber von Anfang an in eigenen Dateien halten), dunkles Farbschema, Anmeldung mit Passkey, Docker-Image, Teilen zwischen Benutzern, Volltextsuche über alle Apps, Import aus anderen Diensten.
+Sprache je Konto statt je Installation, dunkles Farbschema, Anmeldung mit Passkey, Docker-Image, Teilen zwischen Benutzern, Volltextsuche über alle Apps, Import aus anderen Diensten.

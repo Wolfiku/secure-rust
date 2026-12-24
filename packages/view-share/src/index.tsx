@@ -1,5 +1,6 @@
 import { mainRouter, takeFragment, type Session } from '@sr/client';
 import { BrandMark, type BrandInfo, type ModuleInfo, type NavItem } from '@sr/shell';
+import { t } from '@sr/text';
 import { ToastArea } from '@sr/ui';
 import { render } from 'preact';
 import { address, shareFromPath } from './link';
@@ -17,15 +18,15 @@ export type { Shares } from './shares';
 export const SHARE: ModuleInfo = {
   id: 'share',
   name: 'Share',
-  about: 'Links, die verfallen',
-  label: 'Links',
-  one: 'aktiver Link',
-  many: 'aktive Links',
+  about: t('Links, die verfallen'),
+  label: t('Links'),
+  one: '{0} aktiver Link',
+  many: '{0} aktive Links',
 };
 
 export const SHARE_NAV: NavItem[] = [
-  { path: '/', label: 'Teilen', icon: 'send', owns: ['/link/'] },
-  { path: '/links', label: 'Meine Links', icon: 'link' },
+  { path: '/', label: t('Teilen'), icon: 'send', owns: ['/link/'] },
+  { path: '/links', label: t('Meine Links'), icon: 'link' },
 ];
 
 const LINK = /^\/link\/([0-9a-f]{32})(\/vorschau)?$/;
@@ -51,7 +52,7 @@ export function receive(brand: BrandInfo): boolean {
   if (!location.pathname.startsWith('/s/')) return false;
   const share = shareFromPath(location.pathname);
   const secret = takeFragment();
-  document.title = `Für dich – Secure Rust ${brand.name}`;
+  document.title = `${t('Für dich')} – Secure Rust ${brand.name}`;
   // The same link pasted again changes only the part behind the #.
   addEventListener('hashchange', () => location.hash && location.reload());
   const target = document.getElementById('app');
@@ -81,12 +82,12 @@ export function LinkArt() {
   return (
     <div class="link-art" aria-hidden="true">
       <div>
-        <span>Das sieht der Server</span>
+        <span>{t('Das sieht der Server')}</span>
         <span class="mono">share.example/s/8fK2pQ9x</span>
       </div>
       <div>
         <span class="mono">#k7Rk2vLx0Zp9TfWc4HdYb1</span>
-        <span>Das bleibt im Browser</span>
+        <span>{t('Das bleibt im Browser')}</span>
       </div>
     </div>
   );

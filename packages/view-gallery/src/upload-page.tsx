@@ -1,5 +1,6 @@
 import { bytes, count, useStore, type EntryState } from '@sr/client';
 import { Link, useShell, useTitle } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Checkbox, FileDrop, Icon, Progress, Select } from '@sr/ui';
 import { useState } from 'preact/hooks';
 import { fromFile } from './archive';
@@ -18,7 +19,7 @@ export function UploadPage({ gallery, albumId }: { gallery: Gallery; albumId: st
   const autoLock = useStore(useShell().session.autoLock);
   const [album, setAlbum] = useState(albumId ?? '');
   const [removePlace, setRemovePlace] = useState(true);
-  useTitle('Hochladen');
+  useTitle(t('Hochladen'));
   const add = (files: File[]) => {
     uploads.add(files.map((file) => fromFile(file, removePlace, album ? [album] : [])));
   };
@@ -33,35 +34,39 @@ export function UploadPage({ gallery, albumId }: { gallery: Gallery; albumId: st
       <div class="upload-head">
         <Link to={from ? `/album/${from.id}` : '/'} class="button text back-link">
           <Icon name="back" />
-          {from?.name ?? 'Bilder'}
+          {from?.name ?? t('Bilder')}
         </Link>
-        <h1 class="h1">Hochladen</h1>
+        <h1 class="h1">{t('Hochladen')}</h1>
       </div>
       <FileDrop
-        title="Bilder hierher ziehen oder auswählen"
-        hint="JPEG, PNG, WebP, HEIC, bis 100 MB pro Bild"
+        title={t('Bilder hierher ziehen oder auswählen')}
+        hint={t('JPEG, PNG, WebP, HEIC, bis 100 MB pro Bild')}
         accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,.heic,.heif"
         onFiles={add}
       />
       <div class="upload-options">
         <div class="inline-field">
           <Select<string>
-            label="Album"
+            label={t('Album')}
             value={album}
             options={[
-              ['', 'Kein Album'],
+              ['', t('Kein Album')],
               ...albums.map(({ id, name }): [string, string] => [id, name]),
             ]}
             onValue={(id) => setAlbum(id)}
           />
         </div>
-        <Checkbox label="Standortdaten entfernen" checked={removePlace} onValue={setRemovePlace} />
+        <Checkbox
+          label={t('Standortdaten entfernen')}
+          checked={removePlace}
+          onValue={setRemovePlace}
+        />
       </div>
       {problem && (
         <div class="notice damaged" role="alert">
           <span>{problem}</span>
           <Button kind="text" onClick={() => uploads.retry()}>
-            Weiter versuchen
+            {t('Weiter versuchen')}
           </Button>
         </div>
       )}
@@ -69,18 +74,16 @@ export function UploadPage({ gallery, albumId }: { gallery: Gallery; albumId: st
         <section class="upload-list">
           <div class="page-head">
             <h2 class="h2">
-              <span role="status">
-                {saved} von {entries.length} gespeichert
-              </span>
+              <span role="status">{t('{0} von {1} gespeichert', saved, entries.length)}</span>
             </h2>
             {entries.length > 1 && uploads.active && (
               <Button kind="text" onClick={() => uploads.cancelAll()}>
-                Rest abbrechen
+                {t('Rest abbrechen')}
               </Button>
             )}
             {!uploads.active && (
               <Button kind="text" onClick={() => uploads.clearDone()}>
-                Liste leeren
+                {t('Liste leeren')}
               </Button>
             )}
           </div>
@@ -91,15 +94,23 @@ export function UploadPage({ gallery, albumId }: { gallery: Gallery; albumId: st
           </ul>
           {entries.length > shown.length && (
             <p class="muted">
-              Dazu {count(entries.length - shown.length, 'weiteres Bild', 'weitere Bilder')}.
+              {t(
+                'Dazu {0}.',
+                count(entries.length - shown.length, '{0} weiteres Bild', '{0} weitere Bilder'),
+              )}
             </p>
           )}
         </section>
       )}
       <p class="muted">
-        Lass dieses Fenster offen, bis alles gespeichert ist. Verschlüsselt wird auf deinem Gerät.
+        {t(
+          'Lass dieses Fenster offen, bis alles gespeichert ist. Verschlüsselt wird auf deinem Gerät.',
+        )}
         {uploads.active &&
-          ` Nach ${count(autoLock, 'Minute', 'Minuten')} ohne Eingabe sperrt sich die App. Angefangene Bilder laufen dann weiter, der Rest wartet auf dein Passwort.`}
+          t(
+            ' Nach {0} ohne Eingabe sperrt sich die App. Angefangene Bilder laufen dann weiter, der Rest wartet auf dein Passwort.',
+            count(autoLock, '{0} Minute', '{0} Minuten'),
+          )}
       </p>
     </div>
   );
@@ -108,15 +119,15 @@ export function UploadPage({ gallery, albumId }: { gallery: Gallery; albumId: st
 function describe(state: EntryState): string {
   switch (state.name) {
     case 'waiting':
-      return 'Wartet';
+      return t('Wartet');
     case 'preparing':
-      return 'Wird verschlüsselt';
+      return t('Wird verschlüsselt');
     case 'sending':
-      return state.offline ? 'Keine Verbindung, wartet' : 'Wird hochgeladen';
+      return state.offline ? t('Keine Verbindung, wartet') : t('Wird hochgeladen');
     case 'saved':
-      return state.note ? `Gespeichert, ${state.note}` : 'Gespeichert';
+      return state.note ? t('Gespeichert, {0}', state.note) : t('Gespeichert');
     case 'known':
-      return 'Schon vorhanden';
+      return t('Schon vorhanden');
     case 'failed':
       return state.message;
   }
@@ -148,13 +159,17 @@ function Row({ entry, gallery }: { entry: Entry; gallery: Gallery }) {
         <>
           {state.name === 'failed' && !state.final && (
             <Button kind="text" onClick={() => gallery.uploads.retry(entry)}>
-              Noch einmal
+              {t('Noch einmal')}
             </Button>
           )}
           <Button
             kind="text"
             square
-            aria-label={`${name} ${state.name === 'failed' ? 'aus der Liste nehmen' : 'abbrechen'}`}
+            aria-label={
+              state.name === 'failed'
+                ? t('{0} aus der Liste nehmen', name)
+                : t('{0} abbrechen', name)
+            }
             onClick={() => gallery.uploads.cancel(entry)}
           >
             <Icon name="close" size={18} />

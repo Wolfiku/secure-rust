@@ -8,6 +8,7 @@ import {
   useStore,
   when,
 } from '@sr/client';
+import { t } from '@sr/text';
 import { Button, Dialog, Input, Problem, Radio, Select, toast } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useShell, type AppDefinition } from './app';
@@ -17,16 +18,16 @@ export function AccountPage() {
   const { app, session } = useShell();
   const { busy, error, run } = useAction();
   const name = session.account.name;
-  useTitle('Konto');
+  useTitle(t('Konto'));
   return (
     <div class="page">
       <div class="page-head">
         <div>
-          <h1 class="h1">Konto</h1>
-          <p class="muted">Angemeldet als {name}</p>
+          <h1 class="h1">{t('Konto')}</h1>
+          <p class="muted">{t('Angemeldet als {0}', name)}</p>
         </div>
         <Button busy={busy} onClick={() => void run(() => session.logout())}>
-          Abmelden
+          {t('Abmelden')}
         </Button>
       </div>
       <Problem>{error}</Problem>
@@ -35,7 +36,7 @@ export function AccountPage() {
         <LockSection />
         <RecoverySection />
         <DevicesSection />
-        <Section title={app.data ? 'Deine Daten' : 'Konto löschen'} hint={app.texts.dataHint}>
+        <Section title={app.data ? t('Deine Daten') : t('Konto löschen')} hint={app.texts.dataHint}>
           <DataSection />
         </Section>
       </div>
@@ -50,7 +51,7 @@ function PasswordSection() {
   const [checked, setChecked] = useState(false);
   const { busy, error, run } = useAction();
   return (
-    <Section title="Passwort" hint={app.texts.passwordHint}>
+    <Section title={t('Passwort')} hint={app.texts.passwordHint}>
       <form
         class="narrow stack"
         onSubmit={(event) => {
@@ -62,7 +63,7 @@ function PasswordSection() {
             setCurrent('');
             setNext('');
             setChecked(false);
-            toast('Passwort geändert. Andere Geräte sind abgemeldet.');
+            toast(t('Passwort geändert. Andere Geräte sind abgemeldet.'));
           });
         }}
       >
@@ -77,7 +78,7 @@ function PasswordSection() {
         />
         <Problem>{error}</Problem>
         <Input
-          label="Aktuelles Passwort"
+          label={t('Aktuelles Passwort')}
           type="password"
           value={current}
           onValue={setCurrent}
@@ -85,7 +86,7 @@ function PasswordSection() {
           required
         />
         <Input
-          label="Neues Passwort"
+          label={t('Neues Passwort')}
           type="password"
           value={next}
           onValue={setNext}
@@ -95,7 +96,7 @@ function PasswordSection() {
         />
         <div>
           <Button kind="primary" type="submit" busy={busy}>
-            {busy ? 'Wird geändert' : 'Passwort ändern'}
+            {busy ? t('Wird geändert') : t('Passwort ändern')}
           </Button>
         </div>
       </form>
@@ -109,19 +110,19 @@ function LockSection() {
   const { error, run } = useAction();
   return (
     <Section
-      title="Automatisch sperren"
-      hint={app.texts.lockHint ?? 'Danach fragt die App wieder nach dem Passwort.'}
+      title={t('Automatisch sperren')}
+      hint={app.texts.lockHint ?? t('Danach fragt die App wieder nach dem Passwort.')}
     >
       <div class="narrow">
         <Select
-          label="Sperren nach"
+          label={t('Sperren nach')}
           value={minutes}
           options={LOCK_CHOICES.map((choice) => [choice, duration(choice)])}
           error={error}
           onValue={(choice) =>
             void run(async () => {
               await session.setAutoLock(choice);
-              toast('Gespeichert');
+              toast(t('Gespeichert'));
             })
           }
         />
@@ -158,7 +159,7 @@ export function PasswordDialog({
       >
         <Problem>{error}</Problem>
         <Input
-          label="Passwort"
+          label={t('Passwort')}
           type="password"
           value={password}
           onValue={setPassword}
@@ -167,7 +168,7 @@ export function PasswordDialog({
           required
         />
         <div class="actions">
-          <Button onClick={onClose}>Abbrechen</Button>
+          <Button onClick={onClose}>{t('Abbrechen')}</Button>
           <Button kind="primary" type="submit" busy={busy}>
             {confirm}
           </Button>
@@ -182,15 +183,17 @@ function RecoverySection() {
   const [asking, setAsking] = useState(false);
   return (
     <Section
-      title="Wiederherstellungsschlüssel"
-      hint="Ein neuer Schlüssel macht den alten ungültig."
+      title={t('Wiederherstellungsschlüssel')}
+      hint={t('Ein neuer Schlüssel macht den alten ungültig.')}
     >
-      <Button onClick={() => setAsking(true)}>Neuen Schlüssel erstellen</Button>
+      <Button onClick={() => setAsking(true)}>{t('Neuen Schlüssel erstellen')}</Button>
       {asking && (
         <PasswordDialog
-          title="Neuen Schlüssel erstellen"
-          text="Der bisherige Wiederherstellungsschlüssel gilt danach nicht mehr. Ältere Sicherungen des Servers lassen sich mit ihm weiterhin öffnen."
-          confirm="Schlüssel erstellen"
+          title={t('Neuen Schlüssel erstellen')}
+          text={t(
+            'Der bisherige Wiederherstellungsschlüssel gilt danach nicht mehr. Ältere Sicherungen des Servers lassen sich mit ihm weiterhin öffnen.',
+          )}
+          confirm={t('Schlüssel erstellen')}
           onConfirm={(password) => session.newRecoveryKey(password)}
           onClose={() => setAsking(false)}
         />
@@ -216,35 +219,35 @@ function DevicesSection() {
     });
   useEffect(() => void load(), []);
   return (
-    <Section title="Angemeldete Geräte">
+    <Section title={t('Angemeldete Geräte')}>
       <Problem>{problem ?? error}</Problem>
       <div class="rows">
         {/* Keeps the place, otherwise the buttons below move away under the pointer. */}
-        {!devices && !problem && <Row title="Wird geladen" />}
+        {!devices && !problem && <Row title={t('Wird geladen')} />}
         {devices?.map((device) => (
           <Row
             key={device.id}
-            title={device.device || 'Unbekanntes Gerät'}
+            title={device.device || t('Unbekanntes Gerät')}
             detail={
               device.current
-                ? 'Dieses Gerät'
-                : `Zuletzt aktiv ${lowerDay(when(device.lastSeen, { exact: true }))}`
+                ? t('Dieses Gerät')
+                : t('Zuletzt aktiv {0}', lowerDay(when(device.lastSeen, { exact: true })))
             }
           >
             {!device.current && (
               <Button
                 kind="text"
                 busy={busy}
-                aria-label={`${device.device} abmelden`}
+                aria-label={t('{0} abmelden', device.device)}
                 onClick={() =>
                   void run(async () => {
                     await api.delete(`/account/sessions/${device.id}`);
                     await load();
-                    toast(`${device.device} ist abgemeldet.`);
+                    toast(t('{0} ist abgemeldet.', device.device));
                   })
                 }
               >
-                Abmelden
+                {t('Abmelden')}
               </Button>
             )}
           </Row>
@@ -262,13 +265,13 @@ function DataSection() {
       {app.data ? (
         <DataActions data={app.data} onDelete={() => setDeleting(true)} />
       ) : (
-        <Button onClick={() => setDeleting(true)}>Konto löschen</Button>
+        <Button onClick={() => setDeleting(true)}>{t('Konto löschen')}</Button>
       )}
       {deleting && (
         <PasswordDialog
-          title="Konto endgültig löschen?"
+          title={t('Konto endgültig löschen?')}
           text={app.texts.deleteHint}
-          confirm="Konto löschen"
+          confirm={t('Konto löschen')}
           onConfirm={(password) => session.deleteAccount(password)}
           onClose={() => setDeleting(false)}
         />
@@ -288,9 +291,9 @@ function ImportDialog({
 }) {
   const [choice, setChoice] = useState(targets[0]?.[0] ?? '');
   return (
-    <Dialog title="Wohin importieren?" onClose={onClose}>
+    <Dialog title={t('Wohin importieren?')} onClose={onClose}>
       <fieldset class="choices">
-        <legend class="sr-only">Wohin importieren?</legend>
+        <legend class="sr-only">{t('Wohin importieren?')}</legend>
         {targets.map(([value, label, hint]) => (
           <Radio
             key={value}
@@ -303,9 +306,9 @@ function ImportDialog({
         ))}
       </fieldset>
       <div class="actions">
-        <Button onClick={onClose}>Abbrechen</Button>
+        <Button onClick={onClose}>{t('Abbrechen')}</Button>
         <Button kind="primary" onClick={() => onChoice(choice)}>
-          Dateien auswählen
+          {t('Dateien auswählen')}
         </Button>
       </div>
     </Dialog>
@@ -351,10 +354,10 @@ function DataActions({
           busy={busy}
           onClick={() => (data.importTargets ? setAsking(true) : files.current?.click())}
         >
-          Importieren
+          {t('Importieren')}
         </Button>
         <Button kind="text" onClick={onDelete}>
-          Konto löschen
+          {t('Konto löschen')}
         </Button>
       </div>
       <input
@@ -384,9 +387,11 @@ function DataActions({
       )}
       <p class="small" role="status">
         {progress
-          ? `${progress[0]} von ${progress[1]} verarbeitet`
+          ? t('{0} von {1} verarbeitet', progress[0], progress[1])
           : usage &&
-            `Belegt: ${bytes(usage.total)}${usage.quota === null ? '' : ` von ${bytes(usage.quota)}`}`}
+            (usage.quota === null
+              ? t('Belegt: {0}', bytes(usage.total))
+              : t('Belegt: {0} von {1}', bytes(usage.total), bytes(usage.quota)))}
       </p>
     </>
   );

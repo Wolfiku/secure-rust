@@ -14,6 +14,7 @@ import {
   type Session,
 } from '@sr/client';
 import type { Shareable } from '@sr/shell';
+import { t } from '@sr/text';
 import { toast } from '@sr/ui';
 import { Draft } from './draft';
 import {
@@ -49,9 +50,11 @@ export class FilesError extends Error {
 }
 
 export const REASONS: Record<NameError, string> = {
-  taken: 'Diesen Namen gibt es hier schon.',
-  gone: 'Diesen Ordner gibt es nicht mehr. Vielleicht wurde er auf einem anderen Gerät gelöscht.',
-  inside: 'Ein Ordner kann nicht in sich selbst liegen.',
+  taken: t('Diesen Namen gibt es hier schon.'),
+  gone: t(
+    'Diesen Ordner gibt es nicht mehr. Vielleicht wurde er auf einem anderen Gerät gelöscht.',
+  ),
+  inside: t('Ein Ordner kann nicht in sich selbst liegen.'),
 };
 
 /** All files and folders of the signed-in user and everything that can be done with them. */
@@ -335,7 +338,7 @@ export class Files {
     const [first] = nodes;
     const size = nodes.reduce((sum, { current }) => sum + (current?.size ?? 0), 0);
     return {
-      title: nodes.length === 1 ? first!.name : `${nodes.length} Dateien`,
+      title: nodes.length === 1 ? first!.name : t('{0} Dateien', nodes.length),
       content: {
         kind: 'files',
         size,
@@ -424,7 +427,7 @@ function clean(draft: Draft, now: number, keep: number): void {
 export function textFor(error: unknown): string {
   if (error instanceof FilesError) return REASONS[error.reason];
   if (error instanceof VaultError && error.code === 'too_large') {
-    return 'In diesem Ordner liegen zu viele Dateien. Verteile sie auf mehrere Ordner.';
+    return t('In diesem Ordner liegen zu viele Dateien. Verteile sie auf mehrere Ordner.');
   }
   return messageFor(error);
 }

@@ -1,5 +1,6 @@
 import { messageFor, useStore, when } from '@sr/client';
 import { Link, useNavigate } from '@sr/shell';
+import { t } from '@sr/text';
 import { Button, Dialog, Icon, Problem, toast } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { toggleBold } from './format';
@@ -31,12 +32,12 @@ export function useDraft(
 }
 
 const STATUS: Record<SaveState['name'], string> = {
-  saved: 'Verschlüsselt gespeichert',
-  waiting: 'Wird verschlüsselt',
-  saving: 'Wird verschlüsselt',
-  offline: 'Keine Verbindung, noch nicht gespeichert',
-  failed: 'Nicht gespeichert',
-  conflict: 'Nicht gespeichert, es gibt zwei Fassungen',
+  saved: t('Verschlüsselt gespeichert'),
+  waiting: t('Wird verschlüsselt'),
+  saving: t('Wird verschlüsselt'),
+  offline: t('Keine Verbindung, noch nicht gespeichert'),
+  failed: t('Nicht gespeichert'),
+  conflict: t('Nicht gespeichert, es gibt zwei Fassungen'),
 };
 
 export function Editor({
@@ -65,14 +66,14 @@ export function Editor({
   const finish = async () => {
     await draft.save();
     if (draft.state.value.name === 'conflict') return;
-    if (draft.unsaved) toast('Noch nicht gespeichert. Das wird nachgeholt, sobald es geht.');
+    if (draft.unsaved) toast(t('Noch nicht gespeichert. Das wird nachgeholt, sobald es geht.'));
     navigate(back());
   };
   const remove = async () => {
     try {
       await notes.remove(draft.id);
       navigate('/', { replace: true });
-      toast('Notiz gelöscht');
+      toast(t('Notiz gelöscht'));
     } catch (problem) {
       setError(messageFor(problem));
     }
@@ -80,17 +81,17 @@ export function Editor({
 
   return (
     <>
-      <h1 class="sr-only">{untouched ? 'Neue Notiz' : 'Notiz bearbeiten'}</h1>
+      <h1 class="sr-only">{untouched ? t('Neue Notiz') : t('Notiz bearbeiten')}</h1>
       <div class="note-head">
         <Link to={back()} class="button text note-back">
           <Icon name="back" />
-          <span>Notizen</span>
+          <span>{t('Notizen')}</span>
         </Link>
         <input
           ref={title}
           class="note-h1 editor-title"
-          aria-label="Titel"
-          placeholder="Titel"
+          aria-label={t('Titel')}
+          placeholder={t('Titel')}
           value={note.title}
           onInput={(event) => draft.change({ title: event.currentTarget.value })}
           onKeyDown={(event) => {
@@ -103,42 +104,42 @@ export function Editor({
           <Button
             square
             class="note-pin"
-            aria-label="Anheften"
+            aria-label={t('Anheften')}
             aria-pressed={note.pinned ? 'true' : 'false'}
-            title={note.pinned ? 'Nicht mehr anheften' : 'Anheften'}
+            title={note.pinned ? t('Nicht mehr anheften') : t('Anheften')}
             onClick={() => draft.change({ pinned: !note.pinned })}
           >
             <Icon name="pin" />
           </Button>
-          <Button square aria-label="Notiz löschen" onClick={() => setDeleting(true)}>
+          <Button square aria-label={t('Notiz löschen')} onClick={() => setDeleting(true)}>
             <Icon name="trash" />
           </Button>
           <Button kind="primary" onClick={() => void finish()}>
-            Fertig
+            {t('Fertig')}
           </Button>
         </div>
       </div>
       {deleting && (
         <div class="bar" role="alert">
-          <span>Notiz endgültig löschen?</span>
-          <Button onClick={() => setDeleting(false)}>Abbrechen</Button>
+          <span>{t('Notiz endgültig löschen?')}</span>
+          <Button onClick={() => setDeleting(false)}>{t('Abbrechen')}</Button>
           <Button kind="primary" onClick={() => void remove()}>
-            Löschen
+            {t('Löschen')}
           </Button>
         </div>
       )}
       <Problem>{error ?? (state.name === 'failed' ? state.message : null)}</Problem>
       <div class="note-date muted">
-        {!untouched && <span>Zuletzt geändert: {when(updatedAt)}</span>}
+        {!untouched && <span>{t('Zuletzt geändert: {0}', when(updatedAt))}</span>}
         <span class="editor-status" role="status">
           <Icon name="lock" size={16} />
-          <span>{untouched ? 'Wird beim Tippen verschlüsselt' : STATUS[state.name]}</span>
+          <span>{untouched ? t('Wird beim Tippen verschlüsselt') : STATUS[state.name]}</span>
         </span>
       </div>
       <textarea
         ref={area}
         class="editor-text"
-        aria-label="Text der Notiz"
+        aria-label={t('Text der Notiz')}
         value={note.text}
         onInput={(event) => draft.change({ text: event.currentTarget.value })}
         onKeyDown={(event) => {
@@ -164,31 +165,32 @@ function Conflict({
   onChoice(choice: 'mine' | 'theirs' | 'both'): Promise<void>;
 }) {
   const versions = [
-    ['mine', 'Von diesem Gerät', mine],
-    ['theirs', 'Vom anderen Gerät', theirs],
+    ['mine', t('Von diesem Gerät'), mine],
+    ['theirs', t('Vom anderen Gerät'), theirs],
   ] as const;
   return (
-    <Dialog title="Zwei Fassungen dieser Notiz" wide onClose={() => void onChoice('both')}>
+    <Dialog title={t('Zwei Fassungen dieser Notiz')} wide onClose={() => void onChoice('both')}>
       <p class="muted">
-        Die Notiz wurde gleichzeitig auf einem anderen Gerät geändert. Wähle, welche Fassung bleibt,
-        oder behalte beide als getrennte Notizen.
+        {t(
+          'Die Notiz wurde gleichzeitig auf einem anderen Gerät geändert. Wähle, welche Fassung bleibt, oder behalte beide als getrennte Notizen.',
+        )}
       </p>
       <div class="versions">
         {versions.map(([key, label, note]) => (
           <section key={key} aria-label={label}>
             <h3>{label}</h3>
             <div class="version" tabIndex={0}>
-              <strong>{note.title || 'Ohne Titel'}</strong>
+              <strong>{note.title || t('Ohne Titel')}</strong>
               {'\n\n'}
               {note.text}
             </div>
-            <Button onClick={() => void onChoice(key)}>Nur diese behalten</Button>
+            <Button onClick={() => void onChoice(key)}>{t('Nur diese behalten')}</Button>
           </section>
         ))}
       </div>
       <div class="actions">
         <Button kind="primary" onClick={() => void onChoice('both')}>
-          Beide behalten
+          {t('Beide behalten')}
         </Button>
       </div>
     </Dialog>

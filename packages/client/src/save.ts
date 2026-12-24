@@ -1,3 +1,5 @@
+import { t } from '@sr/text';
+
 /** Offers content to the browser as a download. */
 export function saveFile(name: string, content: BlobPart, type: string): void {
   const url = URL.createObjectURL(new Blob([content], { type }));
@@ -25,7 +27,7 @@ export function safeName(name: string, fallback: string): string {
 }
 
 /** Keeps the ending of names that somebody else has chosen. */
-export function fileName(name: string, fallback = 'datei'): string {
+export function fileName(name: string, fallback = t('datei')): string {
   const ending = /\.[\p{L}\p{N}_-]{1,12}$/u.exec(name)?.[0] ?? '';
   return safeName(name.slice(0, name.length - ending.length), fallback) + ending;
 }

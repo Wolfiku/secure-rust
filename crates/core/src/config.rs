@@ -1,3 +1,4 @@
+use crate::language::say;
 use serde::{Deserialize, Serialize};
 use std::{
     net::IpAddr,
@@ -39,13 +40,31 @@ impl Config {
 
     pub fn load(data: &Path) -> Result<Self, String> {
         let path = data.join("config.toml");
-        let text = std::fs::read_to_string(&path)
-            .map_err(|error| format!("{} ist nicht lesbar: {error}", path.display()))?;
-        let mut config: Self = toml::from_str(&text)
-            .map_err(|error| format!("{} ist fehlerhaft: {error}", path.display()))?;
+        let file = path.display();
+        let text = std::fs::read_to_string(&path).map_err(|error| {
+            say!(
+                "{file} ist nicht lesbar: {error}",
+                "{file} cannot be read: {error}",
+                "无法读取 {file}：{error}",
+                "No se puede leer {file}: {error}"
+            )
+        })?;
+        let mut config: Self = toml::from_str(&text).map_err(|error| {
+            say!(
+                "{file} ist fehlerhaft: {error}",
+                "{file} is faulty: {error}",
+                "{file} 有错误：{error}",
+                "{file} tiene errores: {error}"
+            )
+        })?;
         config.data = data.into();
         if !config.domain.is_empty() && !valid_domain(&config.domain) {
-            return Err(format!("Ungültige Adresse in {}", path.display()));
+            return Err(say!(
+                "Ungültige Adresse in {file}",
+                "Invalid address in {file}",
+                "{file} 中的地址无效",
+                "Dirección no válida en {file}"
+            ));
         }
         Ok(config)
     }

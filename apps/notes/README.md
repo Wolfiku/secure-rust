@@ -25,6 +25,8 @@ Private Notizen auf dem eigenen Server. Titel und Text werden im Browser verschl
 curl -fsSL https://wolfikuproduction.de/srt/notes/install.sh | sudo sh
 ```
 
+Der Installer fragt am Anfang nach der Sprache: Deutsch, Englisch, Chinesisch oder Spanisch. Sie gilt für die ganze App, ihre Befehle und den Installer. Zum Ändern den Installer noch einmal starten und „Sprache ändern“ wählen.
+
 Das Skript prüft zuerst dein System und zeigt, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Am Ende steht ein Einrichtungscode, mit dem du im Browser das erste Konto anlegst. Er gilt 30 Minuten, einen neuen gibt es mit `sudo srn code`.
 
 Eintrag für Caddy:

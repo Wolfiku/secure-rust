@@ -8,6 +8,7 @@ import {
   type Importable,
   type ZipSource,
 } from '@sr/client';
+import { t } from '@sr/text';
 import type { Files } from './files';
 import { ROOT, freeName, nameKey, type FileNode, type FolderNode, type Node } from './model';
 import type { Incoming, Policy } from './uploads';
@@ -15,7 +16,7 @@ import type { Incoming, Policy } from './uploads';
 /** Plain archives end at 4 GB. Whatever comes near that is saved on its own. */
 const ALONE_FROM = 2_000_000_000;
 
-const files = (amount: number): string => count(amount, 'Datei', 'Dateien');
+const files = (amount: number): string => count(amount, '{0} Datei', '{0} Dateien');
 
 /** Files and folders with everything in them. */
 export function collectNodes(store: Files, nodes: Node[], root = ''): Collected {
@@ -27,7 +28,7 @@ export function collectNodes(store: Files, nodes: Node[], root = ''): Collected 
     const taken = new Set<string>();
     for (const node of list) {
       if (node.kind === 'folder') {
-        const path = `${prefix}${uniqueName(safeName(node.name, 'Ordner'), taken)}/`;
+        const path = `${prefix}${uniqueName(safeName(node.name, t('Ordner')), taken)}/`;
         const children = [...node.folders, ...node.files];
         if (children.length === 0) {
           const open = () => Promise.resolve(new Blob([]));
@@ -66,7 +67,7 @@ export function collectNodes(store: Files, nodes: Node[], root = ''): Collected 
       const parts: string[] = [];
       if (sources.length > 0) {
         const amount = sources.filter(({ path }) => !path.endsWith('/')).length - damaged;
-        parts.push(`${files(amount)} exportiert.`);
+        parts.push(t('{0} exportiert.', files(amount)));
       }
       for (const file of large) {
         try {
@@ -75,8 +76,9 @@ export function collectNodes(store: Files, nodes: Node[], root = ''): Collected 
           damaged++;
         }
       }
-      if (large.length > 0) parts.push(`${files(large.length)} über 2 GB einzeln gespeichert.`);
-      if (damaged > 0) parts.push(`Nicht lesbar: ${files(damaged)}.`);
+      if (large.length > 0)
+        parts.push(t('{0} über 2 GB einzeln gespeichert.', files(large.length)));
+      if (damaged > 0) parts.push(t('Nicht lesbar: {0}.', files(damaged)));
       return parts.join(' ');
     },
   };

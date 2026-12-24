@@ -823,6 +823,17 @@
 }
 
 @container frame (max-width: 360px) {
+  /* Five words side by side, longer in some languages than in others. */
+  .nav {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+
+  .nav a {
+    padding: 0 2px;
+    font-size: 12px;
+  }
+
   .top {
     gap: 12px;
   }

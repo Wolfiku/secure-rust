@@ -4,4 +4,4 @@
 
 - [ ] Die Prüfungen aus `CONTRIBUTING.md` laufen ohne Fehler
 - [ ] Verschlüsselung und Datenformat sind unverändert, oder die Änderung ist abgesprochen
-- [ ] Neue Texte sind auf Deutsch mit Du-Anrede
+- [ ] Neue Texte gibt es auf Deutsch mit Du-Anrede, Englisch, Chinesisch und Spanisch
