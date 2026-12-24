@@ -27,7 +27,7 @@ Papierkorb und frühere Versionen räumt dein Browser auf, denn der Server weiß
 ## Installieren
 
 ```sh
-curl -fsSL https://wolfikuproduction.de/tools/files/install.sh | sudo sh
+curl -fsSL https://wolfikuproduction.de/srt/files/install.sh | sudo sh
 ```
 
 Das Skript prüft zuerst dein System und zeigt, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Am Ende steht ein Einrichtungscode, mit dem du im Browser das erste Konto anlegst. Er gilt 30 Minuten, einen neuen gibt es mit `sudo srf code`.

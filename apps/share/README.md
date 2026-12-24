@@ -25,7 +25,7 @@ Ist ein Link verbraucht, bleiben Dateien noch bis zu einer Stunde auf dem Server
 ## Installieren
 
 ```sh
-curl -fsSL https://wolfikuproduction.de/tools/share/install.sh | sudo sh
+curl -fsSL https://wolfikuproduction.de/srt/share/install.sh | sudo sh
 ```
 
 Das Skript prüft zuerst dein System und zeigt, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Am Ende steht ein Einrichtungscode, mit dem du im Browser das erste Konto anlegst. Er gilt 30 Minuten, einen neuen gibt es mit `sudo srs code`.

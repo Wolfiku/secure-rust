@@ -4,11 +4,11 @@ Alle fünf Programme bekommen einen Installer mit gleichem Ablauf. Es gibt eine 
 
 | Programm | Kürzel | Port | Datenordner | Befehl |
 |---|---|---|---|---|
-| Notes | `srn` | 8421 | `/var/lib/srn` | `curl -fsSL https://wolfikuproduction.de/tools/notes/install.sh \| sudo sh` |
-| Gallery | `srg` | 8422 | `/var/lib/srg` | `curl -fsSL https://wolfikuproduction.de/tools/gallery/install.sh \| sudo sh` |
-| Share | `srs` | 8423 | `/var/lib/srs` | `curl -fsSL https://wolfikuproduction.de/tools/share/install.sh \| sudo sh` |
-| Files | `srf` | 8424 | `/var/lib/srf` | `curl -fsSL https://wolfikuproduction.de/tools/files/install.sh \| sudo sh` |
-| Tools | `srt` | 8420 | `/var/lib/srt` | `curl -fsSL https://wolfikuproduction.de/tools/install.sh \| sudo sh` |
+| Notes | `srn` | 8421 | `/var/lib/srn` | `curl -fsSL https://wolfikuproduction.de/srt/notes/install.sh \| sudo sh` |
+| Gallery | `srg` | 8422 | `/var/lib/srg` | `curl -fsSL https://wolfikuproduction.de/srt/gallery/install.sh \| sudo sh` |
+| Share | `srs` | 8423 | `/var/lib/srs` | `curl -fsSL https://wolfikuproduction.de/srt/share/install.sh \| sudo sh` |
+| Files | `srf` | 8424 | `/var/lib/srf` | `curl -fsSL https://wolfikuproduction.de/srt/files/install.sh \| sudo sh` |
+| Tools | `srt` | 8420 | `/var/lib/srt` | `curl -fsSL https://wolfikuproduction.de/srt/install.sh \| sudo sh` |
 
 Aus dem Kürzel ergeben sich Programm (`/usr/local/bin/<kürzel>`), Dienst (`<kürzel>.service`) und Systembenutzer.
 
@@ -59,4 +59,4 @@ In Wegwerf-Umgebungen mit laufendem systemd, gegen einen lokalen Webserver statt
 
 ## Ergebnis für die Website
 
-`dist/website/tools/` mit `install.sh`, `notes/install.sh`, `gallery/install.sh`, `share/install.sh` und `files/install.sh`. Der Nutzer legt sie neben die fertige Download-Seite. Die Seite selbst ist nicht Teil dieses Auftrags.
+`dist/website/srt/` mit `install.sh`, `notes/install.sh`, `gallery/install.sh`, `share/install.sh` und `files/install.sh`. Der Nutzer legt sie neben die fertige Download-Seite. Die Seite selbst ist nicht Teil dieses Auftrags.

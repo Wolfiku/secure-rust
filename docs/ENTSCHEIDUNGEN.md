@@ -70,3 +70,4 @@
 | 2026-12-24 | `useradd` und `userdel` laufen im Installer ohne Unterbrechung durch Strg+C | Mittendrin beendet lassen sie Sperrdateien in `/etc` zurück |
 | 2026-12-24 | Ein Repository `secure-rust` für alle fünf Programme, Lizenz bleibt MIT | Sie teilen sich Kern, Version und Veröffentlichung, und jeder soll sie frei selbst betreiben können |
 | 2026-12-24 | „Lesbar / Auf dem Server“, Formatierungsleiste und Bildgröße entfernt, Schreiben neben der Liste, Favoriten als eigener Punkt, Ziehen in Ordner | Wunsch des Nutzers nach dem Ausprobieren, Einzelheiten in `VERBESSERUNGEN.md` |
+| 2026-12-24 | Website und Installer liegen unter `wolfikuproduction.de/srt` statt `/tools` | Wunsch des Nutzers |

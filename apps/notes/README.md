@@ -22,7 +22,7 @@ Private Notizen auf dem eigenen Server. Titel und Text werden im Browser verschl
 ## Installieren
 
 ```sh
-curl -fsSL https://wolfikuproduction.de/tools/notes/install.sh | sudo sh
+curl -fsSL https://wolfikuproduction.de/srt/notes/install.sh | sudo sh
 ```
 
 Das Skript prüft zuerst dein System und zeigt, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Am Ende steht ein Einrichtungscode, mit dem du im Browser das erste Konto anlegst. Er gilt 30 Minuten, einen neuen gibt es mit `sudo srn code`.

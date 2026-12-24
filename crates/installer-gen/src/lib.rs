@@ -24,7 +24,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Notes",
         short: "srn",
         port: 8421,
-        path: "tools/notes",
+        path: "srt/notes",
         apps: "",
     },
     Program {
@@ -32,7 +32,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Gallery",
         short: "srg",
         port: 8422,
-        path: "tools/gallery",
+        path: "srt/gallery",
         apps: "",
     },
     Program {
@@ -40,7 +40,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Share",
         short: "srs",
         port: 8423,
-        path: "tools/share",
+        path: "srt/share",
         apps: "",
     },
     Program {
@@ -48,7 +48,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Files",
         short: "srf",
         port: 8424,
-        path: "tools/files",
+        path: "srt/files",
         apps: "",
     },
     Program {
@@ -56,7 +56,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Tools",
         short: "srt",
         port: 8420,
-        path: "tools",
+        path: "srt",
         apps: "notes gallery share files",
     },
 ];

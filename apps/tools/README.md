@@ -24,7 +24,7 @@ Notes, Gallery, Share und Files in einem Programm: ein Login, ein Schlüssel, ei
 ## Installieren
 
 ```sh
-curl -fsSL https://wolfikuproduction.de/tools/install.sh | sudo sh
+curl -fsSL https://wolfikuproduction.de/srt/install.sh | sudo sh
 ```
 
 Das Skript prüft zuerst dein System, fragt nach den Apps und zeigt, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Am Ende steht ein Einrichtungscode, mit dem du im Browser das erste Konto anlegst. Er gilt 30 Minuten, einen neuen gibt es mit `sudo srt code`.

@@ -32,9 +32,9 @@ BOXES = Path("/srv/boxes")
 RELEASES = Path("/srv/releases")
 OLD, NEW = (INPUT / "versions").read_text().split()
 BROKEN = re.sub(r"\d+$", lambda m: str(int(m[0]) + 2), OLD)
-APPS = {"srn": ("Notes", 8421, "tools/notes"), "srg": ("Gallery", 8422, "tools/gallery"),
-        "srs": ("Share", 8423, "tools/share"), "srf": ("Files", 8424, "tools/files"),
-        "srt": ("Tools", 8420, "tools")}
+APPS = {"srn": ("Notes", 8421, "srt/notes"), "srg": ("Gallery", 8422, "srt/gallery"),
+        "srs": ("Share", 8423, "srt/share"), "srf": ("Files", 8424, "srt/files"),
+        "srt": ("Tools", 8420, "srt")}
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[=>]")
 
 
@@ -605,7 +605,7 @@ def small_things(box):
     for wrong in ("--port 80", "--port abc", "--domain 'a b'", "--data relativ", "--data /etc", "--data /home/x", "--quatsch", "--port"):
         done = box.install("srn", f"--yes {wrong}", check=False)
         need(done.returncode != 0 and "Fehler" in done.stderr, f"accepted: {wrong}", done.stdout)
-    url = f"http://{box.address}:8000/tools/notes/install.sh"
+    url = f"http://{box.address}:8000/srt/notes/install.sh"
     cut = box.sh(f"curl -fsSL {url} | head -c 30000 | sh -s -- --yes", check=False)
     need("Fertig" not in cut.stdout, "half a script did something", cut.stdout)
     box.same(clean, "something changed")

@@ -30,7 +30,7 @@ Brauchst du nur eine App, nimm das einzelne Programm. Sonst nimm Tools. Eine vor
 Du brauchst Debian oder Ubuntu mit systemd auf x86_64 oder aarch64, dazu `curl` und `openssl`. Für den Zugriff von anderen Geräten braucht der Server eine Adresse mit HTTPS.
 
 ```sh
-curl -fsSL https://wolfikuproduction.de/tools/install.sh | sudo sh
+curl -fsSL https://wolfikuproduction.de/srt/install.sh | sudo sh
 ```
 
 Das Skript zeigt zuerst, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Die Programme sind signiert, ohne gültige Signatur wird nichts installiert. Die Befehle für die einzelnen Apps stehen in ihren READMEs.

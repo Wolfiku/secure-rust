@@ -137,6 +137,7 @@ Am 2026-12-23 und 2026-12-24 auf Windows 11:
 - WebKit im Test überspringt Links mit der Tabulatortaste, wie Safari ohne die passende Einstellung. Links bekommen dort den Fokus im Test direkt.
 - Gallery mit 5.000 Bildern: Der erste Lauf blieb nach 5 Minuten stehen, weil sich die App wie vorgesehen sperrte. Der Test stellt die Sperrzeit jetzt auf 60 Minuten. Mit 500 Bildern bestanden.
 - Alle Apps auf einem echten Handy. Geprüft sind 390 und 320 Pixel Breite im Browser.
+- Installertests seit dem Wechsel der Adresse auf `/srt`: nicht noch einmal gelaufen. Geändert hat sich nur der Pfad, die erzeugten Skripte sind mit `sh -n` geprüft.
 - HEIC-Vorschau in echtem Safari.
 - Files: große Downloads in Safari und auf dem iPhone. Dort läuft der ganze Inhalt durch den Arbeitsspeicher.
 - Files: Tonvorschau in WebKit. Die Testfassung unter Windows spielt keinen Ton ab.
