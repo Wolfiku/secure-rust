@@ -1,12 +1,38 @@
-import { count, navigate, type Session } from '@sr/client';
+import {
+  count,
+  mainRouter,
+  saveCollected,
+  type Collected,
+  type Importable,
+  type Session,
+} from '@sr/client';
+import type { ModuleInfo, NavItem } from '@sr/shell';
 import './gallery.css';
 import { AlbumsPage } from './albums';
-import { exportPhotos, importPhotos } from './archive';
+import { collectPhotos, importPhotos } from './archive';
 import { EditorPage } from './editor';
 import { Gallery } from './gallery';
 import { PhotosPage } from './photos';
 import { UploadPage } from './upload-page';
 import { ViewerPage } from './viewer';
+
+export type { Gallery } from './gallery';
+export { Thumb } from './grid';
+export { dayOf, monthSpan } from './model';
+
+export const GALLERY: ModuleInfo = {
+  id: 'gallery',
+  name: 'Gallery',
+  about: 'Bilder und Alben',
+  label: 'Bilder',
+  one: 'Bild',
+  many: 'Bilder',
+};
+
+export const GALLERY_NAV: NavItem[] = [
+  { path: '/', label: 'Bilder', icon: 'image', owns: ['/bild/', '/hochladen'] },
+  { path: '/alben', label: 'Alben', icon: 'album', owns: ['/album/'] },
+];
 
 const ID = '([0-9a-f]{32})';
 const PHOTO = new RegExp(`^/(?:bild|album/${ID})/${ID}(/bearbeiten)?$`);
@@ -14,10 +40,16 @@ const ALBUM = new RegExp(`^/album/${ID}$`);
 const UPLOAD = new RegExp(`^/hochladen(?:/${ID})?$`);
 
 /** Everything Gallery brings along, used by the app itself and by Tools. */
-export function createGallery(session: Session) {
+export function createGallery(session: Session, router = mainRouter) {
   const gallery = new Gallery(session);
+  const collect = async (folder = ''): Promise<Collected | null> => {
+    await gallery.collection.sync();
+    const { photos } = gallery.library.value;
+    return photos.length > 0 ? collectPhotos(gallery, photos, folder) : null;
+  };
   return {
     gallery,
+    collect,
     isBare: (path: string): boolean => PHOTO.test(path),
     view(path: string) {
       const photo = PHOTO.exec(path);
@@ -35,14 +67,14 @@ export function createGallery(session: Session) {
       return <PhotosPage key={album ?? ''} gallery={gallery} albumId={album} />;
     },
     async exportAll(progress: (done: number, total: number) => void): Promise<string> {
-      await gallery.collection.sync();
-      const { photos } = gallery.library.value;
-      if (photos.length === 0) return 'Es gibt noch keine Bilder zum Exportieren.';
-      return exportPhotos(gallery, photos, 'gallery', progress);
+      const part = await collect();
+      if (!part) return 'Es gibt noch keine Bilder zum Exportieren.';
+      return saveCollected('gallery', [part], progress);
     },
-    async importFiles(files: File[]): Promise<string> {
-      const { added, skipped } = await importPhotos(gallery, files);
-      if (added > 0) navigate('/hochladen');
+    /** Leads to the uploads unless `show` is false. */
+    async importFiles(sources: Importable[], show = true): Promise<string> {
+      const { added, skipped } = await importPhotos(gallery, sources);
+      if (added > 0 && show) router.navigate('/hochladen');
       const text = `${count(added, 'Bild wird', 'Bilder werden')} hochgeladen.`;
       return skipped > 0 ? `${text} ${count(skipped, 'Datei', 'Dateien')} übersprungen.` : text;
     },

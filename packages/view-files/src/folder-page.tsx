@@ -1,9 +1,9 @@
-import { bytes, count, messageFor, navigate, useStore, when, type Stored } from '@sr/client';
-import { Link, useAction, useTitle } from '@sr/shell';
+import { bytes, count, messageFor, saveCollected, useStore, when, type Stored } from '@sr/client';
+import { Link, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
 import { Button, Dialog, Icon, Input, Problem, SearchField, Segment, toast } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { exportNodes, follow, fromFile, readDrop } from './archive';
+import { collectNodes, follow, fromFile, readDrop } from './archive';
 import { ConflictDialog, MoveDialog, RenameDialog } from './dialogs';
 import { textFor, type Files } from './files';
 import {
@@ -40,6 +40,8 @@ const changedAt = (node: Node): number =>
   node.kind === 'folder' ? node.at : (node.current?.modified ?? 0);
 
 export function FolderPage({ files, id }: { files: Files; id: string }) {
+  const navigate = useNavigate();
+  const pane = usePane();
   const tree = useStore(files.tree);
   const query = useStore(files.query);
   const loaded = useStore(files.collection.loaded);
@@ -69,13 +71,9 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
 
   const none = () => setSelected(new Set());
 
-  useEffect(() => {
-    const end = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) none();
-    };
-    addEventListener('keydown', end);
-    return () => removeEventListener('keydown', end);
-  }, []);
+  useKeys((event) => {
+    if (event.key === 'Escape') none();
+  });
 
   /** Asks first if something would get into the way of what is there. */
   const take = (sources: Incoming[]) => {
@@ -104,7 +102,8 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
 
   useEffect(() => {
     if (!writable) return;
-    const has = (event: DragEvent) => event.dataTransfer?.types.includes('Files');
+    const has = (event: DragEvent) =>
+      event.dataTransfer?.types.includes('Files') && pane.contains(event.target);
     const enter = (event: DragEvent) => {
       if (has(event)) setOver(++depth.current > 0);
     };
@@ -186,6 +185,7 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
         <Interrupted files={files} list={cut} />
         {id === ROOT && tree.unknown.length > 0 && <Unknown files={files} />}
         <Listing
+          files={files}
           key={searching ? 'search' : id}
           tree={tree}
           nodes={nodes}
@@ -339,7 +339,7 @@ function Sidebar({ files, tree, current }: { files: Files; tree: Tree; current: 
               : `${bytes(usage.total)} belegt`}
           </p>
           {usage.quota && (
-            <div class="usage-bar" aria-hidden="true">
+            <div class="files-usage-bar" aria-hidden="true">
               <span style={{ width: `${Math.min(100, (usage.total / usage.quota) * 100)}%` }} />
             </div>
           )}
@@ -392,12 +392,14 @@ function NewFolder({ files, parent, onClose }: { files: Files; parent: string; o
 }
 
 function Listing({
+  files,
   tree,
   nodes,
   selected,
   searching,
   onToggle,
 }: {
+  files: Files;
   tree: Tree;
   nodes: Node[];
   selected: ReadonlySet<string>;
@@ -405,10 +407,11 @@ function Listing({
   onToggle(node: Node, range: boolean): void;
 }) {
   const [limit, setLimit] = useState(ROWS);
+  const { share } = usePane();
   if (nodes.length === 0) return null;
   return (
     <>
-      <div class="listing">
+      <div class={share ? 'listing shares' : 'listing'}>
         <Heads />
         <ul class="listing-rows">
           {nodes.slice(0, limit).map((node) => {
@@ -441,6 +444,17 @@ function Listing({
                 </Link>
                 <span class="entry-date">{date}</span>
                 <span class="entry-size">{size}</span>
+                {share && node.kind === 'file' && (
+                  <Button
+                    kind="text"
+                    square
+                    class="entry-share"
+                    aria-label={`${node.name} teilen`}
+                    onClick={() => share(files.toShare([node]))}
+                  >
+                    <Icon name="send" />
+                  </Button>
+                )}
               </li>
             );
           })}
@@ -528,6 +542,8 @@ function SelectionBar({ files, nodes, onEnd }: { files: Files; nodes: Node[]; on
   const [open, setOpen] = useState<'move' | 'rename' | null>(null);
   const { busy, run } = useAction(textFor);
   const [only] = nodes.length === 1 ? nodes : [];
+  const { share } = usePane();
+  const plain = nodes.filter((node) => node.kind === 'file');
   const act = (action: () => Promise<unknown>) => void run(() => files.attempt(action));
   const finish = (done: boolean) => {
     setOpen(null);
@@ -550,13 +566,20 @@ function SelectionBar({ files, nodes, onEnd }: { files: Files; nodes: Node[]; on
               act(async () => {
                 if (only?.kind === 'file' && only.current) {
                   await files.download(only, only.current);
-                } else toast(await exportNodes(files, nodes, only?.name ?? 'dateien'));
+                } else
+                  toast(await saveCollected(only?.name ?? 'dateien', [collectNodes(files, nodes)]));
               })
             }
           >
             <Icon name="download" />
             <span>Laden</span>
           </Button>
+          {share && plain.length === nodes.length && (
+            <Button kind="text" busy={busy} onClick={() => share(files.toShare(plain))}>
+              <Icon name="send" />
+              <span>Teilen</span>
+            </Button>
+          )}
           {only && (
             <Button kind="text" busy={busy} onClick={() => setOpen('rename')}>
               <Icon name="edit" />

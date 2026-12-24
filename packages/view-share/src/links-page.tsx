@@ -1,5 +1,5 @@
-import { navigate, useStore, when } from '@sr/client';
-import { Link as PageLink, useAction, useTitle } from '@sr/shell';
+import { useStore, when } from '@sr/client';
+import { Link as PageLink, useAction, useTitle, useNavigate } from '@sr/shell';
 import { Button, Dialog, Icon, Problem, toast } from '@sr/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { ENDINGS, address, contentText, openedText, span, type Link } from './link';
@@ -9,6 +9,7 @@ const title = ({ meta, createdAt }: Link): string =>
   meta?.name || `Ohne Namen, ${when(createdAt, { exact: true })}`;
 
 export function LinksPage({ shares }: { shares: Shares }) {
+  const navigate = useNavigate();
   const links = useStore(shares.links);
   const problem = useStore(shares.fresh.problem);
   const [removing, setRemoving] = useState<Link | null>(null);

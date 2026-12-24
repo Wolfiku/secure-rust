@@ -3,8 +3,9 @@ import {
   fileName,
   readZip,
   safeName,
-  saveZips,
   uniqueName,
+  type Collected,
+  type Importable,
   type ZipSource,
 } from '@sr/client';
 import type { Files } from './files';
@@ -14,17 +15,10 @@ import type { Incoming, Policy } from './uploads';
 /** Plain archives end at 4 GB. Whatever comes near that is saved on its own. */
 const ALONE_FROM = 2_000_000_000;
 
-const today = (): string => new Date().toLocaleDateString('sv-SE');
-
 const files = (amount: number): string => count(amount, 'Datei', 'Dateien');
 
-/** Saves files and folders with everything in them. */
-export async function exportNodes(
-  store: Files,
-  nodes: Node[],
-  name: string,
-  progress: (done: number, total: number) => void = () => {},
-): Promise<string> {
+/** Files and folders with everything in them. */
+export function collectNodes(store: Files, nodes: Node[], root = ''): Collected {
   const sources: ZipSource[] = [];
   const large: FileNode[] = [];
   let damaged = 0;
@@ -54,29 +48,38 @@ export async function exportNodes(
         path: prefix + safe,
         date: new Date(current.modified),
         size: current.size,
-        open: () => store.content(current, 'application/octet-stream', signal),
+        async open() {
+          try {
+            return await store.content(current, 'application/octet-stream', signal);
+          } catch (error) {
+            damaged++;
+            throw error;
+          }
+        },
       });
     }
   };
-  add(nodes, '');
-  const parts: string[] = [];
-  if (sources.length > 0) {
-    const result = await saveZips(`${name}-${today()}`, sources, progress);
-    damaged = result.failed;
-    const amount = sources.filter(({ path }) => !path.endsWith('/')).length - damaged;
-    parts.push(`${files(amount)} exportiert.`);
-    if (result.archives > 1) parts.push(`Der Export besteht aus ${result.archives} Archiven.`);
-  }
-  for (const file of large) {
-    try {
-      await store.download(file, file.current!);
-    } catch {
-      damaged++;
-    }
-  }
-  if (large.length > 0) parts.push(`${files(large.length)} über 2 GB einzeln gespeichert.`);
-  if (damaged > 0) parts.push(`Nicht lesbar: ${files(damaged)}.`);
-  return parts.join(' ');
+  add(nodes, root);
+  return {
+    sources,
+    async finish() {
+      const parts: string[] = [];
+      if (sources.length > 0) {
+        const amount = sources.filter(({ path }) => !path.endsWith('/')).length - damaged;
+        parts.push(`${files(amount)} exportiert.`);
+      }
+      for (const file of large) {
+        try {
+          await store.download(file, file.current!);
+        } catch {
+          damaged++;
+        }
+      }
+      if (large.length > 0) parts.push(`${files(large.length)} über 2 GB einzeln gespeichert.`);
+      if (damaged > 0) parts.push(`Nicht lesbar: ${files(damaged)}.`);
+      return parts.join(' ');
+    },
+  };
 }
 
 /** What the system leaves next to real files. */
@@ -101,16 +104,19 @@ export const fromFile = (
 /** Unpacks archives into the top folder. Files that are there already stay as they are. */
 export async function importFiles(
   store: Files,
-  chosen: File[],
+  chosen: Importable[],
 ): Promise<{ added: number; skipped: number }> {
   let skipped = 0;
   const sources: Incoming[] = [];
   const folders: string[][] = [];
-  for (const file of chosen) {
-    const items = /\.zip$/i.test(file.name) ? await readZip(file, true) : null;
+  for (const source of chosen) {
+    if (source instanceof File && !/\.zip$/i.test(source.name)) {
+      sources.push(fromFile(source, ROOT, 'version'));
+      continue;
+    }
+    const items = source instanceof File ? await readZip(source, true) : source;
     if (!items) {
-      if (/\.zip$/i.test(file.name)) skipped++;
-      else sources.push(fromFile(file, ROOT, 'version'));
+      skipped++;
       continue;
     }
     for (const item of items) {
@@ -128,7 +134,7 @@ export async function importFiles(
       sources.push({
         name,
         size: item.size,
-        modified: item.modified || file.lastModified,
+        modified: item.modified || (source instanceof File ? source.lastModified : Date.now()),
         folder: ROOT,
         path: parts,
         policy: 'version',

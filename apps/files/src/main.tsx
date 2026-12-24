@@ -1,5 +1,5 @@
 import { start } from '@sr/shell';
-import { createFiles } from '@sr/view-files';
+import { FILES, FILES_NAV, createFiles } from '@sr/view-files';
 import { LoginArt } from './login';
 
 start((session) => {
@@ -7,13 +7,10 @@ start((session) => {
   return {
     short: 'srf',
     name: 'Files',
-    logo: 'M1 4h10l3 4h13v16H1zM12.4 16.27A3.2 3.2 0 1 1 15.6 16.27L16.6 21.9H11.4z',
-    nav: [
-      { path: '/', label: 'Dateien', icon: 'folder', owns: ['/ordner/', '/datei/'] },
-      { path: '/papierkorb', label: 'Papierkorb', icon: 'trash' },
-    ],
+    logo: 'files',
+    nav: FILES_NAV,
     art: { login: <LoginArt /> },
-    modules: [{ id: 'files', label: 'Dateien', one: 'Datei', many: 'Dateien' }],
+    modules: [FILES],
     texts: {
       headline: 'Ordnung für dich, Blöcke für den Server.',
       intro: 'Dateien, Namen und Ordner werden im Browser verschlüsselt.',
@@ -33,7 +30,7 @@ start((session) => {
     bare: files.isBare,
     data: {
       exportAll: files.exportAll,
-      importFiles: files.importFiles,
+      importFiles: (chosen) => files.importFiles(chosen),
       importAccept: '.zip',
     },
   };

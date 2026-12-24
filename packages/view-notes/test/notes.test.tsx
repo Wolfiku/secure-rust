@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import type { ComponentChildren, VNode } from 'preact';
 import { formatChange, type Format } from '../src/format';
 import { Markdown, teaser } from '@sr/markdown';
-import { fromMarkdown, pack, toMarkdown, unpack } from '../src/transfer';
+import { buildZip } from '@sr/client/zip';
+import { fromMarkdown, toFiles, toMarkdown, unpack } from '../src/transfer';
 
 /** Flattens elements to something readable, without needing a browser. */
 function show(node: ComponentChildren): string {
@@ -115,7 +116,8 @@ describe('export and import', () => {
       note('gleich', 'c'),
       note('../x', 'd'),
     ];
-    const data = await pack(notes.map((entry) => ({ note: entry, updatedAt: Date.now() })));
+    const dated = notes.map((entry) => ({ note: entry, updatedAt: Date.now() }));
+    const data = await buildZip(toFiles(dated, ''));
     const result = await unpack([
       new File([data], 'notizen.zip'),
       new File(['x'], 'bild.png'),

@@ -4,6 +4,7 @@ use crate::{
     Admin, ApiError, ApiResult, AppState, accounts, backup, events, session,
     settings::{self, Settings},
     state::SHARED_MODULE,
+    updates,
     util::{HOUR, Id, encode, now, random, sha256},
 };
 use axum::{
@@ -328,6 +329,9 @@ async fn write_settings(
             if body.registration == settings::Registration::Closed {
                 tx.execute("DELETE FROM invites", [])?;
             }
+            if !body.update_check {
+                updates::forget(tx)?;
+            }
             settings::store(tx, &body)?;
             Ok(StatusCode::NO_CONTENT)
         })
@@ -357,6 +361,7 @@ async fn status(State(state): State<AppState>, _: Admin) -> ApiResult<Json<Value
                 "free": inner.blobs.free_space()?,
                 "sizes": sizes,
                 "counts": counts(tx, None)?,
+                "updates": updates::status(&inner.app, tx)?,
                 "backup": {
                     "last": last,
                     "running": inner.backup_running.load(Ordering::SeqCst),

@@ -10,6 +10,8 @@ DEFAULT_PORT='@PORT@'
 REPOSITORY='@REPOSITORY@'
 SCRIPT_URL='https://wolfikuproduction.de/@PATH@/install.sh'
 RELEASE_KEY='@KEY@'
+# Only for the program with several apps, empty for the others.
+ALL_APPS='@APPS@'
 
 BIN="/usr/local/bin/$SHORT"
 UNIT="$SHORT.service"
@@ -44,7 +46,10 @@ banner() {
 say() { printf '%s\n' "$*"; }
 note() { printf '%s%s%s\n' "$DIM" "$*" "$RESET"; }
 title() { printf '\n%s%s%s\n\n' "$BOLD" "$*" "$RESET"; }
-step_title() { printf '\n%s%s/3%s %s%s%s\n\n' "$RUST" "$1" "$RESET" "$BOLD" "$2" "$RESET"; }
+step_title() {
+    STEP_NUMBER=$((STEP_NUMBER + 1))
+    printf '\n%s%s/%s%s %s%s%s\n\n' "$RUST" "$STEP_NUMBER" "$STEPS" "$RESET" "$BOLD" "$1" "$RESET"
+}
 
 # Pads by characters. printf counts bytes, which would shift every line with an umlaut.
 pad() {
@@ -347,6 +352,122 @@ read_config() {
     CONFIG_DOMAIN=$(sed -n 's/^domain *= *"\([^"]*\)".*/\1/p' "$DATA/config.toml")
 }
 
+# ---------------------------------------------------------------- apps
+
+app_name() {
+    case $1 in
+        notes) say Notes ;;
+        gallery) say Gallery ;;
+        share) say Share ;;
+        files) say Files ;;
+    esac
+}
+
+app_about() {
+    case $1 in
+        notes) say 'Notizen in Markdown' ;;
+        gallery) say 'Bilder und Alben' ;;
+        share) say 'Links, die verfallen' ;;
+        files) say 'Dateien und Ordner' ;;
+    esac
+}
+
+has_app() {
+    case ",$1," in
+        *",$2,"*) return 0 ;;
+    esac
+    return 1
+}
+
+# Puts the list into the usual order. Returns 1 for unknown names and for an empty list.
+sort_apps() {
+    SORTED=''
+    count=0
+    for app in $ALL_APPS; do
+        if has_app "$1" "$app"; then
+            SORTED="$SORTED${SORTED:+,}$app"
+            count=$((count + 1))
+        fi
+    done
+    [ "$count" -gt 0 ] && [ "$count" -eq "$(printf '%s\n' "$1" | awk -F, '{ print NF }')" ]
+}
+
+app_names() {
+    names=''
+    for app in $ALL_APPS; do
+        if has_app "$1" "$app"; then names="$names${names:+, }$(app_name "$app")"; fi
+    done
+    say "$names"
+}
+
+toggle_app() {
+    if has_app "$APPS" "$1"; then
+        APPS=$(printf ',%s,' "$APPS" | sed "s/,$1,/,/; s/^,//; s/,$//")
+    else
+        APPS="$APPS${APPS:+,}$1"
+    fi
+}
+
+ask_apps() {
+    while :; do
+        number=0
+        for app in $ALL_APPS; do
+            number=$((number + 1))
+            if has_app "$APPS" "$app"; then mark='[x]'; else mark='[ ]'; fi
+            printf '%s%s%s   %s  %s %s%s%s\n' "$RUST" "$number" "$RESET" "$mark" \
+                "$(pad "$(app_name "$app")" 10)" "$DIM" "$(app_about "$app")" "$RESET"
+        done
+        printf '\n'
+        note 'Nummer tippen schaltet um. Du kannst Apps auch später noch hinzufügen.'
+        press_enter weiter
+        printf '\n'
+        if [ -z "$ANSWER" ]; then
+            if [ -n "$APPS" ]; then break; fi
+            say 'Mindestens eine App muss ausgewählt sein.'
+        fi
+        number=0
+        for app in $ALL_APPS; do
+            number=$((number + 1))
+            if [ "$ANSWER" = "$number" ]; then toggle_app "$app"; fi
+        done
+    done
+    sort_apps "$APPS"
+    APPS=$SORTED
+}
+
+# Which apps are switched on in the installation. Empty if the program cannot tell.
+read_apps() {
+    [ -n "$ALL_APPS" ] || return 0
+    if sort_apps "$("$BIN" apps --data "$DATA" 2>/dev/null)"; then APPS=$SORTED; fi
+}
+
+change_apps() {
+    before=$APPS
+    if [ -n "$OPT_APPS" ]; then
+        APPS=$OPT_APPS
+    else
+        title 'Welche Apps möchtest du benutzen?'
+        ask_apps
+    fi
+    if [ "$APPS" = "$before" ]; then
+        say 'Die Auswahl ist unverändert.'
+        return 0
+    fi
+    # The service reads its settings for every request, so it can keep running.
+    as_service init --data "$DATA" --apps "$APPS" || fail 'Die Auswahl ließ sich nicht speichern.'
+    if systemctl is-active --quiet "$UNIT"; then
+        title "Fertig. $NAME läuft."
+    else
+        title "Gespeichert. $NAME läuft gerade nicht."
+    fi
+    fact Version "$INSTALLED"
+    fact Apps "$(app_names "$APPS")"
+    if [ -n "$DOMAIN" ]; then fact Adresse "https://$DOMAIN"; else fact Adresse "http://localhost:$PORT"; fi
+    fact Daten 'unverändert'
+    printf '\n'
+    note 'Inhalte ausgeschalteter Apps bleiben gespeichert.'
+}
+
 # ---------------------------------------------------------------- download
 
 fetch() {
@@ -515,7 +636,15 @@ wait_for_answer() {
 
 install_program() {
     DATA=${OPT_DATA:-/var/lib/$SHORT}
-    step_title 1 'System prüfen'
+    choose=no
+    # Data that is there already comes with its own selection.
+    if [ -n "$ALL_APPS" ] && ! has_old_data; then
+        choose=yes
+        STEPS=4
+        APPS=$(printf '%s' "$ALL_APPS" | tr ' ' ,)
+    fi
+    if [ -n "$OPT_APPS" ]; then APPS=$OPT_APPS; fi
+    step_title 'System prüfen'
     row ok Betriebssystem "$SYSTEM"
     row ok Dienste 'systemd gefunden'
     check_space
@@ -545,8 +674,14 @@ install_program() {
     if [ "$DOMAIN_GIVEN" = yes ]; then DOMAIN=$OPT_DOMAIN; fi
     if [ "$YES" = no ] && [ "$DRY" = no ]; then
         press_enter weiter
-        step_title 2 "Wo soll $NAME laufen?"
+        if [ "$choose" = yes ]; then
+            step_title 'Welche Apps möchtest du installieren?'
+            ask_apps
+        fi
+        step_title "Wo soll $NAME laufen?"
         ask_place
+    else
+        STEP_NUMBER=$((STEPS - 1))
     fi
     valid_data "$DATA" || fail "$PROBLEM"
     valid_domain "$DOMAIN" || fail 'Die Adresse ist ungültig.' 'Erwartet wird ein Name wie notes.example.'
@@ -555,8 +690,9 @@ install_program() {
             "Der Dienst braucht diesen Namen für sich allein."
     fi
 
-    step_title 3 'Das wird installiert'
+    step_title 'Das wird installiert'
     fact Programm "$BIN"
+    if [ -n "$APPS" ]; then fact Apps "$(app_names "$APPS")"; fi
     if has_old_data; then fact Daten "$DATA, vorhandene werden übernommen"; else fact Daten "$DATA"; fi
     fact Dienst "$UNIT, startet mit dem Server"
     fact Benutzer "$SHORT, ohne Anmeldung und ohne Rootrechte"
@@ -643,7 +779,7 @@ set_up() {
     if ! { chown -R "$SHORT:$SHORT" "$DATA" && chmod 700 "$DATA"; }; then
         fail 'Der Datenordner ließ sich nicht anlegen.'
     fi
-    as_service init --data "$DATA" --port "$PORT" --domain "$DOMAIN" ||
+    as_service init --data "$DATA" --port "$PORT" --domain "$DOMAIN" ${APPS:+--apps "$APPS"} ||
         fail 'Der Datenordner ließ sich nicht einrichten.'
     done_step
 
@@ -715,10 +851,16 @@ existing_program() {
     fact Installiert "${INSTALLED:-beschädigt}, $state"
     fetch_manifest || AVAILABLE=''
     fact Verfügbar "${AVAILABLE:-nicht abrufbar}"
+    read_apps
+    if [ -n "$APPS" ]; then fact Apps "$(app_names "$APPS")"; fi
     fact Daten "$DATA, $(human "$(data_size)")"
     if [ "$DRY" = yes ]; then
         printf '\nNur angezeigt. An deinem Server wurde nichts geändert.\n'
         return 0
+    fi
+    if [ -n "$OPT_APPS" ] && [ -n "$APPS" ]; then
+        change_apps
+        if [ -z "$OPT_PORT" ] && [ "$DOMAIN_GIVEN" = no ]; then return 0; fi
     fi
     if [ "$YES" = yes ]; then
         if [ -z "$INSTALLED" ] || [ -n "$OPT_PORT" ] || [ "$DOMAIN_GIVEN" = yes ]; then
@@ -730,15 +872,21 @@ existing_program() {
     fi
     printf '\n'
     choice 1 Aktualisieren 'Sichert vorher. Daten und Einstellungen bleiben.'
-    choice 2 Reparieren 'Programm und Dienst neu einrichten'
-    choice 3 Entfernen 'Fragt nach, ob die Daten bleiben sollen'
+    next=2
+    if [ -n "$APPS" ]; then
+        choice 2 'Apps ändern' 'Apps hinzufügen oder ausschalten'
+        next=3
+    fi
+    choice "$next" Reparieren 'Programm und Dienst neu einrichten'
+    choice "$((next + 1))" Entfernen 'Fragt nach, ob die Daten bleiben sollen'
     while :; do
         printf '\n%sNummer tippen, oder Enter für Aktualisieren.%s ' "$DIM" "$RESET"
         read_answer
         case $ANSWER in
             '' | 1) replace_program update; return 0 ;;
-            2) replace_program repair; return 0 ;;
-            3) remove_program; return 0 ;;
+            "$next") replace_program repair; return 0 ;;
+            "$((next + 1))") remove_program; return 0 ;;
+            2) change_apps; return 0 ;;
         esac
     done
 }
@@ -791,7 +939,8 @@ replace_program() {
             --shell /usr/sbin/nologin "$SHORT" >/dev/null 2>&1 || fail 'Der Benutzer ließ sich nicht anlegen.'
     fi
     chown -R "$SHORT:$SHORT" "$DATA" || fail 'Der Datenordner gehört jemand anderem.'
-    as_service init --data "$DATA" --port "$PORT" --domain "$DOMAIN" || fail 'Die Datenbank ließ sich nicht umstellen.'
+    as_service init --data "$DATA" --port "$PORT" --domain "$DOMAIN" ${OPT_APPS:+--apps "$OPT_APPS"} ||
+        fail 'Die Datenbank ließ sich nicht umstellen.'
     if ! { write_defaults && write_unit && systemctl daemon-reload &&
         systemctl enable "$UNIT" >/dev/null 2>&1; }; then
         fail 'Der Dienst ließ sich nicht einrichten.'
@@ -886,6 +1035,9 @@ remove_program() {
 usage() {
     say "Secure Rust $NAME installieren, aktualisieren oder entfernen."
     title Optionen
+    if [ -n "$ALL_APPS" ]; then
+        printf '%s %s\n' "$(pad '--apps LISTE' 20)" 'z. B. notes,files. Ohne Angabe: alle'
+    fi
     printf '%s %s\n' "$(pad '--domain ADRESSE' 20)" "Adresse, unter der $NAME erreichbar ist"
     printf '%s %s\n' "$(pad '--port ZAHL' 20)" "Standard: $DEFAULT_PORT"
     printf '%s %s\n' "$(pad '--data ORDNER' 20)" "Standard: /var/lib/$SHORT"
@@ -894,7 +1046,7 @@ usage() {
     printf '%s %s\n' "$(pad --uninstall 20)" 'Entfernen, die Daten bleiben'
     printf '%s %s\n' "$(pad --help 20)" 'Diese Hilfe'
     title 'Ohne Rückfragen installieren'
-    say "curl -fsSL $SCRIPT_URL | sudo sh -s -- --yes --domain @EXAMPLE@"
+    say "curl -fsSL $SCRIPT_URL | sudo sh -s -- --yes --domain @EXAMPLE@${ALL_APPS:+ --apps notes,files}"
     title 'Skript vorher ansehen'
     say "curl -fsSLO $SCRIPT_URL"
     say 'less install.sh'
@@ -909,7 +1061,8 @@ main() {
     umask 022
     setup_output
     YES=no DRY=no ACTION=auto DOMAIN_GIVEN=no
-    OPT_PORT='' OPT_DATA='' OPT_DOMAIN=''
+    OPT_PORT='' OPT_DATA='' OPT_DOMAIN='' OPT_APPS=''
+    APPS='' STEPS=3 STEP_NUMBER=0
     CONFIG_PORT='' CONFIG_DOMAIN='' INSTALLED='' AVAILABLE=''
     CHANGING=no SAVED=no WORK=''
     MADE_USER=no MADE_DATA=no FILLED_DATA=no NEW_FOLDER='' MADE_BIN=no MADE_DEFAULTS=no MADE_UNIT=no
@@ -919,6 +1072,14 @@ main() {
             --domain)
                 [ $# -ge 2 ] || fail 'Nach --domain fehlt eine Angabe.'
                 OPT_DOMAIN=$2 DOMAIN_GIVEN=yes
+                shift
+                ;;
+            --apps)
+                [ -n "$ALL_APPS" ] || fail "Die Option $1 gibt es nicht." 'Alle Optionen zeigt --help.'
+                value_of "$@"
+                sort_apps "$2" || fail "Diese Auswahl gibt es nicht: $2" \
+                    "Möglich sind, mit Komma getrennt: $ALL_APPS"
+                OPT_APPS=$SORTED
                 shift
                 ;;
             --port)

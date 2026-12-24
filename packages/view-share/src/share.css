@@ -116,6 +116,19 @@ textarea.share-text {
   overflow-wrap: anywhere;
 }
 
+.link-parts.small-parts > div {
+  padding: 12px 16px;
+}
+
+.link-parts.small-parts .mono {
+  font-size: 16px;
+}
+
+.share-subject {
+  margin-top: -14px;
+  overflow-wrap: anywhere;
+}
+
 .link-server {
   background: var(--ink);
 }

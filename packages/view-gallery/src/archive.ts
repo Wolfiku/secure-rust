@@ -1,4 +1,11 @@
-import { count, readZip, saveZips, uniqueName, type ZipSource } from '@sr/client';
+import {
+  count,
+  readZip,
+  uniqueName,
+  type Collected,
+  type Importable,
+  type ZipSource,
+} from '@sr/client';
 import { UnreadableError, fileTitle, type Gallery } from './gallery';
 import { EXTENSION } from './metadata';
 import { readList, type Listed } from './list';
@@ -8,16 +15,9 @@ import type { Incoming } from './uploads';
 const LIST = 'gallery.json';
 const LIST_LIMIT = 50_000_000;
 
-const today = (): string => new Date().toLocaleDateString('sv-SE');
-
 /** Originals by month, edited pictures next to them, and a list with everything that does not fit
  *  into a picture file. */
-export async function exportPhotos(
-  gallery: Gallery,
-  photos: Photo[],
-  name: string,
-  progress: (done: number, total: number) => void,
-): Promise<string> {
+export function collectPhotos(gallery: Gallery, photos: Photo[], folder = ''): Collected {
   const { albumsOf } = gallery.library.value;
   const taken = new Set<string>();
   const listed = new Map<ZipSource, Listed>();
@@ -48,7 +48,7 @@ export async function exportPhotos(
       albums: (albumsOf.get(photo.id) ?? []).map((album) => album.name),
     };
     const source: ZipSource = {
-      path,
+      path: folder + path,
       date,
       size,
       open: () => watch(photo, () => gallery.original(photo)),
@@ -57,7 +57,7 @@ export async function exportPhotos(
     if (edit) {
       entry.edited = `${uniqueName(`${base} (bearbeitet)`, taken)}.jpg`;
       sources.push({
-        path: entry.edited,
+        path: folder + entry.edited,
         date,
         size,
         open: () =>
@@ -74,19 +74,22 @@ export async function exportPhotos(
     }
     listed.set(source, entry);
   }
-  const { archives } = await saveZips(`${name}-${today()}`, sources, progress, (group) => {
-    const text = JSON.stringify(
-      { app: 'secure-rust-gallery', version: 1, images: group.flatMap((s) => listed.get(s) ?? []) },
-      null,
-      1,
-    );
-    const blob = new Blob([text], { type: 'application/json' });
-    return { path: LIST, date: new Date(), size: blob.size, open: () => Promise.resolve(blob) };
-  });
-  const parts = [`${count(photos.length - lost.size, 'Bild', 'Bilder')} exportiert.`];
-  if (archives > 1) parts.push(`Der Export besteht aus ${archives} Dateien.`);
-  if (lost.size > 0) parts.push(`Nicht lesbar: ${count(lost.size, 'Bild', 'Bilder')}.`);
-  return parts.join(' ');
+  return {
+    sources,
+    describe(group) {
+      const images = group.flatMap((source) => listed.get(source) ?? []);
+      if (images.length === 0) return [];
+      const text = JSON.stringify({ app: 'secure-rust-gallery', version: 1, images }, null, 1);
+      const blob = new Blob([text], { type: 'application/json' });
+      const open = () => Promise.resolve(blob);
+      return [{ path: folder + LIST, date: new Date(), size: blob.size, open }];
+    },
+    finish() {
+      const text = `${count(photos.length - lost.size, 'Bild', 'Bilder')} exportiert.`;
+      if (lost.size === 0) return text;
+      return `${text} Nicht lesbar: ${count(lost.size, 'Bild', 'Bilder')}.`;
+    },
+  };
 }
 
 const PICTURE = /\.(jpe?g|png|webp|gif|hei[cf]|avif)$/i;
@@ -103,7 +106,7 @@ export const fromFile = (file: File, removePlace: boolean, albums: string[] = []
 /** Hands pictures and archives over to the upload queue. */
 export async function importPhotos(
   gallery: Gallery,
-  files: File[],
+  chosen: Importable[],
 ): Promise<{ added: number; skipped: number }> {
   let skipped = 0;
   const sources: Incoming[] = [];
@@ -116,12 +119,12 @@ export async function importPhotos(
     return id;
   };
   await gallery.ready();
-  for (const file of files) {
-    if (!/\.zip$/i.test(file.name)) {
-      sources.push(fromFile(file, true));
+  for (const source of chosen) {
+    if (source instanceof File && !/\.zip$/i.test(source.name)) {
+      sources.push(fromFile(source, true));
       continue;
     }
-    const items = await readZip(file);
+    const items = source instanceof File ? await readZip(source) : source;
     if (!items) {
       skipped++;
       continue;
@@ -131,7 +134,7 @@ export async function importPhotos(
     const edited = new Set([...known.values()].map((entry) => entry.edited));
     for (const item of items) {
       const { path, size } = item;
-      if (path === LIST || edited.has(path)) continue;
+      if (path === LIST || path.endsWith('/') || edited.has(path)) continue;
       if (!PICTURE.test(path) || path.includes('__MACOSX/')) {
         skipped++;
         continue;
@@ -142,7 +145,7 @@ export async function importPhotos(
       sources.push({
         name: path.split('/').at(-1) ?? path,
         size,
-        modified: file.lastModified,
+        modified: source instanceof File ? source.lastModified : item.modified || Date.now(),
         removePlace: !entry,
         albums,
         read: () => item.read(),

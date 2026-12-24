@@ -1,5 +1,5 @@
 import { start } from '@sr/shell';
-import { createGallery } from '@sr/view-gallery';
+import { GALLERY, GALLERY_NAV, createGallery } from '@sr/view-gallery';
 import locked from './locked.png';
 import login from './login.jpg';
 
@@ -8,13 +8,10 @@ start((session) => {
   return {
     short: 'srg',
     name: 'Gallery',
-    logo: 'M1 4h26v20H1zM12.4 14.27A3.2 3.2 0 1 1 15.6 14.27L16.6 19.9H11.4z',
-    nav: [
-      { path: '/', label: 'Bilder', icon: 'image', owns: ['/bild/', '/hochladen'] },
-      { path: '/alben', label: 'Alben', icon: 'album', owns: ['/album/'] },
-    ],
+    logo: 'gallery',
+    nav: GALLERY_NAV,
     art: { login, locked },
-    modules: [{ id: 'gallery', label: 'Bilder', one: 'Bild', many: 'Bilder' }],
+    modules: [GALLERY],
     texts: {
       headline: 'Der Server sieht nur Rauschen.',
       intro: 'Deine Bilder werden im Browser verschlüsselt, bevor sie hochgeladen werden.',
@@ -34,7 +31,7 @@ start((session) => {
     bare: gallery.isBare,
     data: {
       exportAll: gallery.exportAll,
-      importFiles: gallery.importFiles,
+      importFiles: (chosen) => gallery.importFiles(chosen),
       importAccept: '.jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.avif,.zip',
     },
   };

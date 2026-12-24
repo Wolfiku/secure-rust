@@ -27,6 +27,7 @@ const PATHS = {
   newFolder: 'M3 5h7l2 3h9v11H3zM12 11v5M9.5 13.5h5',
   move: 'M3 5h7l2 3h9v11H3zM8 13.5h7M12.5 11l2.5 2.5-2.5 2.5',
   blocks: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  split: 'M3 4h18v16H3zM12 4v16',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
 } as const;
 

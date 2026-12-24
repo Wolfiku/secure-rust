@@ -1,6 +1,7 @@
 use crate::{
     ApiResult, AppState, backup, objects, session,
     settings::{self, Schedule},
+    updates,
     util::{DAY, now},
 };
 use jiff::{ToSpan, Unit, ZonedDateTime, civil::Weekday};
@@ -66,7 +67,7 @@ pub fn tick(state: &AppState) -> ApiResult<()> {
             }
         });
     }
-    Ok(())
+    updates::tick(state)
 }
 
 /// Due once the most recent scheduled moment lies after the last attempt, so a server that was

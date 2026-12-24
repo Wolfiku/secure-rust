@@ -1,15 +1,18 @@
-import { api, bytes, count, duration, since, when } from '@sr/client';
+import { api, bytes, count, duration, lowerDay, messageFor, since, when } from '@sr/client';
 import { Button, Checkbox, Dialog, Input, Problem, Radio, Select, toast } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { lowerDay } from './account';
-import { useShell } from './app';
+import { useShell, type ModuleInfo } from './app';
 import { Link, Row, Section, useAction, useTitle } from './parts';
+import { useServer, type ServerEvent, type Settings } from './server-state';
+import { UsageBar } from './usage';
 
-function AdminPage({ current, children }: { current: string; children: ComponentChildren }) {
+export function AdminPage({ current, children }: { current: string; children: ComponentChildren }) {
+  const { app } = useShell();
   useTitle('Verwaltung');
   const tabs = [
     ['/verwaltung', 'Benutzer'],
+    ...(app.modules.length > 1 ? [['/verwaltung/apps', 'Apps'] as const] : []),
     ['/verwaltung/server', 'Server'],
   ] as const;
   return (
@@ -36,6 +39,8 @@ interface UserRow {
   self: boolean;
   size: number;
   counts: Record<string, number>;
+  /** Apps this person may not use. */
+  denied: string[];
 }
 
 interface Invite {
@@ -45,16 +50,23 @@ interface Invite {
 }
 
 export function UsersPage() {
-  const { app } = useShell();
+  const { app, session } = useShell();
+  const combined = app.modules.length > 1;
+  const [apps, setApps] = useState(app.modules);
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [invites, setInvites] = useState<Invite[]>([]);
   const [removing, setRemoving] = useState<UserRow | null>(null);
-  const { busy, error, run } = useAction();
+  const sending = useRef<Promise<void>>(Promise.resolve());
+  const { busy, error, setError, run } = useAction();
   const load = async () => {
-    const [list, open] = await Promise.all([
+    const [list, open, settings] = await Promise.all([
       api.get<UserRow[]>('/admin/users'),
       api.get<Invite[]>('/admin/invites'),
+      combined ? api.get<Settings>('/admin/settings') : null,
     ]);
+    if (settings) {
+      setApps(app.modules.filter(({ id }) => !settings.disabledModules.includes(id)));
+    }
     setUsers(list);
     setInvites(open);
   };
@@ -90,6 +102,32 @@ export function UsersPage() {
         </Button>
       </div>
     );
+  // Shown at once and sent one after the other, so that several quick clicks all count.
+  const allow = (user: UserRow, module: string, allowed: boolean) => {
+    const denied = user.denied.filter((id) => id !== module);
+    if (!allowed) denied.push(module);
+    setUsers((list) => list?.map((row) => (row.id === user.id ? { ...row, denied } : row)) ?? null);
+    const mine = sending.current.then(async () => {
+      try {
+        await api.post(`/admin/users/${user.id}/modules`, { denied });
+        if (user.self) await session.refreshAccount();
+        setError(null);
+      } catch (problem) {
+        // Shows what really applies again.
+        await load().catch(() => {});
+        setError(messageFor(problem));
+      }
+    });
+    sending.current = mine;
+  };
+  const access = (user: UserRow, module: ModuleInfo, bare: boolean) => (
+    <Checkbox
+      label={bare ? `${user.name} darf ${module.name} benutzen` : module.name}
+      bare={bare}
+      checked={!user.denied.includes(module.id)}
+      onValue={(allowed) => allow(user, module.id, allowed)}
+    />
+  );
   const role = (user: UserRow) => (user.admin ? 'Verwaltung' : 'Benutzer');
   const others = users?.filter((user) => !user.admin && !user.blocked) ?? [];
   return (
@@ -123,7 +161,7 @@ export function UsersPage() {
         </section>
       )}
       <section class="stack">
-        <h2 class="h2">Konten</h2>
+        <h2 class="h2">{combined ? 'Wer darf welche App benutzen?' : 'Konten'}</h2>
         <Problem>{error}</Problem>
         {!users && !error && <p class="muted">Wird geladen.</p>}
         {users && (
@@ -133,15 +171,15 @@ export function UsersPage() {
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Rolle</th>
-                  {app.modules.map((module) => (
-                    <th key={module.id} scope="col" class="right">
-                      {module.label}
+                  {apps.map((module) => (
+                    <th key={module.id} scope="col" class={combined ? 'center' : 'right'}>
+                      {combined ? module.name : module.label}
                     </th>
                   ))}
                   <th scope="col" class="right">
                     Speicher
                   </th>
-                  <th scope="col">Zuletzt aktiv</th>
+                  {!combined && <th scope="col">Zuletzt aktiv</th>}
                   <th scope="col" class="right">
                     Zugang
                   </th>
@@ -152,13 +190,19 @@ export function UsersPage() {
                   <tr key={user.id}>
                     <th scope="row">{user.name}</th>
                     <td>{role(user)}</td>
-                    {app.modules.map((module) => (
-                      <td key={module.id} class="right">
-                        {(user.counts[module.id] ?? 0).toLocaleString('de-DE')}
-                      </td>
-                    ))}
+                    {apps.map((module) =>
+                      combined ? (
+                        <td key={module.id} class="center">
+                          {access(user, module, true)}
+                        </td>
+                      ) : (
+                        <td key={module.id} class="right">
+                          {(user.counts[module.id] ?? 0).toLocaleString('de-DE')}
+                        </td>
+                      ),
+                    )}
                     <td class="right">{bytes(user.size)}</td>
-                    <td>{when(user.lastActive)}</td>
+                    {!combined && <td>{when(user.lastActive)}</td>}
                     <td class="right">{actions(user)}</td>
                   </tr>
                 ))}
@@ -169,10 +213,22 @@ export function UsersPage() {
                 <li key={user.id}>
                   <div class="card-head">
                     <span class="card-name">{user.name}</span>
-                    <span class="small">{role(user)}</span>
+                    <span class="small">
+                      {combined ? `${role(user)}, ${bytes(user.size)}` : role(user)}
+                    </span>
                   </div>
-                  <span class="muted">{[...amount(user), bytes(user.size)].join(', ')}</span>
-                  <span class="muted">Aktiv: {when(user.lastActive)}</span>
+                  {combined ? (
+                    <div class="card-apps">
+                      {apps.map((module) => (
+                        <div key={module.id}>{access(user, module, false)}</div>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <span class="muted">{[...amount(user), bytes(user.size)].join(', ')}</span>
+                      <span class="muted">Aktiv: {when(user.lastActive)}</span>
+                    </>
+                  )}
                   {!user.self && actions(user)}
                 </li>
               ))}
@@ -333,44 +389,6 @@ function Promote({ users, onDone }: { users: UserRow[]; onDone(): void }) {
   );
 }
 
-interface Settings {
-  registration: 'invite' | 'open' | 'closed';
-  loginAttempts: number;
-  quota: number | null;
-  backupSchedule: 'daily' | 'weekly' | 'off';
-  backupKeep: number;
-  shareMaxSize: number;
-  shareMaxDays: number;
-  shareRequireLimit: boolean;
-  fileVersionDays: number;
-  [key: string]: unknown;
-}
-
-interface ServerEvent {
-  at: number;
-  kind: string;
-  subject: string | null;
-  amount: number | null;
-}
-
-interface Status {
-  version: string;
-  startedAt: number;
-  database: number;
-  free: number;
-  counts: Record<string, number>;
-  sizes: Record<string, number>;
-  lastCleanup: { at: number; removed: number } | null;
-  backup: {
-    last: { at: number; size: number } | null;
-    running: boolean;
-    dir: string;
-    sameDisk: boolean;
-    command: string;
-  };
-  events: ServerEvent[];
-}
-
 const MB = 1_000_000;
 const GB = 1_000_000_000;
 
@@ -395,46 +413,9 @@ export function describeEvent({ kind, subject, amount }: ServerEvent, attempts: 
 export function ServerPage() {
   const { app } = useShell();
   const cleaning = useAction();
-  const [status, setStatus] = useState<Status | null>(null);
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const { busy, error, setError, run } = useAction();
   const backup = useAction();
-  const wanted = useRef<Settings | null>(null);
-  const saving = useRef<Promise<void>>(Promise.resolve());
-  const load = async () => {
-    await saving.current.catch(() => {});
-    const [now, stored] = await Promise.all([
-      api.get<Status>('/admin/status'),
-      api.get<Settings>('/admin/settings'),
-    ]);
-    setStatus(now);
-    wanted.current = stored;
-    setSettings(stored);
-  };
-  useEffect(() => void run(load), []);
-  // The server takes all settings at once. Sent side by side, an older state could win.
-  const change = (part: Partial<Settings>) => {
-    if (!wanted.current) return;
-    const next = { ...wanted.current, ...part };
-    wanted.current = next;
-    setSettings(next);
-    const mine = saving.current.catch(() => {}).then(() => api.post('/admin/settings', next));
-    saving.current = mine;
-    mine.then(
-      () => {
-        if (saving.current !== mine) return;
-        setError(null);
-        toast('Gespeichert');
-      },
-      (problem: unknown) => {
-        // Shows what really applies again.
-        void run(async () => {
-          await load();
-          throw problem;
-        });
-      },
-    );
-  };
+  const { status, settings, error, busy, load, change } = useServer();
+  const combined = app.modules.length > 1;
   if (!status || !settings) {
     return (
       <AdminPage current="/verwaltung/server">
@@ -460,6 +441,34 @@ export function ServerPage() {
         ]),
   ];
   const { last } = status.backup;
+  const quota = (label: string) => (
+    <Select
+      label={label}
+      value={settings.quota ?? 0}
+      options={[
+        ...withCurrent(
+          [1, 5, 20, 50, 100, 500].map((n) => n * GB),
+          settings.quota,
+        ).map((size) => [size, bytes(size)] as [number, string]),
+        [0, 'Unbegrenzt'],
+      ]}
+      onValue={(choice) => change({ quota: choice || null })}
+    />
+  );
+  const versions = (label: string) => (
+    <Select
+      label={label}
+      value={settings.fileVersionDays}
+      options={[
+        ...withCurrent([30, 90], settings.fileVersionDays || null).map((days): [number, string] => [
+          days,
+          count(days, 'Tag', 'Tage'),
+        ]),
+        [0, 'Gar nicht'],
+      ]}
+      onValue={(fileVersionDays) => change({ fileVersionDays })}
+    />
+  );
   return (
     <AdminPage current="/verwaltung/server">
       <dl class="facts">
@@ -472,6 +481,15 @@ export function ServerPage() {
       </dl>
       <Problem>{error}</Problem>
       <div>
+        {combined && (
+          <Section title="Speicher nach Apps" hint="Die Grenze gilt für alle Apps zusammen.">
+            <UsageBar sizes={status.sizes} />
+            <div class="narrow stack">
+              {quota('Grenze pro Benutzer')}
+              {files && versions('Frühere Versionen in Files aufheben')}
+            </div>
+          </Section>
+        )}
         <Section title="Neue Konten" hint="Wer sich auf diesem Server ein Konto anlegen darf.">
           <fieldset class="choices">
             <legend class="sr-only">Neue Konten</legend>
@@ -562,9 +580,11 @@ export function ServerPage() {
         <Section
           title="Sicherung"
           hint={
-            app.modules.length === 1 && shares
-              ? 'Gesichert werden Konten und die Namen der Links, nicht ihre Inhalte. Alles darin ist verschlüsselt.'
-              : 'Die Dateien sind verschlüsselt und können auch auf fremdem Speicher liegen.'
+            combined
+              ? 'Sichert alle Apps gemeinsam. Die Dateien sind verschlüsselt. Inhalte aus Share werden nicht gesichert.'
+              : shares
+                ? 'Gesichert werden Konten und die Namen der Links, nicht ihre Inhalte. Alles darin ist verschlüsselt.'
+                : 'Die Dateien sind verschlüsselt und können auch auf fremdem Speicher liegen.'
           }
         >
           <Problem>{backup.error}</Problem>
@@ -636,42 +656,21 @@ export function ServerPage() {
             />
           </div>
         </Section>
-        <Section
-          title={files ? 'Speicherplatz' : 'Speichergrenze'}
-          hint={
-            files
-              ? 'Gilt für jeden Benutzer einzeln. Papierkorb und frühere Versionen zählen mit.'
-              : 'Gilt für jeden Benutzer einzeln.'
-          }
-        >
-          <div class="narrow stack">
-            <Select
-              label="Speicher je Benutzer"
-              value={settings.quota ?? 0}
-              options={[
-                ...withCurrent(
-                  [1, 5, 20, 50, 100, 500].map((n) => n * GB),
-                  settings.quota,
-                ).map((size) => [size, bytes(size)] as [number, string]),
-                [0, 'Unbegrenzt'],
-              ]}
-              onValue={(quota) => change({ quota: quota || null })}
-            />
-            {files && (
-              <Select
-                label="Frühere Versionen aufheben"
-                value={settings.fileVersionDays}
-                options={[
-                  ...withCurrent([30, 90], settings.fileVersionDays || null).map(
-                    (days): [number, string] => [days, count(days, 'Tag', 'Tage')],
-                  ),
-                  [0, 'Gar nicht'],
-                ]}
-                onValue={(fileVersionDays) => change({ fileVersionDays })}
-              />
-            )}
-          </div>
-        </Section>
+        {!combined && (
+          <Section
+            title={files ? 'Speicherplatz' : 'Speichergrenze'}
+            hint={
+              files
+                ? 'Gilt für jeden Benutzer einzeln. Papierkorb und frühere Versionen zählen mit.'
+                : 'Gilt für jeden Benutzer einzeln.'
+            }
+          >
+            <div class="narrow stack">
+              {quota('Speicher je Benutzer')}
+              {files && versions('Frühere Versionen aufheben')}
+            </div>
+          </Section>
+        )}
         <Section title="Letzte Ereignisse">
           {status.events.length === 0 && <p class="muted">Noch nichts passiert.</p>}
           <div class="rows">

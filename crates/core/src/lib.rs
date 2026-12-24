@@ -3,6 +3,7 @@
 
 pub mod accounts;
 pub mod admin;
+pub mod adopt;
 pub mod backup;
 pub mod blobs;
 pub mod cli;
@@ -16,6 +17,7 @@ pub mod session;
 pub mod settings;
 pub mod state;
 pub mod throttle;
+pub mod updates;
 pub mod util;
 pub mod web;
 

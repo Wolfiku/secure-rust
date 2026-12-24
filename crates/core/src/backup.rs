@@ -21,7 +21,7 @@ pub struct Report {
     pub size: i64,
 }
 
-fn text(error: impl std::fmt::Display) -> String {
+pub(crate) fn text(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
@@ -127,14 +127,14 @@ fn snapshot(state: &AppState, target: &Path, dir: &Path) -> Result<i64, String> 
     Ok(file.metadata().map_err(text)?.len() as i64 + blocks)
 }
 
-struct Block {
-    owner: Id,
-    n: i64,
+pub(crate) struct Block {
+    pub owner: Id,
+    pub n: i64,
     size: i64,
     hash: [u8; 32],
 }
 
-fn blocks_of(db: &Connection) -> Result<Vec<Block>, String> {
+pub(crate) fn blocks_of(db: &Connection) -> Result<Vec<Block>, String> {
     db.prepare("SELECT owner_id, n, size, sha256 FROM chunks")
         .map_err(text)?
         .query_map([], |row| {
@@ -150,7 +150,7 @@ fn blocks_of(db: &Connection) -> Result<Vec<Block>, String> {
         .map_err(text)
 }
 
-fn copy_checked(from: &Path, to: &Path, block: &Block) -> Result<(), String> {
+pub(crate) fn copy_checked(from: &Path, to: &Path, block: &Block) -> Result<(), String> {
     let data = fs::read(from).map_err(|error| format!("Ein Block fehlt: {error}"))?;
     if sha256(&data) != block.hash {
         return Err("Ein Block ist beschädigt.".into());
@@ -258,8 +258,22 @@ pub fn restore(data: &Path, file: &Path) -> Result<Option<PathBuf>, String> {
         return Err(error);
     }
 
+    let aside = put_in_place(data, &staging, "vor-wiederherstellung")?;
+    let config_file = data.join("config.toml");
+    if !config_file.exists() {
+        fs::write(config_file, config).map_err(text)?;
+    }
+    Ok(aside)
+}
+
+/// Exchanges database and blocks for the ones in `staging`. The old ones are moved to a new folder.
+pub(crate) fn put_in_place(
+    data: &Path,
+    staging: &Path,
+    label: &str,
+) -> Result<Option<PathBuf>, String> {
     let stamp = jiff::ZonedDateTime::now().strftime("%Y-%m-%d_%H-%M-%S");
-    let aside = data.join(format!("vor-wiederherstellung-{stamp}"));
+    let aside = data.join(format!("{label}-{stamp}"));
     let mut moved = false;
     for name in ["data.db", "data.db-wal", "data.db-shm", "blobs"] {
         let from = data.join(name);
@@ -272,10 +286,6 @@ pub fn restore(data: &Path, file: &Path) -> Result<Option<PathBuf>, String> {
     for name in ["data.db", "blobs"] {
         fs::rename(staging.join(name), data.join(name)).map_err(text)?;
     }
-    fs::remove_dir_all(&staging).map_err(text)?;
-    let config_file = data.join("config.toml");
-    if !config_file.exists() {
-        fs::write(config_file, config).map_err(text)?;
-    }
+    fs::remove_dir_all(staging).map_err(text)?;
     Ok(moved.then_some(aside))
 }

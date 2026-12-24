@@ -6,9 +6,9 @@ import {
   Store,
   VaultError,
   messageFor,
-  navigate,
   newId,
   vault,
+  type Router,
   type Session,
 } from '@sr/client';
 
@@ -193,7 +193,10 @@ export class Notes {
   /** Unsaved notes in encrypted form, waiting for the app to be unlocked again. */
   private sealed: Sealed[] = [];
 
-  constructor(private session: Session) {
+  constructor(
+    private session: Session,
+    router: Router,
+  ) {
     this.fresh = new Fresh(session, 'notes', async () => {
       await this.collection.sync();
       for (const draft of this.drafts.value.values()) draft.follow();
@@ -205,7 +208,7 @@ export class Notes {
       this.drafts.set(new Map());
       this.collection.clear();
       // What was typed there is a note of its own by now.
-      if (location.pathname === '/notiz/neu') navigate('/', { replace: true });
+      if (router.path.value === '/notiz/neu') router.navigate('/', { replace: true });
     });
     session.onLogout(() => this.sealed.length === 0);
     addEventListener('beforeunload', (event) => {

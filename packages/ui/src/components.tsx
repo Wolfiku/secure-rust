@@ -342,10 +342,13 @@ export function Radio({
 
 export function Checkbox({
   label,
+  bare,
   checked,
   onValue,
 }: {
   label: string;
+  /** The label is only for screen readers, for tables with headings. */
+  bare?: boolean;
   checked: boolean;
   onValue(checked: boolean): void;
 }) {
@@ -356,7 +359,7 @@ export function Checkbox({
         checked={checked}
         onChange={(event) => onValue(event.currentTarget.checked)}
       />
-      <span>{label}</span>
+      <span class={bare ? 'sr-only' : undefined}>{label}</span>
     </label>
   );
 }
@@ -401,11 +404,14 @@ export function Segment<T extends string>({
 export function Dialog({
   title,
   wide,
+  closable,
   onClose,
   children,
 }: {
   title: string;
   wide?: boolean;
+  /** Shows a cross next to the title. */
+  closable?: boolean;
   onClose(): void;
   children: ComponentChildren;
 }) {
@@ -431,9 +437,16 @@ export function Dialog({
       }}
     >
       <div class="dialog-body">
-        <h2 class="h2" id={id}>
-          {title}
-        </h2>
+        <div class="dialog-head">
+          <h2 class="h2" id={id}>
+            {title}
+          </h2>
+          {closable && (
+            <Button kind="text" square aria-label="Schließen" onClick={onClose}>
+              <Icon name="close" />
+            </Button>
+          )}
+        </div>
         {children}
       </div>
     </dialog>

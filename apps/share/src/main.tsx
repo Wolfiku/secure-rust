@@ -1,9 +1,9 @@
 import { start } from '@sr/shell';
-import { LinkArt, createShare, receive } from '@sr/view-share';
+import { LinkArt, SHARE, SHARE_NAV, createShare, receive } from '@sr/view-share';
 
 const brand = {
   name: 'Share',
-  logo: 'M1 4h17l9 10-9 10H1zM10.4 14.27A3.2 3.2 0 1 1 13.6 14.27L14.6 19.9H9.4z',
+  logo: 'share' as const,
 };
 
 if (!receive(brand)) {
@@ -12,12 +12,9 @@ if (!receive(brand)) {
     return {
       ...brand,
       short: 'srs',
-      nav: [
-        { path: '/', label: 'Teilen', icon: 'send', owns: ['/link/'] },
-        { path: '/links', label: 'Meine Links', icon: 'link' },
-      ],
+      nav: SHARE_NAV,
       art: { login: <LinkArt /> },
-      modules: [{ id: 'share', label: 'Links', one: 'aktiver Link', many: 'aktive Links' }],
+      modules: [SHARE],
       texts: {
         headline: 'Der Schlüssel bleibt im Link.',
         intro: 'Texte und Dateien verschicken, die nach dem Öffnen verschwinden.',

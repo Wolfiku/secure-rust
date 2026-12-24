@@ -1,3 +1,4 @@
+import { lowerDay, when } from '@sr/client/format';
 import { fromBase64Url, fromHex, toBase64Url, toHex } from '@sr/crypto';
 
 export const MINUTE = 60_000;
@@ -112,6 +113,9 @@ export function span(time: number): string {
   return `${whole} ${whole === 1 ? one : many}`;
 }
 
+/** Follows "noch". */
+export const left = (time: number): string => span(time).replace(/Tagen$/, 'Tage');
+
 const ORDINALS: Record<number, string> = {
   1: 'ersten',
   2: 'zweiten',
@@ -144,6 +148,21 @@ export const ENDINGS: Record<Ending, string> = {
   unfinished: 'Nicht fertig hochgeladen',
   gone: 'Nicht mehr auf dem Server',
 };
+
+/** How a link stands, in one line. */
+export function standing({ ending, row }: Link, now = Date.now()): string {
+  if (!ending && row) return `Noch ${left(row.expiresAt - now)}, geöffnet ${openedText(row)}`;
+  if (ending !== 'expired' || !row) return ENDINGS[ending ?? 'gone'];
+  const day = when(row.expiresAt, { now });
+  return /^\d/.test(day) ? `Abgelaufen am ${day}` : `Abgelaufen ${lowerDay(day)}`;
+}
+
+/** Choices for how often a link can be opened, 0 stands for any number. */
+export const openings = (requireLimit: boolean): [number, string][] => [
+  [1, 'Einmal'],
+  [5, '5-mal'],
+  ...(requireLimit ? [] : [[0, 'Beliebig oft'] as [number, string]]),
+];
 
 export function lifetimes(maxDays: number): number[] {
   const longest = maxDays * DAY;

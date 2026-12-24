@@ -1,5 +1,5 @@
-import { count, navigate, useStore } from '@sr/client';
-import { Link, useAction, useTitle } from '@sr/shell';
+import { count, useStore } from '@sr/client';
+import { Link, useAction, useTitle, useNavigate } from '@sr/shell';
 import { Button, Icon, Input, Problem } from '@sr/ui';
 import { useState } from 'preact/hooks';
 import type { Gallery } from './gallery';
@@ -7,6 +7,7 @@ import { Thumb } from './grid';
 import { Waiting } from './photos';
 
 export function AlbumsPage({ gallery }: { gallery: Gallery }) {
+  const navigate = useNavigate();
   const { albums } = useStore(gallery.library);
   const loaded = useStore(gallery.collection.loaded);
   const offline = useStore(gallery.fresh.problem);

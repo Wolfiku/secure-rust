@@ -1,0 +1,26 @@
+[package]
+name = "srt"
+description = "Secure Rust Tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "srt"
+path = "server/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+rust-embed.workspace = true
+sr-core.workspace = true
+sr-mod-files.workspace = true
+sr-mod-gallery.workspace = true
+sr-mod-notes.workspace = true
+sr-mod-share.workspace = true
+
+[build-dependencies]
+sr-installer-gen.workspace = true

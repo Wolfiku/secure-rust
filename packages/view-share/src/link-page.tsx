@@ -1,9 +1,10 @@
-import { navigate, useStore } from '@sr/client';
-import { Link as PageLink, useTitle } from '@sr/shell';
+import { useStore } from '@sr/client';
+import { Link as PageLink, useTitle, useNavigate } from '@sr/shell';
 import { Button, Icon, Problem, toast } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { address, summary, type Link } from './link';
+import { LinkParts } from './link-parts';
 import { QrCode } from './qr';
 import { Receive } from './receive';
 import type { Shares } from './shares';
@@ -45,6 +46,7 @@ function Found({
 }
 
 export function LinkPage({ shares, entry }: { shares: Shares; entry: string }) {
+  const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
   useTitle('Dein Link');
   return (
@@ -56,16 +58,7 @@ export function LinkPage({ shares, entry }: { shares: Shares; entry: string }) {
         return (
           <div class="page share-page">
             <h1 class="h1">Dein Link ist fertig</h1>
-            <div class="link-parts">
-              <div class="link-server">
-                <span>Das sieht der Server</span>
-                <span class="mono">{visible}</span>
-              </div>
-              <div class="link-key">
-                <span>Der Schlüssel, er bleibt im Browser</span>
-                <span class="mono">#{meta.secret}</span>
-              </div>
-            </div>
+            <LinkParts address={visible} secret={meta.secret} />
             {LOCAL.includes(location.hostname) && (
               <p class="notice">
                 Diese Adresse funktioniert nur auf diesem Rechner. Damit andere den Link öffnen

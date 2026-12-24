@@ -532,6 +532,17 @@ input[type='range'] {
   gap: 18px;
 }
 
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dialog-head .button {
+  margin: -8px -12px -8px 0;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

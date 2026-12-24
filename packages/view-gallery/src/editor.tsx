@@ -1,5 +1,5 @@
-import { messageFor, navigate, useStore } from '@sr/client';
-import { Link, useAction, useTitle } from '@sr/shell';
+import { messageFor, useStore } from '@sr/client';
+import { Link, Main, useAction, useTitle, useNavigate } from '@sr/shell';
 import { Button, Checkbox, Icon, Input, Problem, Range, Segment, Select } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { UnreadableError, type Gallery } from './gallery';
@@ -8,6 +8,7 @@ import { Waiting } from './photos';
 import { NO_EDIT, cutOut, decode, draw, isPlain, turned, type Edit, type Ratio } from './render';
 
 export function EditorPage({ gallery, id, back }: { gallery: Gallery; id: string; back: string }) {
+  const navigate = useNavigate();
   const { byId } = useStore(gallery.library);
   const loaded = useStore(gallery.collection.loaded);
   const offline = useStore(gallery.fresh.problem);
@@ -20,13 +21,13 @@ export function EditorPage({ gallery, id, back }: { gallery: Gallery; id: string
   }
   if (!loaded) return <Waiting problem={offline} />;
   return (
-    <main class="page">
+    <Main class="page">
       <h1 class="h1">Dieses Bild gibt es nicht mehr</h1>
       <p class="muted">Es wurde gelöscht, vielleicht auf einem anderen Gerät.</p>
       <div>
         <Button onClick={() => navigate('/')}>Zu den Bildern</Button>
       </div>
-    </main>
+    </Main>
   );
 }
 
@@ -34,6 +35,7 @@ const signed = (value: number): string =>
   value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : '0';
 
 function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back: string }) {
+  const navigate = useNavigate();
   const { albums, albumsOf } = useStore(gallery.library);
   const [edit, setEdit] = useState<Edit>(photo.edit ?? NO_EDIT);
   const [title, setTitle] = useState(photo.title);
@@ -107,7 +109,7 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
         </Button>
       </header>
       <Problem>{error}</Problem>
-      <main class="edit-main">
+      <Main class="edit-main">
         <div class="edit-stage">
           {image ? (
             <Crop
@@ -211,7 +213,7 @@ function Editor({ gallery, photo, back }: { gallery: Gallery; photo: Photo; back
             Das Original bleibt erhalten. Mit „Zurücksetzen“ kommst du jederzeit dorthin zurück.
           </p>
         </aside>
-      </main>
+      </Main>
     </div>
   );
 }

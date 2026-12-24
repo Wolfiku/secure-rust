@@ -27,6 +27,10 @@ export function when(at: number, { exact = false, now = Date.now() } = {}): stri
   return exact ? `${date}, ${clock}` : date;
 }
 
+/** "Heute" and "Gestern" are lower case in the middle of a sentence. */
+export const lowerDay = (text: string): string =>
+  text.replace(/^(Heute|Gestern|Morgen)/, (word) => word.toLowerCase());
+
 export function bytes(size: number): string {
   if (size < 999_500) return `${Math.ceil(size / 1000)} KB`;
   if (size < 9_950_000) return `${oneDigit.format(size / 1_000_000)} MB`;

@@ -8,6 +8,15 @@
   fill: var(--rust-light);
 }
 
+.logo-hole {
+  fill: var(--ground);
+}
+
+.top .logo-hole,
+.split-side .logo-hole {
+  fill: var(--ink);
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -281,6 +290,8 @@
    Tools shows two apps next to each other. */
 
 .frame {
+  --main-height: calc(100dvh - 64px);
+
   position: relative;
   height: 100dvh;
   display: flex;
@@ -599,6 +610,15 @@
   text-align: right;
 }
 
+.table .center {
+  padding: 0 8px;
+  text-align: center;
+}
+
+.table .check {
+  justify-content: center;
+}
+
 .table tbody tr:last-child > * {
   border-bottom: 0;
 }
@@ -630,6 +650,106 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.card-apps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Storage by app */
+
+.usage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.usage-bar {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  background: var(--segment);
+  border-radius: 2px;
+}
+
+.usage-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.usage-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.usage-legend li > span:last-child {
+  margin-left: auto;
+}
+
+.usage-legend li > span:first-child {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.usage-files {
+  background: var(--ink);
+}
+
+.usage-gallery {
+  background: var(--rust);
+}
+
+.usage-share {
+  background: #6b7c84;
+}
+
+.usage-notes {
+  background: #b4bfc4;
+}
+
+/* Which apps are switched on */
+
+.app-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.app-list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 80px;
+  padding: 12px 20px;
+}
+
+.app-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.app-list .row-text {
+  flex: 1 1 0;
+}
+
+.app-list .row-title {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.update-box .button {
+  margin-left: auto;
 }
 
 .card-name {
@@ -689,6 +809,16 @@
 
   .cards {
     display: flex;
+  }
+
+  .app-list li {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  .app-list .check {
+    flex: 1 0 calc(100% - 48px);
+    margin-left: 48px;
   }
 }
 

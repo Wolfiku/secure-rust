@@ -38,6 +38,8 @@ pub struct Settings {
     pub share_require_limit: bool,
     /// How long the browser keeps earlier versions of a file, 0 for not at all.
     pub file_version_days: i64,
+    /// Whether the server may ask for new versions. The only connection it opens by itself.
+    pub update_check: bool,
 }
 
 impl Default for Settings {
@@ -53,6 +55,7 @@ impl Default for Settings {
             share_max_days: 30,
             share_require_limit: false,
             file_version_days: 30,
+            update_check: false,
         }
     }
 }

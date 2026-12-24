@@ -6,8 +6,5 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.tsx"
-  },
-  "dependencies": {
-    "fflate": "0.8.4"
   }
 }

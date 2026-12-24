@@ -84,6 +84,7 @@ export class Collection<T> {
   readonly loaded = new Store(false);
   private cursor = 0;
   private running: Promise<void> | null = null;
+  private queued: Promise<void> | null = null;
   /** Grows with every clear, so that late answers cannot fill an emptied collection. */
   private era = 0;
 
@@ -93,12 +94,26 @@ export class Collection<T> {
     private withOpen = false,
   ) {}
 
-  /** Fetches changes since the last call. Parallel calls share one request. */
+  /** Fetches everything stored before this call. */
   sync(): Promise<void> {
-    this.running ??= this.pull().finally(() => {
-      this.running = null;
+    if (this.queued) return this.queued;
+    if (!this.running) return this.begin();
+    // The running request may have been answered before the change this caller wants to see,
+    // so all who come now share one more.
+    const { era } = this;
+    this.queued = this.running
+      .catch(() => {})
+      .then(() => (era === this.era ? this.begin() : undefined));
+    return this.queued;
+  }
+
+  private begin(): Promise<void> {
+    this.queued = null;
+    const run = this.pull().finally(() => {
+      if (this.running === run) this.running = null;
     });
-    return this.running;
+    this.running = run;
+    return run;
   }
 
   private async pull(): Promise<void> {
@@ -347,6 +362,7 @@ export class Collection<T> {
     this.era++;
     this.cursor = 0;
     this.running = null;
+    this.queued = null;
     this.items.set(new Map());
     this.loaded.set(false);
   }

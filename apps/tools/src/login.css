@@ -1,0 +1,109 @@
+.keyring {
+  flex: 1 1 0;
+  display: flex;
+  margin: 0 -48px;
+}
+
+.keyhole {
+  flex: none;
+  width: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--rust);
+}
+
+.keyhole svg {
+  width: 100px;
+  fill: var(--ink);
+}
+
+.keyring ul {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keyring li {
+  flex: 1 1 0;
+  min-height: 84px;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  background: #24333c;
+}
+
+.keyring li:nth-child(2) {
+  background: #2c3b46;
+}
+
+.keyring li:nth-child(3) {
+  background: #33434b;
+}
+
+.keyring li:nth-child(4) {
+  background: #3d4e57;
+}
+
+.keyring li > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  color: var(--muted-dark);
+}
+
+.keyring strong {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.split-side .keyring .logo {
+  fill: #fff;
+}
+
+@media (max-width: 760px) {
+  .split-text:has(+ .keyring) p {
+    display: none;
+  }
+
+  .keyring {
+    flex: none;
+    margin: 0 -20px;
+  }
+
+  .keyhole {
+    width: 88px;
+  }
+
+  .keyhole svg {
+    width: 42px;
+  }
+
+  .keyring li {
+    flex: none;
+    min-height: 46px;
+    padding: 0 20px;
+    gap: 14px;
+  }
+
+  .keyring .logo {
+    width: 20px;
+    height: 20px;
+  }
+
+  .keyring strong {
+    font-size: 17px;
+  }
+
+  .keyring li > span > span {
+    display: none;
+  }
+}

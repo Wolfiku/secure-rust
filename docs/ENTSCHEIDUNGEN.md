@@ -56,3 +56,13 @@
 | 2026-12-23 | Files: „Umbenennen“ in der Auswahl, Abbrechen und Wiederholen je Datei in der Liste der Uploads | In den Entwürfen fehlt der Weg, einen Ordner umzubenennen oder einen Upload zu stoppen |
 | 2026-12-23 | Tools entsteht vor den gesammelten Installertests, sie laufen am Ende für alle fünf Programme | Der Nutzer wollte ohne Neustart mit dem nächsten Programm weitermachen, und der Installer von Tools braucht dieselben Tests |
 | 2026-12-23 | Der Export von Files enthält weder Papierkorb noch frühere Versionen | Er soll ohne die App lesbar sein, als gewöhnliche Ordner und Dateien |
+| 2026-12-23 | `srt adopt` kopiert und lässt die alte Installation unverändert, auch wenn sie weiterläuft. Es geht nur, solange Tools kein Konto hat | Schlägt etwas fehl, ist nichts verloren, und zwei Installationen mit verschiedenen Schlüsseln lassen sich nicht vermischen |
+| 2026-12-23 | `srt adopt` übernimmt weder Sitzungen und Einladungen noch den Sicherungsordner und schaltet Apps mit Inhalten ein | Cookies heißen anders, der Ordner ist für den neuen Dienst nicht freigegeben, und nichts Übernommenes soll unsichtbar sein |
+| 2026-12-23 | Tools: Zuletzt Benutztes steht als eigenes verschlüsseltes Objekt auf dem Server, nur mit IDs | So ist die Liste auf allen Geräten gleich, ohne Titel doppelt zu speichern |
+| 2026-12-23 | Tools: Neue Bilder erscheinen nur unter „Neue Bilder“, unter „Zuletzt benutzt“ erst nach dem Öffnen | Ein großer Upload würde sonst alles andere aus der Liste verdrängen |
+| 2026-12-23 | Tools: Beide offenen Apps stehen in der Adresse, zum Beispiel `/notes/notiz/ID?neben=files` | Zurück, Neuladen und Entsperren führen wieder zur selben Ansicht |
+| 2026-12-23 | Tools: Die Ansichten zeigen dieselben Leisten wie in den einzelnen Apps, auch wo die Entwürfe sie weglassen | Suche, „Auf dem Server“, Papierkorb und Alben gehören zu den Funktionen, die Tools vollständig haben muss |
+| 2026-12-23 | Mindestens eine App muss eingeschaltet bleiben | Sonst könnte niemand mehr etwas mit dem Programm anfangen |
+| 2026-12-23 | Die Suche nach neuen Versionen liest nur die Prüfsummenliste und installiert nichts | Signatur und Installation bleiben allein beim Installer mit Rootrechten |
+| 2026-12-23 | Tools: Beim Import wählt man „Automatisch“ oder eine App. Einzelne Dateien gehen nach ihrer Art, Archive nach ihren Ordnern | Ein ZIP ohne diese Ordner könnte aus jeder App stammen, geraten wird nicht |
+| 2026-12-23 | Liegen im Datenordner schon Daten, fragt der Installer von Tools nicht nach Apps | Die bisherige Auswahl gilt weiter und soll nicht unbemerkt überschrieben werden |

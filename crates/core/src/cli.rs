@@ -1,7 +1,7 @@
 //! Command line of all programs. Everything a person reads here is German, like the interface.
 
 use crate::{
-    AppSpec, AppState, accounts, backup,
+    AppSpec, AppState, accounts, adopt, backup,
     config::{Config, valid_domain},
     settings,
     state::SHARED_MODULE,
@@ -29,7 +29,7 @@ pub fn main(app: AppSpec) -> ExitCode {
 
 fn command(app: AppSpec) -> Command {
     let sub = |name: &'static str, about: &'static str| Command::new(name).about(about);
-    Command::new(app.short)
+    let command = Command::new(app.short)
         .about(format!("Secure Rust {}", app.name))
         .version(app.version)
         .subcommand_required(true)
@@ -84,6 +84,20 @@ fn command(app: AppSpec) -> Command {
                         .required(true)
                         .value_parser(value_parser!(PathBuf)),
                 ),
+        );
+    if app.modules.len() < 2 {
+        return command;
+    }
+    command
+        .subcommand(sub("apps", "Eingeschaltete Apps, wird vom Installer benutzt").hide(true))
+        .subcommand(
+            sub("adopt", "Daten einer einzelnen App übernehmen").arg(
+                Arg::new("source")
+                    .value_name("ORDNER")
+                    .help("Ihr Datenordner, zum Beispiel /var/lib/srn")
+                    .required(true)
+                    .value_parser(value_parser!(PathBuf)),
+            ),
         )
 }
 
@@ -98,6 +112,10 @@ fn run(app: AppSpec, matches: &ArgMatches) -> Outcome {
         "restore" => {
             let file: &PathBuf = args.get_one("file").ok_or("Datei fehlt")?;
             restore(app, &data, file)
+        }
+        "adopt" => {
+            let source: &PathBuf = args.get_one("source").ok_or("Ordner fehlt")?;
+            take_over(app, &data, source)
         }
         "update" => system::installer(app, "--update"),
         "uninstall" => system::installer(app, "--uninstall"),
@@ -114,6 +132,7 @@ fn run(app: AppSpec, matches: &ArgMatches) -> Outcome {
             match name {
                 "status" => status(&state),
                 "code" => code(&state),
+                "apps" => apps(&state),
                 "backup" => run_backup(&state),
                 "backup-dir" => {
                     let dir: &PathBuf = args.get_one("dir").ok_or("Ordner fehlt")?;
@@ -209,6 +228,22 @@ fn init(app: AppSpec, data: &Path, args: &ArgMatches) -> Outcome {
     Ok(())
 }
 
+fn apps(state: &AppState) -> Outcome {
+    let disabled = state
+        .db
+        .write(|tx| Ok(settings::load(tx)?.disabled_modules))
+        .map_err(|_| "Die Auswahl ist nicht lesbar.")?;
+    let active: Vec<&str> = state
+        .app
+        .modules
+        .iter()
+        .map(|module| module.id)
+        .filter(|id| !disabled.iter().any(|other| other == id))
+        .collect();
+    println!("{}", active.join(","));
+    Ok(())
+}
+
 fn code(state: &AppState) -> Outcome {
     let code = state
         .db
@@ -256,6 +291,35 @@ fn restore(app: AppSpec, data: &Path, file: &Path) -> Outcome {
         println!("Der vorherige Stand liegt in {}", aside.display());
     }
     println!("Alle Geräte müssen sich neu anmelden.");
+    Ok(())
+}
+
+fn take_over(app: AppSpec, data: &Path, source: &Path) -> Outcome {
+    let theirs = system::owner(source)?;
+    let _stopped = system::stop_service(app)?;
+    let owner = system::owner(data)?;
+    let result = adopt::adopt(app, data, source);
+    // Whoever opens a database may leave files next to it that its service could not use.
+    system::give_to(source, theirs)?;
+    let adopted = result.and_then(|adopted| {
+        // Runs migrations now instead of at the next start.
+        open(app, data).map(|_| adopted)
+    });
+    system::give_to(data, owner)?;
+    let adopted = adopted?;
+    let accounts = match adopted.users {
+        1 => "1 Konto".into(),
+        n => format!("{n} Konten"),
+    };
+    println!("Übernommen: {accounts} aus {}", source.display());
+    println!("Alle melden sich hier neu an, mit ihrem bisherigen Passwort.");
+    println!(
+        "Dort ist alles unverändert. Sieh erst in {} nach, ob nichts fehlt, und entferne dann das alte Programm. Was dort jetzt noch dazukommt, fehlt hier.",
+        app.name
+    );
+    if let Some(aside) = adopted.aside {
+        println!("Der leere Stand von vorher liegt in {}", aside.display());
+    }
     Ok(())
 }
 

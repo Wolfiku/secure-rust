@@ -1,6 +1,6 @@
-import { bytes, messageFor, navigate, readRaw, useStore, when } from '@sr/client';
+import { bytes, messageFor, readRaw, useStore, when } from '@sr/client';
 import { Markdown, teaser } from '@sr/markdown';
-import { Link, useTitle } from '@sr/shell';
+import { Link, useTitle, useNavigate, usePane } from '@sr/shell';
 import { Button, Icon, Problem, SearchField, Segment } from '@sr/ui';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Note, Notes } from './notes';
@@ -41,6 +41,7 @@ const matches = ({ note }: Entry, words: string[]): boolean => {
 };
 
 export function NotesPage({ notes, id }: { notes: Notes; id: string | null }) {
+  const navigate = useNavigate();
   const entries = useEntries(notes);
   const loaded = useStore(notes.collection.loaded);
   const problem = useStore(notes.fresh.problem);
@@ -126,10 +127,12 @@ export function NotesPage({ notes, id }: { notes: Notes; id: string | null }) {
 }
 
 function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
+  const navigate = useNavigate();
   const [view, setView] = useState<'plain' | 'raw'>('plain');
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { note } = entry;
+  const { share } = usePane();
   return (
     <>
       <div class="note-bar">
@@ -147,9 +150,28 @@ function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
           onValue={(next) => setView(next)}
         />
         {note ? (
-          <Link to={`/notiz/${entry.id}/bearbeiten`} class="button note-edit">
-            Bearbeiten
-          </Link>
+          <div class="note-actions">
+            {share && (
+              <Button
+                class="with-icon"
+                onClick={() =>
+                  share({
+                    title: note.title || 'Ohne Titel',
+                    content: {
+                      kind: 'text',
+                      text: [note.title, note.text].filter(Boolean).join('\n\n'),
+                    },
+                  })
+                }
+              >
+                <Icon name="send" />
+                Teilen
+              </Button>
+            )}
+            <Link to={`/notiz/${entry.id}/bearbeiten`} class="button note-edit">
+              Bearbeiten
+            </Link>
+          </div>
         ) : (
           <Button class="note-edit" onClick={() => setDeleting(true)}>
             Löschen

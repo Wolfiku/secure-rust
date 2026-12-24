@@ -1,5 +1,14 @@
-import { LOCK_CHOICES, api, bytes, count, duration, messageFor, useStore, when } from '@sr/client';
-import { Button, Dialog, Input, Problem, Select, toast } from '@sr/ui';
+import {
+  LOCK_CHOICES,
+  api,
+  bytes,
+  duration,
+  lowerDay,
+  messageFor,
+  useStore,
+  when,
+} from '@sr/client';
+import { Button, Dialog, Input, Problem, Radio, Select, toast } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useShell, type AppDefinition } from './app';
 import { Row, Section, passwordProblem, useAction, useTitle } from './parts';
@@ -95,11 +104,14 @@ function PasswordSection() {
 }
 
 function LockSection() {
-  const { session } = useShell();
+  const { app, session } = useShell();
   const minutes = useStore(session.autoLock);
   const { error, run } = useAction();
   return (
-    <Section title="Automatisch sperren" hint="Danach fragt die App wieder nach dem Passwort.">
+    <Section
+      title="Automatisch sperren"
+      hint={app.texts.lockHint ?? 'Danach fragt die App wieder nach dem Passwort.'}
+    >
       <div class="narrow">
         <Select
           label="Sperren nach"
@@ -242,10 +254,6 @@ function DevicesSection() {
   );
 }
 
-/** "Heute" and "Gestern" are lower case in the middle of a sentence. */
-export const lowerDay = (text: string): string =>
-  text.replace(/^(Heute|Gestern|Morgen)/, (word) => word.toLowerCase());
-
 function DataSection() {
   const { app, session } = useShell();
   const [deleting, setDeleting] = useState(false);
@@ -269,6 +277,41 @@ function DataSection() {
   );
 }
 
+function ImportDialog({
+  targets,
+  onChoice,
+  onClose,
+}: {
+  targets: [string, string, string][];
+  onChoice(target: string): void;
+  onClose(): void;
+}) {
+  const [choice, setChoice] = useState(targets[0]?.[0] ?? '');
+  return (
+    <Dialog title="Wohin importieren?" onClose={onClose}>
+      <fieldset class="choices">
+        <legend class="sr-only">Wohin importieren?</legend>
+        {targets.map(([value, label, hint]) => (
+          <Radio
+            key={value}
+            name="import-target"
+            label={label}
+            hint={hint}
+            checked={choice === value}
+            onSelect={() => setChoice(value)}
+          />
+        ))}
+      </fieldset>
+      <div class="actions">
+        <Button onClick={onClose}>Abbrechen</Button>
+        <Button kind="primary" onClick={() => onChoice(choice)}>
+          Dateien auswählen
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
 function DataActions({
   data,
   onDelete,
@@ -279,7 +322,9 @@ function DataActions({
   const { app } = useShell();
   const [usage, setUsage] = useState<{ total: number; quota: number | null } | null>(null);
   const [progress, setProgress] = useState<[number, number] | null>(null);
+  const [asking, setAsking] = useState(false);
   const files = useRef<HTMLInputElement>(null);
+  const target = useRef<string | undefined>(undefined);
   const { busy, error, run } = useAction();
   useEffect(() => {
     api.get<{ total: number; quota: number | null }>('/account/usage').then(setUsage, () => {});
@@ -302,7 +347,10 @@ function DataActions({
         >
           {app.texts.exportLabel}
         </Button>
-        <Button busy={busy} onClick={() => files.current?.click()}>
+        <Button
+          busy={busy}
+          onClick={() => (data.importTargets ? setAsking(true) : files.current?.click())}
+        >
           Importieren
         </Button>
         <Button kind="text" onClick={onDelete}>
@@ -319,9 +367,21 @@ function DataActions({
           const input = event.currentTarget;
           const chosen = [...(input.files ?? [])];
           input.value = '';
-          if (chosen.length > 0) void run(async () => toast(await data.importFiles(chosen)));
+          if (chosen.length === 0) return;
+          void run(async () => toast(await data.importFiles(chosen, target.current)));
         }}
       />
+      {asking && data.importTargets && (
+        <ImportDialog
+          targets={data.importTargets()}
+          onChoice={(choice) => {
+            target.current = choice;
+            files.current?.click();
+            setAsking(false);
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
       <p class="small" role="status">
         {progress
           ? `${progress[0]} von ${progress[1]} verarbeitet`
@@ -331,5 +391,3 @@ function DataActions({
     </>
   );
 }
-
-export { count };

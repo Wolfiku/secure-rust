@@ -6,9 +6,11 @@ import {
   Upload,
   newId,
   readObject,
+  uniqueName,
   type Session,
 } from '@sr/client';
 import { safeName } from '@sr/client/save';
+import type { Shareable } from '@sr/shell';
 import { EXTENSION, MIME } from './metadata';
 import {
   buildLibrary,
@@ -201,6 +203,28 @@ export class Gallery {
     if (!image) throw new UnreadableError();
     await this.saveEdit(photo, image, photo.edit ?? NO_EDIT, photo.title);
     image.close();
+  }
+
+  /** Reads the pictures only when somebody wants the link. */
+  toShare(photos: Photo[]): Shareable {
+    const [first] = photos;
+    return {
+      title: photos.length === 1 ? fileTitle(first!) : `${photos.length} Bilder`,
+      content: {
+        kind: 'files',
+        size: photos.reduce((sum, { size }) => sum + size, 0),
+        read: async (signal) => {
+          const taken = new Set<string>();
+          const files: File[] = [];
+          for (const photo of photos) {
+            signal.throwIfAborted();
+            const { blob, extension } = await this.finished(photo);
+            files.push(new File([blob], `${uniqueName(fileTitle(photo), taken)}.${extension}`));
+          }
+          return files;
+        },
+      },
+    };
   }
 
   /** The picture as it is shown, with edits in full size. */

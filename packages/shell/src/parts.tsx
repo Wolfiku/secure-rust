@@ -1,21 +1,20 @@
-import { messageFor, navigate } from '@sr/client';
+import { messageFor, useStore } from '@sr/client';
+import { Logo, type LogoName } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useShell } from './app';
+import { usePane } from './pane';
 
 export interface BrandInfo {
   name: string;
-  /** Outline of the logo with its keyhole cut out. */
-  logo: string;
+  logo: LogoName;
 }
 
 /** For pages that open without the shell, everything else uses `Brand`. */
 export function BrandMark({ name, logo, size = 26 }: BrandInfo & { size?: number }) {
   return (
     <div class="brand">
-      <svg class="logo" width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
-        <path fill-rule="evenodd" d={logo} />
-      </svg>
+      <Logo name={logo} size={size} />
       <span>Secure Rust {name}</span>
     </div>
   );
@@ -38,20 +37,26 @@ export function Link({
   'aria-current'?: 'page' | undefined;
   'aria-label'?: string;
 }) {
+  const { router } = usePane();
   return (
     <a
       {...rest}
-      href={to}
+      href={router.href(to)}
       onClick={(event) => {
         if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
           return;
         event.preventDefault();
-        navigate(to);
+        router.navigate(to);
       }}
     >
       {children}
     </a>
   );
+}
+
+/** The main part of a page that brings its own bar. */
+export function Main({ class: name, children }: { class: string; children: ComponentChildren }) {
+  return usePane().main ? <main class={name}>{children}</main> : <div class={name}>{children}</div>;
 }
 
 /** Runs one action at a time and keeps its error as readable text. */
@@ -82,9 +87,11 @@ export function useAction(describe: (error: unknown) => string = messageFor) {
 
 export function useTitle(title: string): void {
   const { app } = useShell();
+  const active = useStore(usePane().active);
   useEffect(() => {
+    if (!active) return;
     document.title = title ? `${title} – Secure Rust ${app.name}` : `Secure Rust ${app.name}`;
-  }, [title, app.name]);
+  }, [title, app.name, active]);
 }
 
 export function Section({

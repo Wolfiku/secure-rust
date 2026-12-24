@@ -7,9 +7,9 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 - [ ] 2 Gallery: Programm und Oberfläche fertig, Abnahme wartet auf die Installertests
 - [ ] 3 Share: Programm und Oberfläche fertig, Abnahme wartet auf die Installertests
 - [ ] 4 Files: Programm und Oberfläche fertig, Abnahme wartet auf die Installertests
-- [ ] 5 Tools
+- [ ] 5 Tools: Programm und Oberfläche fertig, Abnahme wartet auf die Installertests
 
-**Als Nächstes:** Tools.
+**Als Nächstes:** Installertests für alle fünf Programme.
 
 **Verschoben:** Die Installertests laufen gesammelt für alle fünf Programme, sobald auch Tools gebaut ist. Der Nutzer wollte am 2026-12-23 nicht neu starten und danach das nächste Programm. Bis dahin ist keine App abgenommen. Die Vorlage liegt in `installer/template.sh`, der Generator in `crates/installer-gen`.
 
@@ -77,14 +77,31 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 | Installer | **offen** | braucht WSL2 |
 | README | erfüllt | `apps/files/README.md` |
 
+## Abnahme Tools
+
+| Punkt | Stand | Nachweis |
+|---|---|---|
+| Funktionen und Zustände | erfüllt | `tests/e2e/tools.spec.ts`, 8 Abläufe |
+| Alle Ansichten aus denselben Paketen | erfüllt | `apps/tools/src` bindet `packages/view-*` ein |
+| `srt adopt` übernimmt eine Notes-Installation | Dateien und Konten erfüllt | `crates/core/tests/adopt.rs`. Mit Anmeldung im Browser erst im Installertest |
+| Nebeneinander, Sperren sperrt alles | erfüllt | `tests/e2e/tools.spec.ts` |
+| Freigabe je Benutzer wirkt auf dem Server | erfüllt | Test „apps can be taken away from one person and from everybody“ |
+| Vergleich bei 1280 und 390, kein Querscrollen bei 320 | erfüllt | `tests/e2e/tools-tour.spec.ts`, Bilder mit `scripts/compare-shots.mjs tools` |
+| Formatierung, Linter, Tests | erfüllt | „Letzter Lauf“ |
+| CSP, keine fremden Anfragen, Barrierefreiheit | erfüllt | Rundgang |
+| Sicherung auf leerem System | erfüllt | `tests/e2e/tools-backup.spec.ts` |
+| Installer | **offen** | braucht die Installertests |
+| README | erfüllt | `apps/tools/README.md` |
+
 ## Letzter Lauf
 
-Am 2026-12-23 auf Windows 11:
+Am 2026-12-23 und 2026-12-24 auf Windows 11:
 
-- `cargo test --workspace`: 58 bestanden. `cargo clippy -D warnings`, `cargo fmt --check`, `cargo deny check`, `cargo audit`, `npm audit`: ohne Befund
-- `npx tsc --noEmit`, `npx eslint .`, `npx prettier --check .`: ohne Befund. `npx vitest run`: 85 bestanden
-- Playwright für Notes, Gallery und Share in Chromium, Firefox und WebKit: 125 bestanden, 3 ausgelassen (Ladetest), 1 gescheitert. Der eine lag am Zwischenserver im Test. Nach der Korrektur lief Gallery in WebKit durch, der Ablauf mit Export und Import 40-mal hintereinander
-- Playwright für Files in Chromium, Firefox und WebKit: 59 von 63 im gemeinsamen Lauf bestanden. Zwei Fehler lagen am Test (Prüfung vor dem Aufräumen), einer an zu knapper Wartezeit unter Last. Beim vierten kam in WebKit der Hinweis beim Hineinziehen nicht. Der Test wartet dort jetzt auf die Liste, außerdem ist ein Fehler behoben, durch den der Hinweis beim Ziehen verschwand. Die drei Abläufe danach in allen drei Browsern bestanden
+- `cargo test --workspace`: 65 bestanden. `cargo clippy -D warnings`, `cargo fmt --check`, `cargo deny check`, `cargo audit`, `npm audit`: ohne Befund
+- `npx tsc --noEmit`, `npx eslint`, `npx prettier --check`: ohne Befund. `npx vitest run`: 98 bestanden
+- Playwright, alle fünf Apps: Chromium 74 bestanden, Firefox ohne Fehler, WebKit 72 bestanden und 1 gescheitert. Ausgelassen ist jeweils der Ladetest, in WebKit noch ein weiterer
+- Der Fehler in WebKit: In Share begann ein Download nicht („files arrive unchanged“), während Firefox gleichzeitig lief. 20 Wiederholungen danach bestanden, die Ursache ist nicht gefunden
+- Dabei gefunden und behoben: Ein gerade hochgeladenes Bild konnte bis zu 30 Sekunden in der Liste fehlen, weil sich das Abrufen an eine schon laufende Anfrage hängte. Test in `packages/client/test/objects.test.ts`
 - `scripts/release.mjs` mit einem Wegwerfschlüssel: Programme für x86_64 und aarch64 gebaut und signiert, ohne Pfade dieses Rechners. Danach kamen noch zwei Korrekturen in `installer/template.sh` dazu, vor dem Containertest also neu bauen
 - `installer/template.sh`: `shellcheck` und `dash -n` ohne Befund, nicht ausgeführt
 

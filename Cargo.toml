@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/kdf-wasm", "crates/format-vectors", "crates/mod-notes", "crates/mod-gallery", "crates/mod-share", "crates/mod-files", "crates/installer-gen", "apps/notes", "apps/gallery", "apps/share", "apps/files"]
+members = ["crates/core", "crates/kdf-wasm", "crates/format-vectors", "crates/mod-notes", "crates/mod-gallery", "crates/mod-share", "crates/mod-files", "crates/installer-gen", "apps/notes", "apps/gallery", "apps/share", "apps/files", "apps/tools"]
 
 [workspace.package]
 version = "0.1.0"

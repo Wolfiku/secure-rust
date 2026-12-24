@@ -1,5 +1,5 @@
-import { bytes, messageFor, navigate, readRawBlock, useStore, when } from '@sr/client';
-import { Link, useAction, useTitle } from '@sr/shell';
+import { bytes, messageFor, readRawBlock, useStore, when } from '@sr/client';
+import { Link, Main, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
 import { Button, Icon, Problem, Segment, toast } from '@sr/ui';
 import { useEffect, useState } from 'preact/hooks';
 import { MoveDialog, RenameDialog } from './dialogs';
@@ -9,6 +9,8 @@ import { ROOT, pathText } from './model';
 import { Preview } from './preview';
 
 export function FilePage({ files, id }: { files: Files; id: string }) {
+  const navigate = useNavigate();
+  const { share } = usePane();
   const tree = useStore(files.tree);
   const loaded = useStore(files.collection.loaded);
   const offline = useStore(files.fresh.problem);
@@ -20,17 +22,13 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
   const home = linkTo(parent);
   useTitle(file?.name ?? 'Datei');
 
-  useEffect(() => {
-    const press = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) navigate(home);
-    };
-    addEventListener('keydown', press);
-    return () => removeEventListener('keydown', press);
-  }, [home]);
+  useKeys((event) => {
+    if (event.key === 'Escape') navigate(home);
+  });
 
   if (!file?.current) {
     return (
-      <main class="page">
+      <Main class="page">
         {loaded ? (
           <>
             <h1 class="h1">Diese Datei gibt es nicht mehr</h1>
@@ -46,7 +44,7 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
             Dateien werden geladen und entschlüsselt.
           </p>
         )}
-      </main>
+      </Main>
     );
   }
 
@@ -72,6 +70,12 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
             <Icon name="download" />
             <span>Laden</span>
           </Button>
+          {share && (
+            <Button kind="text" busy={busy} onClick={() => share(files.toShare([file]))}>
+              <Icon name="send" />
+              <span>Teilen</span>
+            </Button>
+          )}
           <Button kind="text" busy={busy} onClick={() => setOpen('rename')}>
             <Icon name="edit" />
             <span>Umbenennen</span>
@@ -105,7 +109,7 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
         </div>
       )}
       <Problem>{error}</Problem>
-      <main class="viewer-main">
+      <Main class="viewer-main">
         <div class="viewer-side">
           <div class="stage file-stage">
             {view === 'raw' ? (
@@ -142,7 +146,7 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
                 ))}
               </dl>
               {file.older.length > 0 && (
-                <section class="versions">
+                <section class="file-versions">
                   <h2>Frühere Versionen</h2>
                   <ul>
                     {file.older.map((version) => {
@@ -172,7 +176,7 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
             </>
           )}
         </aside>
-      </main>
+      </Main>
       {open === 'rename' && (
         <RenameDialog files={files} node={file} onClose={() => setOpen(null)} />
       )}

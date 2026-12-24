@@ -1,0 +1,602 @@
+/* Around all apps */
+
+.tools {
+  height: 100dvh;
+  display: flex;
+  background: var(--ink);
+}
+
+.rail {
+  flex: none;
+  width: 96px;
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  overflow-y: auto;
+}
+
+.rail-apps,
+.rail-system {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rail-top .brand {
+  display: none;
+}
+
+.rail-apps a,
+.rail-system a,
+.rail-system button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 62px;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #c5ced2;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rail-apps .logo {
+  fill: var(--rust-light);
+}
+
+.rail-apps a:hover,
+.rail-system a:hover,
+.rail-system button:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.rail-apps a.shown,
+.rail-system a[aria-current='page'] {
+  color: #fff;
+  background: var(--slate);
+}
+
+.rail-apps a[aria-current='page'] {
+  color: #fff;
+  background: var(--rust);
+}
+
+.rail-apps a[aria-current='page'] .logo {
+  fill: #fff;
+}
+
+.rail :focus-visible,
+.pane-head :focus-visible {
+  outline-color: #fff;
+}
+
+.rail .logo-hole {
+  fill: var(--ink);
+}
+
+.tools-page,
+.panes-main {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--ground);
+}
+
+.panes-main {
+  display: flex;
+  flex-direction: column;
+  background: var(--ink);
+  outline: none;
+}
+
+/* One app or two */
+
+.panes {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.frame.pane {
+  --main-height: calc(100dvh - 56px);
+
+  flex: 1 1 0;
+  min-width: 0;
+  height: auto;
+  overflow: hidden;
+  background: var(--ground);
+}
+
+.open-apps {
+  display: none;
+}
+
+.pane-head {
+  flex: none;
+  height: 56px;
+  padding: 0 8px 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  background: var(--segment);
+}
+
+.pane-name {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.pane.active .pane-head {
+  color: #fff;
+  background: var(--slate);
+}
+
+.pane.active .pane-head .logo {
+  fill: #fff;
+}
+
+.pane-head nav {
+  display: flex;
+  gap: 2px;
+  margin-left: 8px;
+}
+
+.pane-head nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pane-head nav a:hover,
+.pane-head nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.pane-head .button {
+  margin-left: auto;
+  color: inherit;
+}
+
+.pane-head .button:hover {
+  text-decoration: none;
+  background: rgb(127 145 153 / 0.25);
+}
+
+.pane:not(.active) .pane-head :focus-visible {
+  outline-color: var(--rust);
+}
+
+/* Pages of an app that react to the width of the pane expect the main navigation below. */
+@container frame (max-width: 760px) {
+  .pane .main,
+  .tools-page .main {
+    margin-bottom: 0;
+  }
+
+  .pane .main:has(.dark-actions) {
+    margin-bottom: 64px;
+  }
+
+  .pane .tray {
+    bottom: 12px;
+  }
+}
+
+@container frame (max-width: 420px) {
+  .pane-head {
+    gap: 8px;
+    padding-left: 14px;
+  }
+
+  .pane-head nav {
+    margin-left: 0;
+  }
+
+  .pane-head nav a {
+    padding: 0 7px;
+  }
+}
+
+@container frame (max-width: 350px) {
+  .pane-head nav a {
+    padding: 0 5px;
+    font-size: 14px;
+  }
+
+  .pane-name {
+    font-size: 16px;
+  }
+}
+
+/* Overview */
+
+.start {
+  width: 100%;
+  max-width: 1184px;
+  margin: 0 auto;
+  padding: 32px 40px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.start-search {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  padding: 0 18px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.start-search:focus-within {
+  outline: 3px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.start-search input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: 18px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  outline: none;
+  appearance: none;
+}
+
+.start-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.quick .button {
+  justify-content: flex-start;
+  gap: 16px;
+  min-height: 56px;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.start-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 32px;
+  margin-top: 8px;
+}
+
+.start-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.start-block .h2,
+.results .h2 {
+  font-size: 18px;
+}
+
+.start-side {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.hits,
+.running {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.hits li + li,
+.running li + li {
+  border-top: 1px solid var(--line);
+}
+
+.hit {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hit:hover {
+  color: var(--ink);
+}
+
+.hit:hover .hit-title {
+  text-decoration: underline;
+}
+
+.hit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.hit-title {
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.running li {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.running-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.running-line .small {
+  flex: none;
+}
+
+.running-name {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.new-pictures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.new-pictures a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--segment);
+}
+
+.new-pictures img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.results {
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 8px;
+}
+
+.results section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.more-hits {
+  align-self: flex-start;
+}
+
+@container frame (max-width: 960px) {
+  .start-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .tools {
+    flex-direction: column;
+  }
+
+  /* The two parts of the bar go to the top and to the bottom. */
+  .rail {
+    display: contents;
+  }
+
+  .rail-top {
+    order: 0;
+    flex: none;
+    height: 60px;
+    padding: 0 8px 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #f4f6f6;
+    background: var(--ink);
+  }
+
+  .rail-top .brand {
+    display: flex;
+    font-size: 16px;
+  }
+
+  .rail-top .logo {
+    fill: var(--rust-light);
+  }
+
+  .rail-system {
+    flex-direction: row;
+    gap: 2px;
+  }
+
+  .rail-admin {
+    order: -1;
+  }
+
+  .rail-system a,
+  .rail-system button {
+    width: 44px;
+    min-height: 44px;
+  }
+
+  .rail-system span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .rail-apps {
+    order: 2;
+    flex: none;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 2px;
+    padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+    background: var(--ink);
+  }
+
+  .rail-apps a {
+    flex: 0 1 74px;
+    gap: 3px;
+    min-width: 0;
+    min-height: 54px;
+  }
+
+  .tools-page,
+  .panes-main {
+    order: 1;
+    height: auto;
+    min-height: 0;
+    width: 100%;
+  }
+
+  .tools-page {
+    flex: 1 1 0;
+  }
+
+  .open-apps {
+    flex: none;
+    display: block;
+    padding: 10px 16px;
+    background: var(--ground);
+  }
+
+  .open-apps .segment {
+    width: 100%;
+    background: var(--segment);
+  }
+
+  .open-apps .segment button {
+    flex: 1 1 0;
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .open-apps .segment button[aria-pressed='true'],
+  .open-apps .segment button[aria-checked='true'] {
+    color: #fff;
+    background: var(--ink);
+  }
+
+  /* On top of each other and not taken away, so that both keep their place in long lists. */
+  .panes {
+    position: relative;
+  }
+
+  .frame.pane {
+    position: absolute;
+    inset: 0;
+  }
+
+  .pane:not(.active) {
+    visibility: hidden;
+  }
+
+  .pane-split {
+    display: none;
+  }
+
+  /* Pages with a bar of their own use the whole screen, as in the single apps. */
+  .bare-page .rail-top,
+  .bare-page .rail-apps,
+  .bare-page .open-apps,
+  .bare-page .pane.active .pane-head {
+    display: none;
+  }
+
+  .start {
+    padding: 24px 16px 40px;
+  }
+
+  .quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quick .button {
+    gap: 12px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+
+  .start-columns {
+    gap: 28px;
+  }
+}
+
+@media (max-width: 340px) {
+  .rail-top .brand span {
+    font-size: 14px;
+  }
+
+  .rail-apps a {
+    font-size: 12px;
+  }
+}

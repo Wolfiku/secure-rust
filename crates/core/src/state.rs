@@ -55,6 +55,8 @@ pub struct AppSpec {
     pub modules: &'static [Module],
     pub assets: fn(&str) -> Option<Asset>,
     pub installer: &'static str,
+    /// `owner/name` of the releases, empty in builds without one.
+    pub repository: &'static str,
 }
 
 impl AppSpec {

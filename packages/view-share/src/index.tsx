@@ -1,5 +1,5 @@
-import { takeFragment, type Session } from '@sr/client';
-import { BrandMark, type BrandInfo } from '@sr/shell';
+import { mainRouter, takeFragment, type Session } from '@sr/client';
+import { BrandMark, type BrandInfo, type ModuleInfo, type NavItem } from '@sr/shell';
 import { ToastArea } from '@sr/ui';
 import { render } from 'preact';
 import { address, shareFromPath } from './link';
@@ -10,11 +10,29 @@ import { Receive } from './receive';
 import { Shares } from './shares';
 import './share.css';
 
+export { ShareDialog } from './share-dialog';
+export { left, standing, type Link } from './link';
+export type { Shares } from './shares';
+
+export const SHARE: ModuleInfo = {
+  id: 'share',
+  name: 'Share',
+  about: 'Links, die verfallen',
+  label: 'Links',
+  one: 'aktiver Link',
+  many: 'aktive Links',
+};
+
+export const SHARE_NAV: NavItem[] = [
+  { path: '/', label: 'Teilen', icon: 'send', owns: ['/link/'] },
+  { path: '/links', label: 'Meine Links', icon: 'link' },
+];
+
 const LINK = /^\/link\/([0-9a-f]{32})(\/vorschau)?$/;
 
 /** Everything Share brings along, used by the app itself and by Tools. */
-export function createShare(session: Session) {
-  const shares = new Shares(session);
+export function createShare(session: Session, router = mainRouter) {
+  const shares = new Shares(session, router);
   return {
     shares,
     view(path: string) {

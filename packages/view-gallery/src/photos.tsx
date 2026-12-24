@@ -1,8 +1,8 @@
-import { count, messageFor, navigate, saveFile, useStore } from '@sr/client';
-import { Link, useAction, useTitle } from '@sr/shell';
+import { count, messageFor, saveCollected, saveFile, useStore } from '@sr/client';
+import { Link, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
 import { Button, Dialog, Icon, Input, Problem, SearchField, Segment, toast } from '@sr/ui';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { exportPhotos } from './archive';
+import { useMemo, useRef, useState } from 'preact/hooks';
+import { collectPhotos } from './archive';
 import { fileTitle, type Gallery } from './gallery';
 import { Grid } from './grid';
 import { monthSpan, type Album, type Photo } from './model';
@@ -11,6 +11,7 @@ const pictures = (amount: number): string => count(amount, 'Bild', 'Bilder');
 
 /** All pictures or those of one album. */
 export function PhotosPage({ gallery, albumId }: { gallery: Gallery; albumId: string | null }) {
+  const navigate = useNavigate();
   const library = useStore(gallery.library);
   const filter = useStore(gallery.filter);
   const loaded = useStore(gallery.collection.loaded);
@@ -26,14 +27,9 @@ export function PhotosPage({ gallery, albumId }: { gallery: Gallery; albumId: st
   const total = album ? album.photos.length : library.photos.length;
   useTitle(album?.name ?? 'Bilder');
 
-  useEffect(() => {
-    if (!selected) return;
-    const end = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) setSelected(null);
-    };
-    addEventListener('keydown', end);
-    return () => removeEventListener('keydown', end);
-  }, [selected !== null]);
+  useKeys((event) => {
+    if (event.key === 'Escape') setSelected(null);
+  });
 
   if (albumId && !album) {
     return loaded ? (
@@ -209,6 +205,7 @@ function Damaged({ gallery }: { gallery: Gallery }) {
 }
 
 function AlbumHead({ gallery, album }: { gallery: Gallery; album: Album }) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState<'rename' | 'remove' | null>(null);
   const [name, setName] = useState(album.name);
   const { busy, error, run } = useAction();
@@ -303,6 +300,7 @@ function SelectionBar({
   photos: Photo[];
   onEnd(): void;
 }) {
+  const { share } = usePane();
   const [open, setOpen] = useState<'album' | 'remove' | null>(null);
   const { busy, error, run } = useAction();
   const ids = photos.map(({ id }) => id);
@@ -334,6 +332,12 @@ function SelectionBar({
           <Icon name="heart" filled={all} />
           <span>Favorit</span>
         </Button>
+        {share && (
+          <Button kind="text" busy={none} onClick={() => share(gallery.toShare(photos))}>
+            <Icon name="send" />
+            <span>Teilen</span>
+          </Button>
+        )}
         <Button kind="text" busy={none} onClick={() => setOpen('album')}>
           <Icon name="album" />
           <span>Zu Album</span>
@@ -412,7 +416,7 @@ export async function save(gallery: Gallery, photos: Photo[]): Promise<void> {
   const [first] = photos;
   if (!first) return;
   if (photos.length > 1) {
-    toast(await exportPhotos(gallery, photos, 'bilder', () => {}));
+    toast(await saveCollected('bilder', [collectPhotos(gallery, photos)]));
     return;
   }
   const { blob, extension } = await gallery.finished(first);

@@ -112,6 +112,11 @@
   gap: 12px;
 }
 
+.note-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .button.note-back {
   display: none;
   padding: 0 10px 0 0;
@@ -309,29 +314,20 @@
 
 @container frame (max-width: 760px) {
   .notes-list {
-    flex: 1 1 auto;
-    border-right: 0;
+    flex-basis: 236px;
+  }
+
+  .notes-tools {
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .note-item {
+    padding: 14px 16px;
   }
 
   .notes-pane {
-    display: none;
-  }
-
-  .open .notes-list {
-    display: none;
-  }
-
-  .open .notes-pane {
-    display: flex;
-    padding: 12px 16px 40px;
-  }
-
-  .button.note-back {
-    display: inline-flex;
-  }
-
-  .note-edit {
-    width: 100%;
+    padding: 14px 24px 40px;
   }
 
   .note-h1 {
@@ -359,5 +355,43 @@
 
   .editor-title {
     font-size: 27px;
+  }
+}
+
+/* No room for the list and a note next to each other. */
+@container frame (max-width: 540px) {
+  .notes-list {
+    flex: 1 1 auto;
+    border-right: 0;
+  }
+
+  .notes-tools {
+    flex-direction: row;
+    padding: 20px;
+  }
+
+  .note-item {
+    padding: 14px 20px;
+  }
+
+  .notes-pane {
+    display: none;
+  }
+
+  .open .notes-list {
+    display: none;
+  }
+
+  .open .notes-pane {
+    display: flex;
+    padding: 12px 16px 40px;
+  }
+
+  .button.note-back {
+    display: inline-flex;
+  }
+
+  .note-edit {
+    width: 100%;
   }
 }

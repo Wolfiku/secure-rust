@@ -5,8 +5,8 @@ import {
   VaultError,
   bytes,
   messageFor,
+  saveCollected,
   saveFile,
-  saveZips,
 } from '@sr/client';
 import { fileName, uniqueName } from '@sr/client/save';
 import type { ShareFile } from '@sr/crypto/protocol';
@@ -364,18 +364,23 @@ function FilesContent({
     return run(null, async () => {
       const total = files.reduce((sum, { size }) => sum + size, 0) || 1;
       const taken = new Set<string>();
-      const { failed } = await saveZips(
-        'dateien',
-        files.map((file) => ({
-          path: uniqueName(fileName(file.name), taken),
-          date: new Date(),
-          size: file.size,
-          open: () =>
-            source.read(file, abort.current.signal, (part) =>
+      let failed = 0;
+      const sources = files.map((file) => ({
+        path: uniqueName(fileName(file.name), taken),
+        date: new Date(),
+        size: file.size,
+        async open() {
+          try {
+            return await source.read(file, abort.current.signal, (part) =>
               setBusy({ file: null, progress: (file.at + part * file.size) / total }),
-            ),
-        })),
-      );
+            );
+          } catch (error) {
+            failed++;
+            throw error;
+          }
+        },
+      }));
+      await saveCollected('dateien', [{ sources, finish: () => '' }]);
       if (failed > 0) setError('Ein Teil der Dateien ist beschädigt und fehlt in der ZIP-Datei.');
       else setSaved(new Set(files));
     });

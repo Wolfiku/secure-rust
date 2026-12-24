@@ -1,14 +1,14 @@
 import { start } from '@sr/shell';
-import { createNotes } from '@sr/view-notes';
+import { NOTES, NOTES_NAV, createNotes } from '@sr/view-notes';
 
 start((session) => {
   const notes = createNotes(session);
   return {
     short: 'srn',
     name: 'Notes',
-    logo: 'M3 2h16l6 6v18H3zM12.4 15.27A3.2 3.2 0 1 1 15.6 15.27L16.6 20.9H11.4z',
-    nav: [{ path: '/', label: 'Notizen', icon: 'note', owns: ['/notiz/'] }],
-    modules: [{ id: 'notes', label: 'Notizen', one: 'Notiz', many: 'Notizen' }],
+    logo: 'notes',
+    nav: NOTES_NAV,
+    modules: [NOTES],
     texts: {
       headline: 'Mehr sieht der Server nicht.',
       intro: 'Deine Notizen werden im Browser verschlüsselt, bevor sie gespeichert werden.',

@@ -14,6 +14,8 @@ pub struct Program {
     pub port: u16,
     /// Folder on the website.
     pub path: &'static str,
+    /// Apps to choose from, separated by spaces.
+    pub apps: &'static str,
 }
 
 pub const PROGRAMS: &[Program] = &[
@@ -23,6 +25,7 @@ pub const PROGRAMS: &[Program] = &[
         short: "srn",
         port: 8421,
         path: "tools/notes",
+        apps: "",
     },
     Program {
         id: "gallery",
@@ -30,6 +33,7 @@ pub const PROGRAMS: &[Program] = &[
         short: "srg",
         port: 8422,
         path: "tools/gallery",
+        apps: "",
     },
     Program {
         id: "share",
@@ -37,6 +41,7 @@ pub const PROGRAMS: &[Program] = &[
         short: "srs",
         port: 8423,
         path: "tools/share",
+        apps: "",
     },
     Program {
         id: "files",
@@ -44,6 +49,15 @@ pub const PROGRAMS: &[Program] = &[
         short: "srf",
         port: 8424,
         path: "tools/files",
+        apps: "",
+    },
+    Program {
+        id: "tools",
+        name: "Tools",
+        short: "srt",
+        port: 8420,
+        path: "tools",
+        apps: "notes gallery share files",
     },
 ];
 
@@ -119,6 +133,7 @@ pub fn render(program: &Program, version: &str, release: &Release) -> Result<Str
         ("@PATH@", program.path),
         ("@REPOSITORY@", &release.repository),
         ("@KEY@", &release.public_key),
+        ("@APPS@", program.apps),
         ("@BANNER_WIDTH@", &width.max(45).to_string()),
         ("@BANNER@", &lines),
         ("@EXAMPLE@", &format!("{}.example", program.id)),
@@ -145,7 +160,9 @@ pub fn embed(id: &str) {
         let program = find(id)?;
         let version = env::var("CARGO_PKG_VERSION").map_err(|error| error.to_string())?;
         let target = env::var("OUT_DIR").map_err(|error| error.to_string())?;
-        let script = render(program, &version, &Release::load()?)?;
+        let release = Release::load()?;
+        println!("cargo:rustc-env=SR_REPOSITORY={}", release.repository);
+        let script = render(program, &version, &release)?;
         fs::write(Path::new(&target).join("install.sh"), script).map_err(|error| error.to_string())
     };
     if let Err(message) = write() {

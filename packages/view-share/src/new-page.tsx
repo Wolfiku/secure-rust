@@ -1,5 +1,5 @@
-import { bytes, navigate, useStore } from '@sr/client';
-import { useShell, useTitle } from '@sr/shell';
+import { bytes, useStore } from '@sr/client';
+import { useShell, useTitle, useNavigate } from '@sr/shell';
 import {
   Button,
   Checkbox,
@@ -12,10 +12,11 @@ import {
   Select,
 } from '@sr/ui';
 import { useEffect, useState } from 'preact/hooks';
-import { lifetimes, span, summary } from './link';
+import { lifetimes, openings, span, summary } from './link';
 import type { Shares } from './shares';
 
 export function NewPage({ shares }: { shares: Shares }) {
+  const navigate = useNavigate();
   const { session } = useShell();
   const limits = session.account.share;
   const draft = useStore(shares.draft);
@@ -35,11 +36,6 @@ export function NewPage({ shares }: { shares: Shares }) {
 
   const choices = lifetimes(limits.maxDays);
   const lifetime = choices.includes(draft.lifetime) ? draft.lifetime : choices.at(-1)!;
-  const openings: [number, string][] = [
-    [1, 'Einmal'],
-    [5, '5-mal'],
-    ...(limits.requireLimit ? [] : [[0, 'Beliebig oft'] as [number, string]]),
-  ];
   const maxOpens = draft.maxOpens === null && limits.requireLimit ? 1 : draft.maxOpens;
   const total = draft.files.reduce((sum, { size }) => sum + size, 0);
   const tooLarge = draft.kind === 'files' && total > limits.maxSize;
@@ -130,7 +126,7 @@ export function NewPage({ shares }: { shares: Shares }) {
           <Select<number>
             label="Wie oft darf der Link geöffnet werden?"
             value={maxOpens ?? 0}
-            options={openings}
+            options={openings(limits.requireLimit)}
             onValue={(value) => shares.change({ maxOpens: value || null })}
           />
           <Select<number>

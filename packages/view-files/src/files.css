@@ -7,7 +7,7 @@
 .trash,
 .move-tree,
 .move-tree ul,
-.versions ul,
+.file-versions ul,
 .tray ul {
   margin: 0;
   padding: 0;
@@ -21,7 +21,7 @@
   top: 0;
   flex: none;
   width: 272px;
-  height: calc(100dvh - 64px);
+  height: var(--main-height);
   padding: 20px 12px;
   display: flex;
   flex-direction: column;
@@ -120,12 +120,12 @@
   border-top: 1px solid #cbd3d6;
 }
 
-.usage-bar {
+.files-usage-bar {
   height: 6px;
   background: #cbd3d6;
 }
 
-.usage-bar span {
+.files-usage-bar span {
   display: block;
   height: 100%;
   background: var(--muted);
@@ -315,6 +315,19 @@
   text-decoration: none;
 }
 
+.listing.shares .entry {
+  grid-template-columns: 52px minmax(0, 1fr) 170px 120px 52px;
+  padding-right: 8px;
+}
+
+.listing.shares .listing-heads {
+  padding-right: 68px;
+}
+
+.entry-share {
+  justify-self: end;
+}
+
 a.entry-link:hover {
   color: var(--ink);
 }
@@ -361,8 +374,9 @@ a.entry-link:hover .entry-name > span:first-child {
   display: none;
 }
 
+/* Relative to the frame, because Tools shows two of them. */
 .drop-over {
-  position: fixed;
+  position: absolute;
   inset: 12px;
   z-index: 15;
   display: flex;
@@ -379,12 +393,12 @@ a.entry-link:hover .entry-name > span:first-child {
 /* Uploads */
 
 .tray {
-  position: fixed;
+  position: absolute;
   right: 24px;
   bottom: 24px;
   z-index: 10;
   width: 400px;
-  max-height: min(560px, calc(100dvh - 112px));
+  max-height: min(560px, calc(var(--main-height) - 48px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -648,16 +662,16 @@ a.entry-link:hover .entry-name > span:first-child {
   border-radius: var(--radius);
 }
 
-.versions {
+.file-versions {
   align-self: stretch;
 }
 
-.versions h2 {
+.file-versions h2 {
   font-size: 17px;
   font-weight: 600;
 }
 
-.versions li {
+.file-versions li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -666,11 +680,11 @@ a.entry-link:hover .entry-name > span:first-child {
   font-size: 15px;
 }
 
-.versions li + li {
+.file-versions li + li {
   border-top: 1px solid #cbd3d6;
 }
 
-.versions .button {
+.file-versions .button {
   flex: none;
   padding: 0;
 }
@@ -751,6 +765,7 @@ a.entry-link:hover .entry-name > span:first-child {
 
   .files-tools .search {
     flex: 1 1 150px;
+    min-width: 0;
   }
 
   .files-tools .segment {
@@ -804,6 +819,10 @@ a.entry-link:hover .entry-name > span:first-child {
   .entry {
     grid-template-columns: 52px minmax(0, 1fr);
     padding-right: 12px;
+  }
+
+  .listing.shares .entry {
+    grid-template-columns: 52px minmax(0, 1fr) 52px;
   }
 
   .entry-meta {

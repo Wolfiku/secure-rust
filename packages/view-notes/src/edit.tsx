@@ -1,11 +1,12 @@
-import { messageFor, navigate, useStore } from '@sr/client';
-import { Link, useTitle } from '@sr/shell';
+import { messageFor, useStore } from '@sr/client';
+import { Link, Main, useTitle, useNavigate } from '@sr/shell';
 import { Button, Dialog, Icon, Problem, toast } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { applyFormat, type Format } from './format';
 import type { Draft, Note, Notes, SaveState } from './notes';
 
 export function EditPage({ notes, id }: { notes: Notes; id: string | null }) {
+  const navigate = useNavigate();
   const loaded = useStore(notes.collection.loaded);
   const [draft, setDraft] = useState<Draft | null>(null);
   useTitle(id ? 'Notiz bearbeiten' : 'Neue Notiz');
@@ -45,6 +46,7 @@ const TOOLS: [Format, string][] = [
 ];
 
 function Editor({ draft, notes }: { draft: Draft; notes: Notes }) {
+  const navigate = useNavigate();
   const note = useStore(draft.note);
   const state = useStore(draft.state);
   const [deleting, setDeleting] = useState(false);
@@ -101,7 +103,7 @@ function Editor({ draft, notes }: { draft: Draft; notes: Notes }) {
           </Button>
         </div>
       )}
-      <main class="editor-main">
+      <Main class="editor-main">
         <h1 class="sr-only">Notiz bearbeiten</h1>
         <Problem>{error ?? (state.name === 'failed' ? state.message : null)}</Problem>
         <input
@@ -153,7 +155,7 @@ function Editor({ draft, notes }: { draft: Draft; notes: Notes }) {
             applyFormat(event.currentTarget, 'bold');
           }}
         />
-      </main>
+      </Main>
       {state.name === 'conflict' && (
         <Conflict mine={note} theirs={state.theirs} onChoice={(choice) => draft.resolve(choice)} />
       )}

@@ -36,6 +36,7 @@ pub const SPEC: AppSpec = AppSpec {
         })
     },
     installer: "",
+    repository: "",
 };
 
 pub struct Server {
@@ -70,12 +71,22 @@ impl Server {
         let dir = tempfile::tempdir().unwrap();
         let config = Config::new(dir.path(), PORT, "");
         config.save().unwrap();
+        Self::reopen(spec, dir)
+    }
+
+    pub fn reopen(spec: AppSpec, dir: TempDir) -> Self {
+        let config = Config::load(dir.path()).unwrap();
         let state = AppState::open(spec, config).unwrap();
         Self {
             router: web::router(state.clone()),
             state,
             dir,
         }
+    }
+
+    /// Lets go of the database and keeps the folder.
+    pub fn closed(self) -> TempDir {
+        self.dir
     }
 
     pub async fn send(&self, request: Request<Body>) -> Answer {

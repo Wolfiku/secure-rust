@@ -13,6 +13,7 @@ import {
   serverNow,
   type Session,
 } from '@sr/client';
+import type { Shareable } from '@sr/shell';
 import { toast } from '@sr/ui';
 import { Draft } from './draft';
 import {
@@ -81,6 +82,9 @@ export class Files {
       this.usage.set(null);
     });
     this.uploads = new Uploads(this, session);
+    this.uploads.saved.subscribe(() => {
+      if (this.uploads.saved.value > 0) void this.measure();
+    });
     addEventListener('pagehide', () => this.stopped.abort());
   }
 
@@ -321,6 +325,27 @@ export class Files {
     // Browsers may move blobs to the disk, unlike arrays.
     for await (const block of this.read(version, signal)) parts.push(new Blob([block]));
     return new Blob(parts, { type });
+  }
+
+  /** Reads the files only when somebody wants the link. */
+  toShare(nodes: FileNode[]): Shareable {
+    const [first] = nodes;
+    const size = nodes.reduce((sum, { current }) => sum + (current?.size ?? 0), 0);
+    return {
+      title: nodes.length === 1 ? first!.name : `${nodes.length} Dateien`,
+      content: {
+        kind: 'files',
+        size,
+        read: async (signal) => {
+          const files: File[] = [];
+          for (const { name, current } of nodes) {
+            if (!current) continue;
+            files.push(new File([await this.content(current, '', signal)], fileName(name)));
+          }
+          return files;
+        },
+      },
+    };
   }
 
   async download({ name }: FileNode, version: Version): Promise<void> {

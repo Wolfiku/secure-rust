@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { AccountPage } from './account';
 import { Locked, Login, Offline, Recover, RecoveryKey, Register } from './access';
 import { ServerPage, UsersPage } from './admin';
+import { AppsPage } from './apps-page';
 import { ShellContext, useShell, type AppDefinition, type NavItem } from './app';
 import { Brand, Link } from './parts';
 
@@ -17,6 +18,7 @@ function Frame({ path, children }: { path: string; children: ComponentChildren }
     if (!first.current && document.activeElement === document.body) main.current?.focus();
     first.current = false;
   }, [path]);
+  if (app.frame) return <app.frame path={path}>{children}</app.frame>;
   if (app.bare?.(path)) return <div class="frame">{children}</div>;
   const nav: NavItem[] = [
     ...app.nav,
@@ -63,13 +65,18 @@ function Page({ path }: { path: string }) {
   if (path === '/konto') return <AccountPage />;
   if (session.account.admin && path === '/verwaltung') return <UsersPage />;
   if (session.account.admin && path === '/verwaltung/server') return <ServerPage />;
+  if (session.account.admin && path === '/verwaltung/apps' && app.modules.length > 1) {
+    return <AppsPage />;
+  }
   if (session.account.modules.length === 0) {
     return (
       <div class="page">
         <h1 class="h1">Kein Zugang</h1>
         <p class="muted">
-          Diese App ist für dein Konto nicht freigegeben. Deine Inhalte bleiben gespeichert. Wende
-          dich an die Verwaltung dieses Servers.
+          {app.modules.length > 1
+            ? 'Für dein Konto ist keine App freigegeben.'
+            : 'Diese App ist für dein Konto nicht freigegeben.'}{' '}
+          Deine Inhalte bleiben gespeichert. Wende dich an die Verwaltung dieses Servers.
         </p>
       </div>
     );

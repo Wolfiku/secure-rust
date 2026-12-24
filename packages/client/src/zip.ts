@@ -72,28 +72,39 @@ export async function buildZip(
   return new Blob(parts, { type: 'application/zip' });
 }
 
-/** Saves one or more archives and returns how many files could not be read. */
-export async function saveZips(
+/** What an app puts into an archive. Several of them can share one. */
+export interface Collected {
+  sources: ZipSource[];
+  /** More files for each archive, for example a list of its content. */
+  describe?(group: ZipSource[]): ZipSource[];
+  /** Says what became of it once the archives are saved. */
+  finish(): string | Promise<string>;
+}
+
+export const today = (): string => new Date().toLocaleDateString('sv-SE');
+
+/** Saves one or more archives and says how it went. */
+export async function saveCollected(
   name: string,
-  entries: ZipSource[],
+  parts: Collected[],
   progress: (done: number, total: number) => void = () => {},
-  /** Adds one more file to each archive, for example a list of its content. */
-  describe?: (group: ZipSource[]) => ZipSource,
-): Promise<{ archives: number; failed: number }> {
-  const groups = split(entries);
+): Promise<string> {
+  const sources = parts.flatMap((part) => part.sources);
+  const known = new Set(sources);
+  const groups = split(sources);
   let done = 0;
-  let failed = 0;
   for (const [index, group] of groups.entries()) {
-    const extra = describe?.(group);
-    const archive = await buildZip(extra ? [...group, extra] : group, (entry, ok) => {
-      if (entry === extra) return;
-      if (!ok) failed++;
-      progress(++done, entries.length);
+    const extra = parts.flatMap((part) => part.describe?.(group) ?? []);
+    const archive = await buildZip([...group, ...extra], (entry) => {
+      if (known.has(entry)) progress(++done, sources.length);
     });
     const number = groups.length > 1 ? `-${index + 1}` : '';
-    saveFile(`${name}${number}.zip`, archive, 'application/zip');
+    saveFile(`${name}-${today()}${number}.zip`, archive, 'application/zip');
   }
-  return { archives: groups.length, failed };
+  const texts: string[] = [];
+  for (const part of parts) texts.push(await part.finish());
+  if (groups.length > 1) texts.push(`Der Export besteht aus ${groups.length} Archiven.`);
+  return texts.join(' ');
 }
 
 export interface ZipItem {
@@ -103,6 +114,9 @@ export interface ZipItem {
   modified: number;
   read(): Promise<Blob>;
 }
+
+/** A chosen file, or the part of an opened archive that belongs to one app. */
+export type Importable = File | ZipItem[];
 
 const dosTime = (time: number, date: number): number =>
   new Date(

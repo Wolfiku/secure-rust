@@ -15,5 +15,6 @@ fn main() -> ExitCode {
         modules: &[sr_mod_share::MODULE],
         assets: |name| Web::get(name).map(|file| Asset::new(name, file.data)),
         installer: include_str!(concat!(env!("OUT_DIR"), "/install.sh")),
+        repository: env!("SR_REPOSITORY"),
     })
 }

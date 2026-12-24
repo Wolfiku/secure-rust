@@ -1,5 +1,5 @@
-import { bytes, messageFor, navigate, readRawBlock, saveFile, useStore } from '@sr/client';
-import { Link, useAction, useTitle } from '@sr/shell';
+import { bytes, messageFor, readRawBlock, saveFile, useStore } from '@sr/client';
+import { Link, Main, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
 import { Button, Icon, Problem, Segment, toast } from '@sr/ui';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { UnreadableError, fileTitle, type Gallery } from './gallery';
@@ -25,6 +25,8 @@ export function ViewerPage({
   id: string;
   albumId: string | null;
 }) {
+  const navigate = useNavigate();
+  const { share } = usePane();
   const library = useStore(gallery.library);
   const filter = useStore(gallery.filter);
   const loaded = useStore(gallery.collection.loaded);
@@ -58,29 +60,24 @@ export function ViewerPage({
     setError(null);
   }, [id]);
 
-  useEffect(() => {
-    const press = (event: KeyboardEvent) => {
-      const { target } = event;
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (target instanceof HTMLInputElement) return;
-      if (event.key === 'ArrowLeft') step(-1);
-      else if (event.key === 'ArrowRight') step(1);
-      else if (event.key === 'Escape') navigate(home);
-    };
-    addEventListener('keydown', press);
-    return () => removeEventListener('keydown', press);
+  useKeys((event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target instanceof HTMLInputElement) return;
+    if (event.key === 'ArrowLeft') step(-1);
+    else if (event.key === 'ArrowRight') step(1);
+    else if (event.key === 'Escape') navigate(home);
   });
 
   if (!photo) {
     if (!loaded) return <Waiting problem={offline} />;
     return (
-      <main class="page">
+      <Main class="page">
         <h1 class="h1">Dieses Bild gibt es nicht mehr</h1>
         <p class="muted">Es wurde gelöscht, vielleicht auf einem anderen Gerät.</p>
         <div>
           <Button onClick={() => navigate(home)}>Zurück</Button>
         </div>
-      </main>
+      </Main>
     );
   }
 
@@ -113,6 +110,12 @@ export function ViewerPage({
             <Icon name="heart" filled={photo.favorite} />
             <span>Favorit</span>
           </Button>
+          {share && (
+            <Button kind="text" onClick={() => share(gallery.toShare([photo]))}>
+              <Icon name="send" />
+              <span>Teilen</span>
+            </Button>
+          )}
           <Link class="button text" to={`${pathTo(photo)}/bearbeiten`}>
             <Icon name="edit" />
             <span>Bearbeiten</span>
@@ -160,7 +163,7 @@ export function ViewerPage({
         </div>
       )}
       <Problem>{error}</Problem>
-      <main class="viewer-main">
+      <Main class="viewer-main">
         <div class="viewer-side">
           <Stage onPrevious={() => show(previous)} onNext={() => show(next)}>
             {view === 'raw' ? (
@@ -238,7 +241,7 @@ export function ViewerPage({
             </>
           )}
         </aside>
-      </main>
+      </Main>
     </div>
   );
 }

@@ -6,10 +6,10 @@ import {
   Upload,
   api,
   messageFor,
-  navigate,
   newId,
   vault,
   writeBatch,
+  type Router,
   type Session,
 } from '@sr/client';
 import { blockCount } from '@sr/crypto';
@@ -29,12 +29,17 @@ const EMPTY: Draft = { kind: 'text', text: '', files: [], maxOpens: 1, lifetime:
 
 export interface Job {
   entry: string;
+  name: string;
+  files: boolean;
   progress: number;
   offline: boolean;
   cancel(): void;
 }
 
 const UNREADABLE = ['NotReadableError', 'NotFoundError', 'SecurityError'];
+
+const nameOf = ({ name, kind, files }: Draft): string =>
+  name.trim() || (kind === 'files' ? (files[0]?.name ?? '') : '');
 
 /** The links of the signed-in user and the one that is being made. */
 export class Shares {
@@ -51,7 +56,10 @@ export class Shares {
   private kept: { id: string; sealed: string } | null = null;
   private owner: string | null = null;
 
-  constructor(private session: Session) {
+  constructor(
+    private session: Session,
+    private router: Router,
+  ) {
     this.fresh = new Fresh(session, 'share', () => this.sync());
     session.onUnlock(() => {
       const { id } = session.account;
@@ -131,15 +139,56 @@ export class Shares {
     this.change({ files: [...this.draft.value.files, ...readable] });
   }
 
+  /** Turns the draft into a link. */
   async create(password: string | null): Promise<void> {
+    await this.send(this.draft.value, password, async ({ entry }) => {
+      this.kept = null;
+      this.draft.set(EMPTY);
+      this.made.set(entry);
+      await this.fresh.refresh();
+      // The page for new links takes the reader there on its own.
+      const { router } = this;
+      if (this.fresh.usable && this.made.value === entry && router.path.value !== '/') {
+        this.made.set(null);
+        toast('Dein Link ist fertig.', {
+          label: 'Ansehen',
+          run: () => router.navigate(`/link/${entry}`),
+        });
+      }
+    });
+  }
+
+  /** Makes a link from something else and leaves the draft alone. Null if that did not work, then
+   *  `problem` says why. */
+  async share(content: Draft): Promise<{ share: string; secret: string } | null> {
+    let link: { share: string; secret: string } | null = null;
+    await this.send(content, null, (made) => {
+      link = made;
+      return this.fresh.refresh();
+    });
+    return link;
+  }
+
+  private async send(
+    draft: Draft,
+    password: string | null,
+    done: (made: { entry: string; share: string; secret: string }) => Promise<void>,
+  ): Promise<void> {
     if (this.job.value) return;
     this.problem.set(null);
     const abort = new AbortController();
     const entry = newId();
-    const job: Job = { entry, progress: 0, offline: false, cancel: () => abort.abort() };
+    const job: Job = {
+      entry,
+      name: nameOf(draft),
+      files: draft.kind === 'files',
+      progress: 0,
+      offline: false,
+      cancel: () => abort.abort(),
+    };
     this.job.set(job);
     try {
-      const upload = await this.prepare(entry, password);
+      const { upload, share, secret } = await this.prepare(entry, draft, password);
       const show = () =>
         this.job.set({
           ...job,
@@ -152,18 +201,7 @@ export class Shares {
       } finally {
         for (const stop of stops) stop();
       }
-      this.kept = null;
-      this.draft.set(EMPTY);
-      this.made.set(entry);
-      await this.fresh.refresh();
-      // The page for new links takes the reader there on its own.
-      if (this.fresh.usable && this.made.value === entry && location.pathname !== '/') {
-        this.made.set(null);
-        toast('Dein Link ist fertig.', {
-          label: 'Ansehen',
-          run: () => navigate(`/link/${entry}`),
-        });
-      }
+      await done({ entry, share, secret });
     } catch (error) {
       if (error instanceof ApiError && error.code === 'share_limits') {
         await this.session.refreshAccount().catch(() => {});
@@ -180,8 +218,12 @@ export class Shares {
     }
   }
 
-  private async prepare(entry: string, password: string | null): Promise<Upload> {
-    const { kind, text, files, maxOpens, lifetime, name } = this.draft.value;
+  private async prepare(
+    entry: string,
+    draft: Draft,
+    password: string | null,
+  ): Promise<{ upload: Upload; share: string; secret: string }> {
+    const { kind, text, files, maxOpens, lifetime } = draft;
     let at = 0;
     const placed = files.map((file) => {
       const place = { name: file.name, size: file.size, at };
@@ -199,7 +241,7 @@ export class Shares {
       type: 'link',
       share: id,
       secret,
-      name: name.trim() || (kind === 'files' ? (files[0]?.name ?? '') : ''),
+      name: nameOf(draft),
       kind,
       files: kind === 'text' ? 0 : files.length,
       password: password !== null,
@@ -212,7 +254,7 @@ export class Shares {
       maxOpens,
       lifetime,
     };
-    return new Upload({
+    const upload = new Upload({
       // The note comes first: a link nobody has written down could never be sent.
       create: [
         () => writeBatch([{ op: 'create', id: entry, module: 'share', kind: 'content', meta }]),
@@ -224,6 +266,7 @@ export class Shares {
         await writeBatch([{ op: 'delete', id: entry }]).catch(() => {});
       },
     });
+    return { upload, share: id, secret };
   }
 
   /** Works at once, the name stays in the list until that is cleared. */
