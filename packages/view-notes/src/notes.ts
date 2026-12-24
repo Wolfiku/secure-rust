@@ -61,6 +61,11 @@ export class Draft {
     return this.state.value.name !== 'saved';
   }
 
+  /** A new note nothing has been written into yet. */
+  get untouched(): boolean {
+    return this.rev === null && !this.unsaved;
+  }
+
   change(part: Partial<Note>): void {
     this.note.set({ ...this.note.value, ...part });
     if (this.state.value.name === 'conflict') return;

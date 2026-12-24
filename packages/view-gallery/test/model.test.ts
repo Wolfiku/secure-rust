@@ -4,9 +4,9 @@ import { readList } from '../src/list';
 import {
   buildLibrary,
   byMonth,
-  filterPhotos,
   leftovers,
   monthSpan,
+  searchPhotos,
   type Meta,
   type PhotoMeta,
 } from '../src/model';
@@ -76,12 +76,12 @@ describe('library', () => {
   });
 
   test('finds title, album and date, every word must match', () => {
-    const find = (query: string, favorites = false) =>
-      filterPhotos(library.photos, { query, favorites }, library.albumsOf).map(({ id }) => id);
+    const find = (query: string) =>
+      searchPhotos(library.photos, query, library.albumsOf).map(({ id }) => id);
     expect(find('reise')).toEqual(['b', 'a']);
     expect(find('reise mai')).toEqual(['a']);
     expect(find('DEZEMBER')).toEqual(['b', 'c']);
-    expect(find('', true)).toEqual(['b']);
+    expect(find('')).toEqual(['b', 'c', 'a']);
     expect(find('nichts')).toEqual([]);
   });
 });

@@ -48,7 +48,7 @@ export function createTools(session: Session) {
   });
 
   const apps: Record<AppId, AppPart> = {
-    notes: { module: NOTES, nav: NOTES_NAV, bare: notes.isEditor, view: notes.view },
+    notes: { module: NOTES, nav: NOTES_NAV, bare: () => false, view: notes.view },
     gallery: { module: GALLERY, nav: GALLERY_NAV, bare: gallery.isBare, view: gallery.view },
     share: { module: SHARE, nav: SHARE_NAV, bare: () => false, view: share.view },
     files: { module: FILES, nav: FILES_NAV, bare: files.isBare, view: files.view },

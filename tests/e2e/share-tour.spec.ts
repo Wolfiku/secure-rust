@@ -15,7 +15,7 @@ const WORDS = {
 };
 
 test('every page of Share', async ({ page, server, browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const tour = new Tour(page, server, 'share', WORDS);
   const guest = await device(browser);
   const buffer = (size: number) => Buffer.alloc(size, 7);
@@ -115,7 +115,7 @@ test('every page of Share', async ({ page, server, browser }) => {
 });
 
 test('account and administration of Share', async ({ page, server }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const tour = new Tour(page, server, 'share', WORDS);
   try {
     await setup(page, server);

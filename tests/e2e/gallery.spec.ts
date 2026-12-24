@@ -229,6 +229,79 @@ test('albums, selection and deleting on two devices', async ({ page, server, bro
   await expect(tile(other, 'Drei')).toHaveCount(0);
 });
 
+test('the pictures hold still in every size of the window', async ({
+  playwright,
+  server,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'only here the test browser can show scrollbars');
+  const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    const page = await device(browser);
+    await setup(page, server);
+    await upload(page, [
+      picture('a01', 'Eins', '2026-12-12'),
+      picture('a02', 'Zwei', '2026-12-11'),
+      picture('a03', 'Drei', '2026-12-10'),
+      picture('a04', 'Vier', '2026-12-09'),
+      picture('a05', 'Fünf', '2026-10-09'),
+    ]);
+    await go(page, '/');
+    await expect(page.locator('.tile img').first()).toBeVisible();
+    const restless: number[] = [];
+    // Somewhere in between the page is just as high as the window.
+    for (let height = 660; height <= 800; height += 2) {
+      await page.setViewportSize({ width: 1280, height });
+      const sizes = await page.evaluate(async () => {
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        const seen = new Set<string>();
+        for (let n = 0; n < 14; n++) {
+          await frame();
+          // The first ones may still belong to the size before.
+          if (n > 5) seen.add(document.querySelector<HTMLElement>('.grid')!.style.height);
+        }
+        return seen.size;
+      });
+      if (sizes > 1) restless.push(height);
+    }
+    expect(restless).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('favourites have a page of their own', async ({ page, server }) => {
+  await setup(page, server);
+  await upload(page, [
+    picture('a01', 'Eins', '2026-12-12'),
+    picture('a02', 'Zwei', '2026-12-11'),
+    picture('a03', 'Drei', '2026-12-10'),
+  ]);
+  await go(page, '/');
+  await page.getByRole('button', { name: 'Auswählen' }).click();
+  for (const name of ['Eins', 'Drei']) {
+    await page.getByRole('button', { name: `Auswählen: ${name}` }).click();
+  }
+  await page.getByRole('button', { name: 'Favorit' }).click();
+  await expect(page.getByLabel('Favorit', { exact: true })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Auswahl beenden' }).click();
+
+  await page.getByRole('link', { name: 'Favoriten' }).click();
+  await expect(page.locator('.tile')).toHaveCount(2);
+  await tile(page, 'Eins').click();
+  await expect(page.getByText('1 von 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Nächstes Bild' }).click();
+  await expect(page.getByRole('heading', { name: 'Drei' })).toBeVisible();
+  // It keeps its place until another one is opened.
+  const favorite = page.getByRole('button', { name: 'Favorit' });
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('2 von 2')).toBeVisible();
+  await page.getByRole('link', { name: 'Favoriten' }).click();
+  await expect(page.locator('.tile')).toHaveCount(1);
+  await expect(tile(page, 'Eins')).toBeVisible();
+});
+
 test('export and import bring everything back', async ({ page, server, browser }) => {
   await setup(page, server);
   await upload(page, [

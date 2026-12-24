@@ -239,9 +239,3 @@ export async function readObject(
   for await (const block of readBlocks(app, id, length, signal)) parts.push(new Blob([block]));
   return new Blob(parts, { type });
 }
-
-/** The first block exactly as it lies on the server. */
-export async function readRawBlock(id: string, signal?: AbortSignal): Promise<Uint8Array> {
-  const response = await request('GET', `/objects/${id}/chunks/0`, { signal });
-  return new Uint8Array(await response.arrayBuffer());
-}

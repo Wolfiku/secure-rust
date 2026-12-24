@@ -34,6 +34,7 @@ export function Link({
   to: string;
   children: ComponentChildren;
   class?: string;
+  draggable?: boolean;
   'aria-current'?: 'page' | undefined;
   'aria-label'?: string;
 }) {

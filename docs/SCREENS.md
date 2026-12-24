@@ -30,7 +30,6 @@ Jeder Screen liegt als klickbare Datei in `designs/` und als Bild in `screenshot
 | Bilder | Bilder | `gallery/Bilder` |
 | Bilder | Bilder auswählen | `gallery/Auswahl` |
 | Bilder | Bild ansehen | `gallery/Bild` |
-| Bilder | Bild auf dem Server | `gallery/BildServer` |
 | Bilder | Bild bearbeiten | `gallery/Bearbeiten` |
 | Hochladen und Alben | Hochladen | `gallery/Hochladen` |
 | Hochladen und Alben | Alben | `gallery/Alben` |
@@ -72,9 +71,7 @@ Jeder Screen liegt als klickbare Datei in `designs/` und als Bild in `screenshot
 | Zugang | Gesperrt | `files/Gesperrt` |
 | Dateien | Meine Dateien | `files/Dateien` |
 | Dateien | Ordner | `files/Ordner` |
-| Dateien | Dateien auf dem Server | `files/DateienServer` |
 | Dateien | Datei ansehen | `files/Datei` |
-| Dateien | Datei auf dem Server | `files/DateiServer` |
 | Verwalten | Dateien auswählen | `files/Auswahl` |
 | Verwalten | Verschieben | `files/Verschieben` |
 | Verwalten | Hochladen | `files/Hochladen` |

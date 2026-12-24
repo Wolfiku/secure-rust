@@ -1,6 +1,6 @@
 import { Store, mainRouter, type Router } from '@sr/client';
 import { createContext } from 'preact';
-import { useContext, useEffect, useRef } from 'preact/hooks';
+import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
 
 /** Something that can be given away as a link without leaving the app it is in. */
 export interface Shareable {
@@ -42,7 +42,8 @@ export function useKeys(press: (event: KeyboardEvent) => void): void {
   const { active } = usePane();
   const latest = useRef(press);
   latest.current = press;
-  useEffect(() => {
+  // Before the page is painted, or a key pressed right after that would be lost.
+  useLayoutEffect(() => {
     const listen = (event: KeyboardEvent) => {
       if (active.value && !document.querySelector('dialog[open]')) latest.current(event);
     };

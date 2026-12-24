@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ComponentChildren, VNode } from 'preact';
-import { formatChange, type Format } from '../src/format';
+import { boldChange } from '../src/format';
 import { Markdown, teaser } from '@sr/markdown';
 import { buildZip } from '@sr/client/zip';
 import { fromMarkdown, toFiles, toMarkdown, unpack } from '../src/transfer';
@@ -65,26 +65,17 @@ describe('Markdown', () => {
   });
 });
 
-describe('formatting buttons', () => {
+test('Ctrl+B adds and removes the marks', () => {
   /** `[` and `]` mark the selection. */
-  function run(kind: Format, marked: string): string {
-    const start = marked.indexOf('[');
-    const end = marked.indexOf(']') - 1;
+  const run = (marked: string): string => {
     const value = marked.replace(/[[\]]/g, '');
-    const change = formatChange(kind, value, start, end);
+    const change = boldChange(value, marked.indexOf('['), marked.indexOf(']') - 1);
     const next = value.slice(0, change.from) + change.text + value.slice(change.to);
     return `${next.slice(0, change.start)}[${next.slice(change.start, change.end)}]${next.slice(change.end)}`;
-  }
-
-  test('add and remove', () => {
-    expect(run('bold', 'a [b] c')).toBe('a **[b]** c');
-    expect(run('bold', 'a **[b]** c')).toBe('a [b] c');
-    expect(run('code', '[]')).toBe('`[]`');
-    expect(run('heading', 'eins\nzw[]ei')).toBe('eins\n## zw[]ei');
-    expect(run('heading', '## zw[]ei')).toBe('zw[]ei');
-    expect(run('list', 'x\n[a\nb]\ny')).toBe('x\n[- a\n- b]\ny');
-    expect(run('list', '[- a\n- b]')).toBe('[a\nb]');
-  });
+  };
+  expect(run('a [b] c')).toBe('a **[b]** c');
+  expect(run('a **[b]** c')).toBe('a [b] c');
+  expect(run('[]')).toBe('**[]**');
 });
 
 describe('export and import', () => {

@@ -25,7 +25,6 @@ start((session) => {
         'Dein Konto und alle Notizen werden vom Server gelöscht. Das lässt sich nicht rückgängig machen. In älteren Sicherungen des Servers bleiben sie verschlüsselt, bis diese gelöscht werden.',
     },
     view: notes.view,
-    bare: notes.isEditor,
     data: {
       exportAll: notes.exportAll,
       importFiles: notes.importFiles,

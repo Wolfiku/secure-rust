@@ -9,6 +9,7 @@ import {
   buildTree,
   childCount,
   freeName,
+  canMove,
   isInside,
   nameProblem,
   objectsOf,
@@ -105,6 +106,12 @@ describe('tree', () => {
     expect(pathText(tree, ROOT)).toBe('Meine Dateien');
     expect(isInside(tree, inner, docs)).toBe(true);
     expect(isInside(tree, docs, inner)).toBe(false);
+    const folder = (id: string) => tree.folders.get(id)!;
+    expect(canMove(tree, [folder(inner)], tree.root)).toBe(true);
+    expect(canMove(tree, [folder(inner)], folder(docs))).toBe(false);
+    expect(canMove(tree, [folder(docs)], folder(inner))).toBe(false);
+    expect(canMove(tree, [folder(docs)], folder(docs))).toBe(false);
+    expect(canMove(tree, [], tree.root)).toBe(false);
     expect(search(tree, 'mie PDF').map(({ id: found }) => found)).toEqual([id(3)]);
     expect(objectsOf(tree.folders.get(docs)!)).toEqual([id(103), inner, docs]);
   });

@@ -371,7 +371,3 @@ export class Collection<T> {
     this.items.set(new Map(this.items.value).set(item.id, item));
   }
 }
-
-/** The stored bytes of an object, exactly as the server has them. */
-export const readRaw = async (id: string): Promise<string> =>
-  (await api.get<{ meta: string }>(`/objects/${id}`)).meta;

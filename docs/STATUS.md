@@ -17,7 +17,7 @@ Alle fünf Programme bestehen die Abnahme auf x86_64. Was sich hier nicht prüfe
 
 | Punkt | Stand | Nachweis |
 |---|---|---|
-| Funktionen und Zustände | erfüllt | `tests/e2e/notes.spec.ts`, 15 Abläufe |
+| Funktionen und Zustände | erfüllt | `tests/e2e/notes.spec.ts`, 16 Abläufe |
 | Vergleich bei 1280 und 390, kein Querscrollen bei 320 | erfüllt | `tests/e2e/notes-tour.spec.ts`, Bilder mit `scripts/compare-shots.mjs notes` in `.dev/shots/notes/` |
 | Formatierung, Linter, Tests | erfüllt | „Letzter Lauf“ |
 | Kein Klartext in Datenbank, Blöcken, Sicherung, Logs | erfüllt | Test „nothing readable on the server“ |
@@ -32,7 +32,7 @@ Alle fünf Programme bestehen die Abnahme auf x86_64. Was sich hier nicht prüfe
 
 | Punkt | Stand | Nachweis |
 |---|---|---|
-| Funktionen und Zustände | erfüllt | `tests/e2e/gallery.spec.ts`, 10 Abläufe |
+| Funktionen und Zustände | erfüllt | `tests/e2e/gallery.spec.ts`, 12 Abläufe |
 | Vergleich bei 1280 und 390, kein Querscrollen bei 320 | erfüllt | `tests/e2e/gallery-tour.spec.ts`, Bilder mit `scripts/compare-shots.mjs gallery` |
 | Formatierung, Linter, Tests | erfüllt | „Letzter Lauf“ |
 | Kein Klartext in Datenbank, Blöcken, Sicherung, Logs | erfüllt | Test „nothing readable on the server“, auch für Standortdaten |
@@ -64,7 +64,7 @@ Alle fünf Programme bestehen die Abnahme auf x86_64. Was sich hier nicht prüfe
 
 | Punkt | Stand | Nachweis |
 |---|---|---|
-| Funktionen und Zustände | erfüllt | `tests/e2e/files.spec.ts`, 18 Abläufe |
+| Funktionen und Zustände | erfüllt | `tests/e2e/files.spec.ts`, 19 Abläufe |
 | Vergleich bei 1280 und 390, kein Querscrollen bei 320 | erfüllt | `tests/e2e/files-tour.spec.ts`, Bilder mit `scripts/compare-shots.mjs files` |
 | Formatierung, Linter, Tests | erfüllt | „Letzter Lauf“ |
 | Kein Klartext in Datenbank, Blöcken, Sicherung, Logs | erfüllt | Test „nothing readable on the server“ |
@@ -121,8 +121,11 @@ Am 2026-12-23 und 2026-12-24 auf Windows 11:
 
 - `cargo test --workspace`: 65 bestanden. `cargo clippy -D warnings`, `cargo fmt --check`, `cargo deny check`, `cargo audit`, `npm audit`: ohne Befund
 - `npx tsc --noEmit`, `npx eslint`, `npx prettier --check`: ohne Befund. `npx vitest run`: 98 bestanden
-- Playwright, alle fünf Apps: Chromium 74 bestanden, Firefox 74 bestanden, WebKit 72 bestanden und 1 gescheitert. Ausgelassen ist jeweils der Ladetest, in WebKit noch ein weiterer
-- Der Fehler in WebKit: In Share begann ein Download nicht („files arrive unchanged“), während Firefox gleichzeitig lief. 20 Wiederholungen danach bestanden, die Ursache ist nicht gefunden
+- Playwright, alle fünf Apps, nach dem Umbau vom 2026-12-24: Chromium 78 bestanden, Firefox 76 bestanden und 1 gescheitert, WebKit 76 bestanden. 6 ausgelassen: der Ladetest und Abläufe, die ein Browser nicht kann
+- Der Fehler in Firefox: Der Rundgang durch Share brauchte unter voller Last länger als 4 Minuten. 9 Wiederholungen bestanden, die Grenze der meisten Rundgänge liegt jetzt bei 8 Minuten. Der ganze Lauf wurde danach nicht wiederholt
+- Beim Ausprobieren gefunden und behoben: In Gallery wechselten die Bilder bei manchen Fensterhöhen ständig die Größe, weil der Scrollbalken kam und ging. Test „the pictures hold still in every size of the window“
+- In WebKit gefunden und behoben: Eine Taste gleich nach dem Öffnen einer Seite ging manchmal verloren. 50 Wiederholungen bestanden
+- Früher einmal in WebKit: In Share begann ein Download nicht („files arrive unchanged“). Seitdem nicht mehr aufgetreten, die Ursache ist nicht gefunden
 - Dabei gefunden und behoben: Ein gerade hochgeladenes Bild konnte bis zu 30 Sekunden in der Liste fehlen, weil sich das Abrufen an eine schon laufende Anfrage hängte. Test in `packages/client/test/objects.test.ts`
 - `scripts/release.mjs` mit einem Wegwerfschlüssel: Programme für x86_64 und aarch64 gebaut und signiert, ohne Pfade dieses Rechners
 - `shellcheck` für alle fünf Installer: ohne Befund
@@ -133,6 +136,7 @@ Am 2026-12-23 und 2026-12-24 auf Windows 11:
 - Dauer von Argon2id auf einem älteren Handy und das Verhalten in Safari auf dem iPhone. Geprüft ist nur WebKit unter Windows.
 - WebKit im Test überspringt Links mit der Tabulatortaste, wie Safari ohne die passende Einstellung. Links bekommen dort den Fokus im Test direkt.
 - Gallery mit 5.000 Bildern: Der erste Lauf blieb nach 5 Minuten stehen, weil sich die App wie vorgesehen sperrte. Der Test stellt die Sperrzeit jetzt auf 60 Minuten. Mit 500 Bildern bestanden.
+- Alle Apps auf einem echten Handy. Geprüft sind 390 und 320 Pixel Breite im Browser.
 - HEIC-Vorschau in echtem Safari.
 - Files: große Downloads in Safari und auf dem iPhone. Dort läuft der ganze Inhalt durch den Arbeitsspeicher.
 - Files: Tonvorschau in WebKit. Die Testfassung unter Windows spielt keinen Ton ab.

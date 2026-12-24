@@ -88,6 +88,9 @@ export class Files {
     addEventListener('pagehide', () => this.stopped.abort());
   }
 
+  /** What is being dragged. The browser hides the content of a drag until it ends. */
+  dragged: Node[] = [];
+
   get keepsVersions(): boolean {
     return this.session.account.files.versionDays > 0;
   }

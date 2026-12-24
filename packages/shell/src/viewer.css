@@ -216,13 +216,8 @@
   overflow-wrap: anywhere;
 }
 
-.viewer-info .segment,
 .edit-panel .segment {
   background: var(--segment);
-}
-
-.viewer-info .raw-text {
-  font-size: 16px;
 }
 
 .viewer-facts {

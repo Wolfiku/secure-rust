@@ -99,20 +99,19 @@
   padding: 20px 48px 56px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 6px;
   overflow-y: auto;
   background: var(--surface);
 }
 
-.note-bar {
+.note-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 20px;
 }
 
 .note-actions {
+  flex: none;
   display: flex;
   gap: 8px;
 }
@@ -122,86 +121,40 @@
   padding: 0 10px 0 0;
 }
 
-.note-body {
-  max-width: 660px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.note-body.raw {
-  gap: 18px;
-}
-
-.raw-text {
-  font-size: 16px;
+.button.note-pin[aria-pressed='true'] {
+  color: var(--rust-link);
+  background: var(--select);
 }
 
 .note-h1 {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 36px;
-  line-height: 1.12;
+  line-height: 46px;
   font-weight: 600;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
 .note-date {
-  padding-bottom: 14px;
-}
-
-/* Editor */
-
-.editor {
-  flex: 1 1 0;
-  min-height: 0;
   display: flex;
-  flex-direction: column;
-  background: var(--surface);
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  margin-bottom: 18px;
 }
 
-.editor-bar {
-  flex: none;
-  min-height: 64px;
-  padding: 8px 24px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--ground);
-  border-bottom: 1px solid var(--line);
+.note-body {
+  max-width: 660px;
 }
 
-.button.editor-back {
-  padding: 0 10px 0 0;
+.note-body.stack {
+  gap: 10px;
 }
 
-.editor-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 auto;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.editor-main {
-  flex: 1 1 0;
-  min-height: 0;
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 36px 24px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+/* Writing, in the same places as reading */
 
 .editor-title {
-  width: 100%;
-  padding: 4px 0;
-  font-size: 36px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  padding: 0;
   color: var(--ink);
   background: transparent;
   border: 0;
@@ -213,63 +166,17 @@
   opacity: 1;
 }
 
-.editor-tools {
+.editor-status {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.tool {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: var(--touch);
-  padding: 0 14px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--ink);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.tool:hover {
-  color: var(--rust-link);
-}
-
-.tool-heading {
-  padding-left: 0;
-}
-
-.tool-bold {
-  font-weight: 700;
-}
-
-.tool-code {
-  font-family: var(--mono);
-  font-size: 14px;
-}
-
-.tool-pin {
-  width: 44px;
-  margin-left: auto;
-  padding: 0;
-}
-
-.tool-pin[aria-pressed='true'] {
-  color: var(--rust-link);
-  background: var(--select);
+  gap: 8px;
 }
 
 .editor-text {
-  flex: 1 1 0;
+  flex: 1 0 200px;
   width: 100%;
-  min-height: 120px;
-  padding: 12px 0;
+  /* Lines as long as when reading, but the scrollbar stays at the edge. */
+  padding: 0 max(0px, 100% - 660px) 0 0;
   font-size: 17px;
   line-height: 1.65;
   color: var(--ink);
@@ -330,31 +237,15 @@
     padding: 14px 24px 40px;
   }
 
-  .note-h1 {
-    font-size: 28px;
-  }
-
-  .editor-bar {
+  .note-head {
     flex-wrap: wrap;
-    padding: 8px 12px;
+    gap: 8px;
   }
 
-  .editor-bar .square {
-    margin-left: auto;
-  }
-
-  .editor-status {
-    order: 9;
-    width: 100%;
-    margin: 0;
-  }
-
-  .editor-main {
-    padding: 20px 16px;
-  }
-
-  .editor-title {
-    font-size: 27px;
+  .note-h1 {
+    flex-basis: 100%;
+    font-size: 28px;
+    line-height: 36px;
   }
 }
 
@@ -391,7 +282,11 @@
     display: inline-flex;
   }
 
-  .note-edit {
-    width: 100%;
+  .note-actions {
+    margin-left: auto;
+  }
+
+  .note-h1 {
+    order: 1;
   }
 }

@@ -7,11 +7,10 @@ Deine Dateien auf dem eigenen Server. Inhalte, Namen und Ordner werden im Browse
 ## Was es kann
 
 - Dateien und ganze Ordner hochladen, auch durch Hineinziehen. Nach einer Unterbrechung geht es an derselben Stelle weiter, auch wenn das Fenster zu war
-- Ordner anlegen, umbenennen, verschieben und durchsuchen. Die Suche läuft in deinem Browser
+- Ordner anlegen, umbenennen, verschieben (auch durch Ziehen) und durchsuchen. Die Suche läuft in deinem Browser
 - Vorschau für Bilder, PDF, Text, Markdown, Audio und Video
 - Papierkorb, aus dem nach 30 Tagen endgültig gelöscht wird
 - Frühere Versionen einer Datei, 30 Tage lang oder so lange, wie es die Verwaltung einstellt
-- „Auf dem Server“ zeigt, was dort wirklich liegt
 - Export aller Ordner und Dateien als ZIP-Datei, Import solcher Dateien
 - Mehrere Benutzer, eingeladen über einen Link. Jeder sieht nur seine eigenen Dateien
 

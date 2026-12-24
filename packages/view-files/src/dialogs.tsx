@@ -53,6 +53,20 @@ export function RenameDialog({
   );
 }
 
+/** Moves and offers to undo it. */
+export async function moveTo(files: Files, nodes: Node[], target: string): Promise<void> {
+  const before = await files.move(
+    nodes.map(({ id }) => id),
+    target,
+  );
+  if (before.size === 0) return;
+  const name = files.tree.value.folders.get(target)?.name ?? '';
+  toast(`Nach „${name}“ verschoben.`, {
+    label: 'Rückgängig',
+    run: () => void files.attempt(() => files.moveBack(before)),
+  });
+}
+
 export function MoveDialog({
   files,
   nodes,
@@ -98,17 +112,7 @@ export function MoveDialog({
           busy={busy}
           onClick={() =>
             void run(async () => {
-              const before = await files.move(
-                nodes.map(({ id }) => id),
-                target,
-              );
-              if (before.size > 0) {
-                const name = files.tree.value.folders.get(target)?.name ?? '';
-                toast(`Nach „${name}“ verschoben.`, {
-                  label: 'Rückgängig',
-                  run: () => void files.attempt(() => files.moveBack(before)),
-                });
-              }
+              await moveTo(files, nodes, target);
               onClose(true);
             })
           }

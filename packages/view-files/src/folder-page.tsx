@@ -1,14 +1,15 @@
-import { bytes, count, messageFor, saveCollected, useStore, when, type Stored } from '@sr/client';
+import { bytes, count, messageFor, saveCollected, useStore, when } from '@sr/client';
 import { Link, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
-import { Button, Dialog, Icon, Input, Problem, SearchField, Segment, toast } from '@sr/ui';
+import { Button, Dialog, Icon, Input, Problem, SearchField, toast } from '@sr/ui';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { collectNodes, follow, fromFile, readDrop } from './archive';
-import { ConflictDialog, MoveDialog, RenameDialog } from './dialogs';
+import { ConflictDialog, MoveDialog, RenameDialog, moveTo } from './dialogs';
 import { textFor, type Files } from './files';
 import {
   LOST,
   ROOT,
+  canMove,
   childCount,
   nameKey,
   nameProblem,
@@ -18,7 +19,6 @@ import {
   shownFiles,
   type FileNode,
   type FolderNode,
-  type Meta,
   type Node,
   type Tree,
 } from './model';
@@ -47,7 +47,6 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
   const loaded = useStore(files.collection.loaded);
   const offline = useStore(files.fresh.problem);
   useStore(files.uploads.entries);
-  const [raw, setRaw] = useState(false);
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [incoming, setIncoming] = useState<{
@@ -67,7 +66,7 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
   const chosen = nodes.filter((node) => selected.has(node.id));
   const cut = interrupted(folder && !searching ? folder.files : [], files.uploads);
   const writable = !!folder && !folder.damaged && id !== LOST;
-  useTitle(raw ? 'Auf dem Server' : searching ? 'Suche' : (folder?.name ?? 'Ordner'));
+  useTitle(searching ? 'Suche' : (folder?.name ?? 'Ordner'));
 
   const none = () => setSelected(new Set());
 
@@ -142,12 +141,12 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
     // Finds are only a place, not a folder.
     next.delete(LOST);
     last.current = node.id;
+    setCreating(false);
     setSelected(next);
   };
 
   let content: ComponentChildren;
-  if (raw) content = <ServerView files={files} />;
-  else if (!folder && !searching && loaded) {
+  if (!folder && !searching && loaded) {
     content = (
       <>
         <h1 class="h1">Diesen Ordner gibt es nicht mehr</h1>
@@ -161,7 +160,7 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
     content = (
       <>
         <div class="folder-title">
-          {!searching && <Crumbs tree={tree} id={id} />}
+          {!searching && <Crumbs files={files} tree={tree} id={id} onMoved={none} />}
           <h1>{searching ? 'Suche' : (folder?.name ?? 'Dateien')}</h1>
           {id === LOST && !searching && (
             <p class="muted">
@@ -169,13 +168,6 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
             </p>
           )}
         </div>
-        {creating && (
-          <NewFolder
-            files={files}
-            parent={writable ? id : ROOT}
-            onClose={() => setCreating(false)}
-          />
-        )}
         {folder?.damaged && !searching && (
           <p class="notice" role="alert">
             Das Verzeichnis dieses Ordners ist beschädigt. Was sich von seinem Inhalt noch lesen
@@ -192,6 +184,7 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
           selected={selected}
           searching={searching}
           onToggle={toggle}
+          onMoved={none}
         />
         <p class="muted" role="status">
           {!loaded && !offline && 'Dateien werden geladen und entschlüsselt.'}
@@ -210,9 +203,9 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
 
   return (
     <div class="files">
-      <Sidebar files={files} tree={tree} current={raw || searching ? null : id} />
+      <Sidebar files={files} tree={tree} current={searching ? null : id} onMoved={none} />
       <div class="files-main">
-        {chosen.length > 0 && !raw ? (
+        {chosen.length > 0 ? (
           <SelectionBar files={files} nodes={chosen} onEnd={none} />
         ) : (
           <div class="files-tools">
@@ -220,7 +213,6 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
               label="Alle Dateien durchsuchen"
               value={query}
               onValue={(value) => {
-                setRaw(false);
                 none();
                 files.query.set(value);
               }}
@@ -240,28 +232,24 @@ export function FolderPage({ files, id }: { files: Files; id: string }) {
                 }}
               />
             </label>
-            <Segment
-              label="Ansicht"
-              value={raw ? 'raw' : 'plain'}
-              options={[
-                ['plain', 'Lesbar'],
-                ['raw', 'Auf dem Server'],
-              ]}
-              onValue={(value) => setRaw(value === 'raw')}
-            />
-            <Button
-              class="with-icon new-folder"
-              aria-label="Neuer Ordner"
-              disabled={!writable}
-              onClick={() => {
-                setRaw(false);
-                files.query.set('');
-                setCreating(true);
-              }}
-            >
-              <Icon name="newFolder" />
-              <span>Neuer Ordner</span>
-            </Button>
+            <div class="new-folder-box">
+              <Button
+                class="with-icon new-folder"
+                aria-label="Neuer Ordner"
+                aria-expanded={creating}
+                disabled={!writable}
+                onClick={() => {
+                  files.query.set('');
+                  setCreating(!creating);
+                }}
+              >
+                <Icon name="newFolder" />
+                <span>Neuer Ordner</span>
+              </Button>
+              {creating && (
+                <NewFolder files={files} parent={id} onClose={() => setCreating(false)} />
+              )}
+            </div>
           </div>
         )}
         <Problem>{offline}</Problem>
@@ -292,35 +280,124 @@ function UploadNote({ files }: { files: Files }) {
   );
 }
 
-function Crumbs({ tree, id }: { tree: Tree; id: string }) {
+/** Lets files and folders be dropped on a folder. */
+function useDrop(files: Files, folder: FolderNode | null, onMoved: () => void) {
+  const [over, setOver] = useState(false);
+  const fits = () => folder !== null && canMove(files.tree.value, files.dragged, folder);
+  return {
+    over: over ? ' drop-target' : '',
+    onDragOver(event: DragEvent) {
+      if (!fits()) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      setOver(true);
+    },
+    onDragLeave: () => setOver(false),
+    onDrop(event: DragEvent) {
+      setOver(false);
+      if (!folder || !fits()) return;
+      event.preventDefault();
+      const nodes = files.dragged;
+      files.dragged = [];
+      void files.attempt(() => moveTo(files, nodes, folder.id).then(onMoved));
+    },
+  };
+}
+
+/** What sticks to the pointer while dragging. */
+function dragImage(transfer: DataTransfer, text: string): void {
+  const label = document.createElement('div');
+  label.className = 'drag-label';
+  label.textContent = text;
+  document.body.append(label);
+  transfer.setDragImage(label, -12, -8);
+  // The browser takes its picture after this event.
+  setTimeout(() => label.remove());
+}
+
+function Crumb({ files, folder, onMoved }: { files: Files; folder: FolderNode; onMoved(): void }) {
+  const { over, ...drop } = useDrop(files, folder, onMoved);
+  return (
+    <span class={`crumb${over}`} {...drop}>
+      <Link to={linkTo(folder)}>{folder.name}</Link>
+      <Icon name="next" size={14} />
+    </span>
+  );
+}
+
+function Crumbs({
+  files,
+  tree,
+  id,
+  onMoved,
+}: {
+  files: Files;
+  tree: Tree;
+  id: string;
+  onMoved(): void;
+}) {
   const path = pathOf(tree, id).slice(0, -1);
   if (path.length === 0) return null;
   return (
     <nav class="crumbs" aria-label="Pfad">
       {path.map((folder) => (
-        <span key={folder.id}>
-          <Link to={linkTo(folder)}>{folder.name}</Link>
-          <Icon name="next" size={14} />
-        </span>
+        <Crumb key={folder.id} files={files} folder={folder} onMoved={onMoved} />
       ))}
     </nav>
   );
 }
 
-function Sidebar({ files, tree, current }: { files: Files; tree: Tree; current: string | null }) {
+function TreeLink({
+  files,
+  folder,
+  level,
+  current,
+  onMoved,
+}: {
+  files: Files;
+  folder: FolderNode;
+  level: number;
+  current: boolean;
+  onMoved(): void;
+}) {
+  const { over, ...drop } = useDrop(files, folder, onMoved);
+  return (
+    <div class={`tree-row${over}`} {...drop}>
+      <Link
+        to={linkTo(folder)}
+        class={`tree-node level-${Math.min(level, 8)}`}
+        aria-current={current ? 'page' : undefined}
+      >
+        <Icon name="folder" size={16} filled />
+        <span>{folder.name}</span>
+      </Link>
+    </div>
+  );
+}
+
+function Sidebar({
+  files,
+  tree,
+  current,
+  onMoved,
+}: {
+  files: Files;
+  tree: Tree;
+  current: string | null;
+  onMoved(): void;
+}) {
   const usage = useStore(files.usage);
   const all = tree.folders.size <= UNFOLDED;
   const way = new Set(pathOf(tree, current).map(({ id }) => id));
   const branch = (folder: FolderNode, level: number): ComponentChildren => (
     <li key={folder.id}>
-      <Link
-        to={linkTo(folder)}
-        class={`tree-node level-${Math.min(level, 8)}`}
-        aria-current={folder.id === current ? 'page' : undefined}
-      >
-        <Icon name="folder" size={16} filled />
-        <span>{folder.name}</span>
-      </Link>
+      <TreeLink
+        files={files}
+        folder={folder}
+        level={level}
+        current={folder.id === current}
+        onMoved={onMoved}
+      />
       {folder.folders.length > 0 && (all || level === 0 || way.has(folder.id)) && (
         <ul>{folder.folders.map((child) => branch(child, level + 1))}</ul>
       )}
@@ -353,39 +430,51 @@ function NewFolder({ files, parent, onClose }: { files: Files; parent: string; o
   const [name, setName] = useState('');
   const [wrong, setWrong] = useState<string | null>(null);
   const { busy, error, run } = useAction(textFor);
+  const form = useRef<HTMLFormElement>(null);
+  const close = () => {
+    // Back to the button it hangs on.
+    form.current?.parentElement?.querySelector('button')?.focus();
+    onClose();
+  };
+  useEffect(() => {
+    const press = (event: PointerEvent) => {
+      const box = form.current?.parentElement;
+      if (event.target instanceof Element && !box?.contains(event.target)) onClose();
+    };
+    addEventListener('pointerdown', press);
+    return () => removeEventListener('pointerdown', press);
+  }, []);
   return (
     <form
-      class="inline-form new-folder-form"
+      ref={form}
+      class="new-folder-form"
+      aria-label="Neuer Ordner"
       onSubmit={(event) => {
         event.preventDefault();
         const problem = nameProblem(name);
         setWrong(problem);
         if (!problem) {
-          void run(() => files.createFolder(parent, name).then(onClose));
+          void run(() => files.createFolder(parent, name).then(close));
         }
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose();
+        if (event.key === 'Escape') close();
       }}
     >
-      <div class="inline-field">
-        <Input
-          label="Name des Ordners"
-          value={name}
-          onValue={setName}
-          error={wrong ?? error}
-          maxLength={200}
-          autoComplete="off"
-          autoFocus
-        />
-      </div>
+      <Input
+        label="Name des Ordners"
+        value={name}
+        onValue={setName}
+        error={wrong ?? error}
+        maxLength={200}
+        autoComplete="off"
+        autoFocus
+      />
       <div class="buttons">
-        <Button kind="primary" type="submit" class="tall" busy={busy}>
+        <Button kind="primary" type="submit" busy={busy}>
           Anlegen
         </Button>
-        <Button class="tall" onClick={onClose}>
-          Abbrechen
-        </Button>
+        <Button onClick={close}>Abbrechen</Button>
       </div>
     </form>
   );
@@ -398,6 +487,7 @@ function Listing({
   selected,
   searching,
   onToggle,
+  onMoved,
 }: {
   files: Files;
   tree: Tree;
@@ -405,9 +495,21 @@ function Listing({
   selected: ReadonlySet<string>;
   searching: boolean;
   onToggle(node: Node, range: boolean): void;
+  onMoved(): void;
 }) {
   const [limit, setLimit] = useState(ROWS);
   const { share } = usePane();
+  /** All chosen ones go along if this is one of them. */
+  const drag = (event: DragEvent, node: Node) => {
+    const { dataTransfer } = event;
+    if (!dataTransfer) return;
+    const along = selected.has(node.id) ? nodes.filter(({ id }) => selected.has(id)) : [node];
+    files.dragged = along;
+    dataTransfer.effectAllowed = 'move';
+    // Something has to be in it, but no name, because other programs could read it.
+    dataTransfer.setData('application/x-secure-rust', 'files');
+    dragImage(dataTransfer, along.length === 1 ? node.name : `${along.length} Elemente`);
+  };
   if (nodes.length === 0) return null;
   return (
     <>
@@ -419,7 +521,14 @@ function Listing({
             const at = changedAt(node);
             const date = at > 0 ? when(at) : '';
             return (
-              <li key={node.id} class={selected.has(node.id) ? 'entry selected' : 'entry'}>
+              <Row
+                key={node.id}
+                files={files}
+                node={node}
+                selected={selected.has(node.id)}
+                onDrag={drag}
+                onMoved={onMoved}
+              >
                 <label class="entry-check">
                   <input
                     type="checkbox"
@@ -431,7 +540,7 @@ function Listing({
                     }}
                   />
                 </label>
-                <Link class="entry-link" to={linkTo(node)}>
+                <Link class="entry-link" to={linkTo(node)} draggable={false}>
                   <NodeIcon kind={node.kind} />
                   <span class="entry-name">
                     <span>{node.name}</span>
@@ -455,13 +564,44 @@ function Listing({
                     <Icon name="send" />
                   </Button>
                 )}
-              </li>
+              </Row>
             );
           })}
         </ul>
       </div>
       <More total={nodes.length} limit={limit} onMore={() => setLimit(limit + ROWS)} />
     </>
+  );
+}
+
+function Row({
+  files,
+  node,
+  selected,
+  onDrag,
+  onMoved,
+  children,
+}: {
+  files: Files;
+  node: Node;
+  selected: boolean;
+  onDrag(event: DragEvent, node: Node): void;
+  onMoved(): void;
+  children: ComponentChildren;
+}) {
+  const { over, ...drop } = useDrop(files, node.kind === 'folder' ? node : null, onMoved);
+  return (
+    <li
+      class={`entry${selected ? ' selected' : ''}${over}`}
+      draggable={node.id !== LOST}
+      onDragStart={(event) => onDrag(event, node)}
+      onDragEnd={() => {
+        files.dragged = [];
+      }}
+      {...drop}
+    >
+      {children}
+    </li>
   );
 }
 
@@ -488,53 +628,6 @@ function More({ total, limit, onMore }: { total: number; limit: number; onMore()
       </p>
       <Button onClick={onMore}>Weitere anzeigen</Button>
     </div>
-  );
-}
-
-function ServerView({ files }: { files: Files }) {
-  const items = useStore(files.collection.items);
-  const [limit, setLimit] = useState(ROWS);
-  const rows = useMemo<Stored<Meta>[]>(
-    () => [...items.values()].sort((a, b) => (a.id < b.id ? -1 : 1)),
-    [items],
-  );
-  return (
-    <>
-      <div class="folder-title">
-        <h1>So sieht es der Server</h1>
-        <p class="muted server-hint">
-          Keine Namen, keine Ordner, keine Dateitypen. Der Server kennt nur Zeitpunkt und gerundete
-          Größe jedes Blocks.
-        </p>
-      </div>
-      {rows.length > 0 && (
-        <div class="listing">
-          <Heads />
-          <ul class="listing-rows">
-            {rows.slice(0, limit).map(({ id, updatedAt, size }) => (
-              <li key={id} class="entry">
-                <span class="entry-check" />
-                <span class="entry-link">
-                  <span class="node-icon blocks">
-                    <Icon name="blocks" size={22} filled />
-                  </span>
-                  <span class="entry-name">
-                    <span class="mono">{id}</span>
-                    <span class="small entry-meta">
-                      {when(updatedAt)}, {bytes(size)}
-                    </span>
-                  </span>
-                </span>
-                <span class="entry-date">{when(updatedAt)}</span>
-                <span class="entry-size">{bytes(size)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <More total={rows.length} limit={limit} onMore={() => setLimit(limit + ROWS)} />
-      {rows.length === 0 && <p class="muted">Auf dem Server liegt noch nichts von dir.</p>}
-    </>
   );
 }
 

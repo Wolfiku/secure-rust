@@ -152,12 +152,7 @@
   flex: 0 1 280px;
 }
 
-.files-tools .segment {
-  margin-left: auto;
-}
-
-.files-tools .button,
-.files-tools .segment button {
+.files-tools .button {
   white-space: nowrap;
 }
 
@@ -213,10 +208,6 @@
   overflow-wrap: anywhere;
 }
 
-.folder-title .server-hint {
-  max-width: 580px;
-}
-
 .crumbs {
   display: flex;
   flex-wrap: wrap;
@@ -241,12 +232,54 @@
   text-decoration: underline;
 }
 
-.new-folder-form {
-  align-items: flex-start;
+/* Hangs on the button that opens it. */
+.new-folder-box {
+  position: relative;
+  margin-left: auto;
 }
 
-.new-folder-form .buttons {
-  margin-top: 28px;
+.new-folder-form {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 4;
+  width: 320px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(23 32 36 / 0.18);
+}
+
+/* Where something dragged would go */
+.drop-target,
+.drop-target .tree-node {
+  background: var(--select);
+}
+
+.drop-target {
+  outline: 2px solid var(--rust);
+  outline-offset: -2px;
+  border-radius: var(--radius);
+}
+
+.drag-label {
+  position: fixed;
+  top: -100px;
+  left: 0;
+  max-width: 280px;
+  padding: 8px 14px;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+  background: var(--slate);
+  border-radius: var(--radius);
 }
 
 .listing-heads {
@@ -344,10 +377,6 @@ a.entry-link:hover .entry-name > span:first-child {
   color: var(--muted);
 }
 
-.node-icon.blocks .icon {
-  stroke: none;
-}
-
 .entry-name {
   display: flex;
   flex-direction: column;
@@ -359,10 +388,6 @@ a.entry-link:hover .entry-name > span:first-child {
   font-size: 16px;
   font-weight: 500;
   overflow-wrap: anywhere;
-}
-
-.entry-name > .mono:first-child {
-  font-weight: 400;
 }
 
 .entry-name .bad {
@@ -637,29 +662,8 @@ a.entry-link:hover .entry-name > span:first-child {
   padding: 32px;
 }
 
-.raw-content {
-  max-width: 720px;
-  margin: 0 auto;
-  font-size: 15px;
-  line-height: 1.8;
-  word-break: break-all;
-  color: #93a2a9;
-}
-
 .file-info h1 {
   font-size: 23px;
-}
-
-.raw-id {
-  align-self: stretch;
-  margin-top: -10px;
-  padding: 11px 14px;
-  font-size: 15px;
-  line-height: 1.45;
-  word-break: break-all;
-  color: #f4f6f6;
-  background: var(--ink);
-  border-radius: var(--radius);
 }
 
 .file-versions {
@@ -768,30 +772,20 @@ a.entry-link:hover .entry-name > span:first-child {
     min-width: 0;
   }
 
-  .files-tools .segment {
-    margin-left: 0;
-  }
-
   .new-folder {
     width: 46px;
-    margin-left: auto;
+  }
+
+  .new-folder-form {
+    width: min(320px, calc(100cqw - 32px));
   }
 
   .button.with-icon.new-folder {
     padding: 0;
   }
 
-  .new-folder span {
+  .new-folder > span {
     display: none;
-  }
-
-  .new-folder-form .buttons {
-    width: 100%;
-    margin-top: 0;
-  }
-
-  .new-folder-form .button {
-    flex: 1 1 0;
   }
 
   /* The actions go to the bottom of the frame, where the bar must not hold them. */
@@ -827,10 +821,6 @@ a.entry-link:hover .entry-name > span:first-child {
 
   .entry-meta {
     display: block;
-  }
-
-  .entry-name > .mono:first-child {
-    font-size: 14px;
   }
 
   .tray {

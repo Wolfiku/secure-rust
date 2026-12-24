@@ -317,6 +317,13 @@ export const pathText = (tree: Tree, id: string): string => {
 export const isInside = (tree: Tree, id: string, folder: string): boolean =>
   pathOf(tree, id).some((one) => one.id === folder);
 
+/** Whether dropping these on a folder would do something sensible. */
+export const canMove = (tree: Tree, nodes: Node[], target: FolderNode): boolean =>
+  target.id !== LOST &&
+  !target.damaged &&
+  nodes.some(({ parent }) => parent !== target.id) &&
+  !nodes.some(({ kind, id }) => kind === 'folder' && isInside(tree, target.id, id));
+
 /** Every object that disappears with a file or folder. */
 export function objectsOf(node: Node): string[] {
   if (node.kind === 'file') {

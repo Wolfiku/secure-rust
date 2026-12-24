@@ -1,32 +1,33 @@
-import { messageFor, useStore } from '@sr/client';
-import { Link, Main, useTitle, useNavigate } from '@sr/shell';
+import { messageFor, useStore, when } from '@sr/client';
+import { Link, useNavigate } from '@sr/shell';
 import { Button, Dialog, Icon, Problem, toast } from '@sr/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { applyFormat, type Format } from './format';
+import { toggleBold } from './format';
 import type { Draft, Note, Notes, SaveState } from './notes';
 
-export function EditPage({ notes, id }: { notes: Notes; id: string | null }) {
+/** Opens a note for writing as long as `editing` is set. Another `round` starts another new note.
+ *  Null until it is known whether the note exists. */
+export function useDraft(
+  notes: Notes,
+  editing: boolean,
+  id: string | null,
+  round: number,
+): Draft | null {
   const navigate = useNavigate();
   const loaded = useStore(notes.collection.loaded);
   const [draft, setDraft] = useState<Draft | null>(null);
-  useTitle(id ? 'Notiz bearbeiten' : 'Neue Notiz');
-  const known = id === null || loaded || notes.draft(id) !== undefined;
+  const ready = editing && (id === null || loaded || notes.draft(id) !== undefined);
   useEffect(() => {
-    if (!known) return;
+    if (!ready) return;
     const opened = notes.edit(id);
     setDraft(opened);
-    if (!opened) navigate(id ? `/notiz/${id}` : '/', { replace: true });
+    if (!opened) navigate(`/notiz/${id}`, { replace: true });
     return () => {
+      setDraft(null);
       if (opened) void notes.leave(opened);
     };
-  }, [id, known]);
-  return draft ? (
-    <Editor draft={draft} notes={notes} />
-  ) : (
-    <p class="loading" role="status">
-      Notiz wird geladen und entschlüsselt.
-    </p>
-  );
+  }, [id, ready, round]);
+  return editing ? draft : null;
 }
 
 const STATUS: Record<SaveState['name'], string> = {
@@ -38,14 +39,15 @@ const STATUS: Record<SaveState['name'], string> = {
   conflict: 'Nicht gespeichert, es gibt zwei Fassungen',
 };
 
-const TOOLS: [Format, string][] = [
-  ['heading', 'Überschrift'],
-  ['bold', 'Fett'],
-  ['list', 'Liste'],
-  ['code', 'Code'],
-];
-
-function Editor({ draft, notes }: { draft: Draft; notes: Notes }) {
+export function Editor({
+  draft,
+  notes,
+  updatedAt,
+}: {
+  draft: Draft;
+  notes: Notes;
+  updatedAt: number;
+}) {
   const navigate = useNavigate();
   const note = useStore(draft.note);
   const state = useStore(draft.state);
@@ -53,8 +55,8 @@ function Editor({ draft, notes }: { draft: Draft; notes: Notes }) {
   const [error, setError] = useState<string | null>(null);
   const title = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
-  const fresh = draft.rev === null && !draft.unsaved;
-  const back = () => (draft.rev === null && !draft.unsaved ? '/' : `/notiz/${draft.id}`);
+  const { untouched } = draft;
+  const back = () => (draft.untouched ? '/' : `/notiz/${draft.id}`);
 
   useEffect(() => {
     if (draft.rev === null) title.current?.focus();
@@ -77,38 +79,16 @@ function Editor({ draft, notes }: { draft: Draft; notes: Notes }) {
   };
 
   return (
-    <div class="editor">
-      <header class="editor-bar">
-        <Link to={back()} class="button text editor-back">
+    <>
+      <h1 class="sr-only">{untouched ? 'Neue Notiz' : 'Notiz bearbeiten'}</h1>
+      <div class="note-head">
+        <Link to={back()} class="button text note-back">
           <Icon name="back" />
           <span>Notizen</span>
         </Link>
-        <p class="editor-status" role="status">
-          <Icon name="lock" size={16} />
-          <span>{fresh ? 'Wird beim Tippen verschlüsselt' : STATUS[state.name]}</span>
-        </p>
-        <Button square aria-label="Notiz löschen" onClick={() => setDeleting(true)}>
-          <Icon name="trash" />
-        </Button>
-        <Button kind="primary" onClick={() => void finish()}>
-          Fertig
-        </Button>
-      </header>
-      {deleting && (
-        <div class="bar" role="alert">
-          <span>Notiz endgültig löschen?</span>
-          <Button onClick={() => setDeleting(false)}>Abbrechen</Button>
-          <Button kind="primary" onClick={() => void remove()}>
-            Löschen
-          </Button>
-        </div>
-      )}
-      <Main class="editor-main">
-        <h1 class="sr-only">Notiz bearbeiten</h1>
-        <Problem>{error ?? (state.name === 'failed' ? state.message : null)}</Problem>
         <input
           ref={title}
-          class="editor-title"
+          class="note-h1 editor-title"
           aria-label="Titel"
           placeholder="Titel"
           value={note.title}
@@ -119,47 +99,58 @@ function Editor({ draft, notes }: { draft: Draft; notes: Notes }) {
             area.current?.focus();
           }}
         />
-        <div class="editor-tools" role="group" aria-label="Formatierung">
-          {TOOLS.map(([format, label]) => (
-            <button
-              key={format}
-              type="button"
-              class={`tool tool-${format}`}
-              // Keeps the selection in the text on touch screens.
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => area.current && applyFormat(area.current, format)}
-            >
-              {label}
-            </button>
-          ))}
-          <button
-            type="button"
-            class="tool tool-pin"
+        <div class="note-actions">
+          <Button
+            square
+            class="note-pin"
             aria-label="Anheften"
             aria-pressed={note.pinned ? 'true' : 'false'}
             title={note.pinned ? 'Nicht mehr anheften' : 'Anheften'}
             onClick={() => draft.change({ pinned: !note.pinned })}
           >
             <Icon name="pin" />
-          </button>
+          </Button>
+          <Button square aria-label="Notiz löschen" onClick={() => setDeleting(true)}>
+            <Icon name="trash" />
+          </Button>
+          <Button kind="primary" onClick={() => void finish()}>
+            Fertig
+          </Button>
         </div>
-        <textarea
-          ref={area}
-          class="editor-text"
-          aria-label="Text der Notiz"
-          value={note.text}
-          onInput={(event) => draft.change({ text: event.currentTarget.value })}
-          onKeyDown={(event) => {
-            if (event.key.toLowerCase() !== 'b' || !(event.ctrlKey || event.metaKey)) return;
-            event.preventDefault();
-            applyFormat(event.currentTarget, 'bold');
-          }}
-        />
-      </Main>
+      </div>
+      {deleting && (
+        <div class="bar" role="alert">
+          <span>Notiz endgültig löschen?</span>
+          <Button onClick={() => setDeleting(false)}>Abbrechen</Button>
+          <Button kind="primary" onClick={() => void remove()}>
+            Löschen
+          </Button>
+        </div>
+      )}
+      <Problem>{error ?? (state.name === 'failed' ? state.message : null)}</Problem>
+      <div class="note-date muted">
+        {!untouched && <span>Zuletzt geändert: {when(updatedAt)}</span>}
+        <span class="editor-status" role="status">
+          <Icon name="lock" size={16} />
+          <span>{untouched ? 'Wird beim Tippen verschlüsselt' : STATUS[state.name]}</span>
+        </span>
+      </div>
+      <textarea
+        ref={area}
+        class="editor-text"
+        aria-label="Text der Notiz"
+        value={note.text}
+        onInput={(event) => draft.change({ text: event.currentTarget.value })}
+        onKeyDown={(event) => {
+          if (event.key.toLowerCase() !== 'b' || !(event.ctrlKey || event.metaKey)) return;
+          event.preventDefault();
+          toggleBold(event.currentTarget);
+        }}
+      />
       {state.name === 'conflict' && (
         <Conflict mine={note} theirs={state.theirs} onChoice={(choice) => draft.resolve(choice)} />
       )}
-    </div>
+    </>
   );
 }
 

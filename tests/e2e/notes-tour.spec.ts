@@ -36,15 +36,15 @@ test('every page of Notes', async ({ page, server }) => {
     }
     const note = new URL(page.url()).pathname;
     await tour.visit('Notiz');
-    await page.getByRole('button', { name: 'Auf dem Server' }).click();
-    await expect(page.getByText('So liegt diese Notiz in der Datenbank')).toBeVisible();
-    await tour.visit('Notiz-Server');
-    await page.getByRole('button', { name: 'Lesbar' }).click();
     await go(page, '/');
     await tour.visit('Notizen');
     await page.getByLabel('Notizen durchsuchen').fill('gibt es nicht');
     await expect(page.getByText('Keine Notiz gefunden.')).toBeVisible();
     await tour.visit('Suche-leer');
+    await page.getByLabel('Notizen durchsuchen').fill('');
+    await go(page, '/notiz/neu');
+    await expect(page.getByLabel('Titel', { exact: true })).toBeVisible();
+    await tour.visit('Neu');
     await go(page, `${note}/bearbeiten`);
     await expect(page.getByLabel('Text der Notiz')).toBeVisible();
     await tour.visit('Bearbeiten');
@@ -58,7 +58,7 @@ test('every page of Notes', async ({ page, server }) => {
 });
 
 test('account and administration of Notes', async ({ page, server }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const tour = new Tour(page, server, 'notes', WORDS);
   try {
     await setup(page, server);

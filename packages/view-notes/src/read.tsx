@@ -1,30 +1,32 @@
-import { bytes, messageFor, readRaw, useStore, when } from '@sr/client';
+import { Store, messageFor, useStore, when } from '@sr/client';
 import { Markdown, teaser } from '@sr/markdown';
 import { Link, useTitle, useNavigate, usePane } from '@sr/shell';
-import { Button, Icon, Problem, SearchField, Segment } from '@sr/ui';
-import { useEffect, useMemo, useState } from 'preact/hooks';
-import type { Note, Notes } from './notes';
+import { Button, Icon, Problem, SearchField } from '@sr/ui';
+import { useMemo, useState } from 'preact/hooks';
+import { Editor, useDraft } from './edit';
+import type { Draft, Note, Notes, SaveState } from './notes';
 
 interface Entry {
   id: string;
   note: Note | null;
   updatedAt: number;
-  unsaved: boolean;
+  /** Set while the note is being written or not saved yet. Has the latest text. */
+  draft?: Draft;
 }
 
-/** Saved notes with unsaved drafts laid over them, pinned ones first. */
+/** Saved notes with drafts laid over them, pinned ones first. */
 function useEntries(notes: Notes): Entry[] {
   const items = useStore(notes.collection.items);
   const drafts = useStore(notes.drafts);
   return useMemo(() => {
     const entries = new Map<string, Entry>();
     for (const { id, kind, value, updatedAt } of items.values()) {
-      if (kind === 'content') entries.set(id, { id, note: value, updatedAt, unsaved: false });
+      if (kind === 'content') entries.set(id, { id, note: value, updatedAt });
     }
     for (const draft of drafts.values()) {
-      if (!draft.unsaved) continue;
+      if (!draft.unsaved && !draft.editing) continue;
       const updatedAt = entries.get(draft.id)?.updatedAt ?? Date.now();
-      entries.set(draft.id, { id: draft.id, note: draft.note.value, updatedAt, unsaved: true });
+      entries.set(draft.id, { id: draft.id, note: draft.note.value, updatedAt, draft });
     }
     return [...entries.values()].sort(
       (a, b) =>
@@ -34,29 +36,73 @@ function useEntries(notes: Notes): Entry[] {
   }, [items, drafts]);
 }
 
+const NO_NOTE = new Store<Note | null>(null);
+const SAVED = new Store<SaveState>({ name: 'saved' });
+
+/** Follows what is being typed without drawing the whole list again. */
+function useLatest({ note, draft }: Entry): { note: Note | null; unsaved: boolean } {
+  const typed = useStore<Note | null>((draft?.note as Store<Note | null> | undefined) ?? NO_NOTE);
+  const { name } = useStore(draft?.state ?? SAVED);
+  return {
+    note: draft ? typed : note,
+    // Not during the short moment every change takes.
+    unsaved: name === 'offline' || name === 'failed' || name === 'conflict',
+  };
+}
+
 const matches = ({ note }: Entry, words: string[]): boolean => {
   if (!note) return words.length === 0;
   const text = `${note.title}\n${note.text}`.toLowerCase();
   return words.every((word) => text.includes(word));
 };
 
-export function NotesPage({ notes, id }: { notes: Notes; id: string | null }) {
+/** The list with one note next to it, for reading or for writing. */
+export function NotesPage({
+  notes,
+  id,
+  editing,
+}: {
+  notes: Notes;
+  /** Null for the first note, or for a new one when `editing`. */
+  id: string | null;
+  editing: boolean;
+}) {
   const navigate = useNavigate();
   const entries = useEntries(notes);
   const loaded = useStore(notes.collection.loaded);
   const problem = useStore(notes.fresh.problem);
   const [query, setQuery] = useState('');
+  const [round, setRound] = useState(0);
+  const draft = useDraft(notes, editing, id, round);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const found = entries.filter((entry) => matches(entry, words));
-  const selected = id ? entries.find((entry) => entry.id === id) : entries[0];
-  useTitle(id && selected?.note ? selected.note.title || 'Ohne Titel' : 'Notizen');
+  const selected = editing
+    ? entries.find((entry) => entry.draft && entry.draft === draft)
+    : id
+      ? entries.find((entry) => entry.id === id)
+      : entries[0];
+  useTitle(
+    editing
+      ? id
+        ? 'Notiz bearbeiten'
+        : 'Neue Notiz'
+      : id && selected?.note
+        ? selected.note.title || 'Ohne Titel'
+        : 'Notizen',
+  );
+  const create = () => {
+    // It would not show up in the list otherwise.
+    setQuery('');
+    if (editing && !id) setRound(round + 1);
+    else navigate('/notiz/neu');
+  };
   return (
-    <div class={id ? 'notes open' : 'notes'}>
+    <div class={id || editing ? 'notes open' : 'notes'}>
       <section class="notes-list" aria-label="Alle Notizen">
-        {!id && <h1 class="sr-only">Notizen</h1>}
+        {!id && !editing && <h1 class="sr-only">Notizen</h1>}
         <div class="notes-tools">
           <SearchField label="Notizen durchsuchen" value={query} onValue={setQuery} />
-          <Button kind="primary" class="new-note" onClick={() => navigate('/notiz/neu')}>
+          <Button kind="primary" class="new-note" onClick={create}>
             <Icon name="plus" />
             Neue Notiz
           </Button>
@@ -68,25 +114,12 @@ export function NotesPage({ notes, id }: { notes: Notes; id: string | null }) {
         )}
         <div class="notes-items">
           {found.map((entry) => (
-            <Link
+            <Item
               key={entry.id}
-              to={`/notiz/${entry.id}`}
-              class={entry === selected ? 'note-item selected' : 'note-item'}
-              aria-current={entry === selected && id ? 'page' : undefined}
-            >
-              <span class="note-title">
-                <span>{entry.note ? entry.note.title || 'Ohne Titel' : 'Nicht lesbar'}</span>
-                {entry.note?.pinned && <Icon name="pin" size={16} label="Angeheftet" />}
-              </span>
-              <span class="note-teaser">
-                {entry.note
-                  ? teaser(entry.note.text) || 'Kein Text'
-                  : 'Beschädigt oder nicht zu entschlüsseln'}
-              </span>
-              <span class="small">
-                {entry.unsaved ? 'Noch nicht gespeichert' : when(entry.updatedAt)}
-              </span>
-            </Link>
+              entry={entry}
+              selected={entry === selected}
+              open={entry === selected && (editing || id !== null)}
+            />
           ))}
         </div>
         <div role="status">
@@ -107,12 +140,20 @@ export function NotesPage({ notes, id }: { notes: Notes; id: string | null }) {
         </div>
       </section>
       <article class="notes-pane">
-        {selected ? (
+        {editing ? (
+          draft && selected ? (
+            <Editor key={draft} draft={draft} notes={notes} updatedAt={selected.updatedAt} />
+          ) : (
+            <p class="muted" role="status">
+              Notiz wird geladen und entschlüsselt.
+            </p>
+          )
+        ) : selected ? (
           <Reader key={selected.id} entry={selected} notes={notes} />
         ) : (
           loaded &&
           id && (
-            <div class="note-body">
+            <div class="note-body stack">
               <h1 class="h1">Diese Notiz gibt es nicht mehr</h1>
               <p class="muted">Sie wurde gelöscht, vielleicht auf einem anderen Gerät.</p>
               <div>
@@ -126,57 +167,72 @@ export function NotesPage({ notes, id }: { notes: Notes; id: string | null }) {
   );
 }
 
+function Item({ entry, selected, open }: { entry: Entry; selected: boolean; open: boolean }) {
+  const { note, unsaved } = useLatest(entry);
+  const { path } = usePane().router;
+  return (
+    <Link
+      // The one being written stays open when it is clicked.
+      to={open ? path.value : `/notiz/${entry.id}`}
+      class={selected ? 'note-item selected' : 'note-item'}
+      aria-current={open ? 'page' : undefined}
+    >
+      <span class="note-title">
+        <span>
+          {note
+            ? note.title || (entry.draft?.untouched ? 'Neue Notiz' : 'Ohne Titel')
+            : 'Nicht lesbar'}
+        </span>
+        {note?.pinned && <Icon name="pin" size={16} label="Angeheftet" />}
+      </span>
+      <span class="note-teaser">
+        {note ? teaser(note.text) || 'Kein Text' : 'Beschädigt oder nicht zu entschlüsseln'}
+      </span>
+      <span class="small">{unsaved ? 'Noch nicht gespeichert' : when(entry.updatedAt)}</span>
+    </Link>
+  );
+}
+
 function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
   const navigate = useNavigate();
-  const [view, setView] = useState<'plain' | 'raw'>('plain');
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { note } = entry;
+  const { note, unsaved } = useLatest(entry);
   const { share } = usePane();
   return (
     <>
-      <div class="note-bar">
+      <div class="note-head">
         <Link to="/" class="button text note-back">
           <Icon name="back" />
           <span>Notizen</span>
         </Link>
-        <Segment
-          label="Ansicht"
-          value={view}
-          options={[
-            ['plain', 'Lesbar'],
-            ['raw', 'Auf dem Server'],
-          ]}
-          onValue={(next) => setView(next)}
-        />
-        {note ? (
-          <div class="note-actions">
-            {share && (
-              <Button
-                class="with-icon"
-                onClick={() =>
-                  share({
-                    title: note.title || 'Ohne Titel',
-                    content: {
-                      kind: 'text',
-                      text: [note.title, note.text].filter(Boolean).join('\n\n'),
-                    },
-                  })
-                }
-              >
-                <Icon name="send" />
-                Teilen
-              </Button>
-            )}
-            <Link to={`/notiz/${entry.id}/bearbeiten`} class="button note-edit">
+        <h1 class="note-h1">{note ? note.title || 'Ohne Titel' : 'Nicht lesbar'}</h1>
+        <div class="note-actions">
+          {note && share && (
+            <Button
+              class="with-icon"
+              onClick={() =>
+                share({
+                  title: note.title || 'Ohne Titel',
+                  content: {
+                    kind: 'text',
+                    text: [note.title, note.text].filter(Boolean).join('\n\n'),
+                  },
+                })
+              }
+            >
+              <Icon name="send" />
+              Teilen
+            </Button>
+          )}
+          {note ? (
+            <Link to={`/notiz/${entry.id}/bearbeiten`} class="button">
               Bearbeiten
             </Link>
-          </div>
-        ) : (
-          <Button class="note-edit" onClick={() => setDeleting(true)}>
-            Löschen
-          </Button>
-        )}
+          ) : (
+            <Button onClick={() => setDeleting(true)}>Löschen</Button>
+          )}
+        </div>
       </div>
       {deleting && (
         <div class="bar" role="alert">
@@ -196,70 +252,21 @@ function Reader({ entry, notes }: { entry: Entry; notes: Notes }) {
         </div>
       )}
       <Problem>{error}</Problem>
-      {view === 'raw' ? (
+      {note ? (
         <>
-          <h1 class="sr-only">{note?.title || 'Ohne Titel'}</h1>
-          <Raw id={entry.id} unsaved={entry.unsaved} changed={entry.updatedAt} />
+          <p class="note-date muted">
+            {unsaved ? 'Noch nicht gespeichert' : `Zuletzt geändert: ${when(entry.updatedAt)}`}
+          </p>
+          <div class="note-body">
+            <Markdown text={note.text} />
+          </div>
         </>
-      ) : note ? (
-        <div class="note-body">
-          <h1 class="note-h1">{note.title || 'Ohne Titel'}</h1>
-          <p class="muted note-date">
-            {entry.unsaved
-              ? 'Noch nicht gespeichert'
-              : `Zuletzt geändert: ${when(entry.updatedAt)}`}
-          </p>
-          <Markdown text={note.text} />
-        </div>
       ) : (
-        <div class="note-body">
-          <h1 class="note-h1">Nicht lesbar</h1>
-          <p class="muted">
-            Diese Notiz ist beschädigt oder lässt sich nicht entschlüsseln. Deine anderen Notizen
-            sind davon nicht betroffen. Vielleicht gibt es eine Sicherung, in der sie noch heil ist.
-          </p>
-        </div>
-      )}
-    </>
-  );
-}
-
-const RAW_SHOWN = 20_000;
-
-/** Fetches the stored bytes again instead of encrypting something for show. */
-function Raw({ id, unsaved, changed }: { id: string; unsaved: boolean; changed: number }) {
-  const [raw, setRaw] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    let current = true;
-    readRaw(id).then(
-      (text) => {
-        if (current) setRaw(text);
-      },
-      (problem: unknown) => {
-        if (current) setError(messageFor(problem));
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [id, changed]);
-  if (error) return <Problem>{error}</Problem>;
-  if (!raw) return <p class="muted">Wird vom Server geholt.</p>;
-  return (
-    <div class="note-body raw">
-      <p class="muted raw-text">
-        So liegt diese Notiz in der Datenbank. Auch der Titel ist verschlüsselt.
-        {unsaved && ' Deine letzte Änderung ist noch nicht dabei.'}
-      </p>
-      <div class="cipher-block" tabIndex={0} aria-label="Verschlüsselter Inhalt" role="group">
-        {raw.slice(0, RAW_SHOWN)}
-      </div>
-      {raw.length > RAW_SHOWN && (
-        <p class="small">
-          Gezeigt wird der Anfang, insgesamt sind es {bytes(Math.floor((raw.length * 3) / 4))}.
+        <p class="muted note-body">
+          Diese Notiz ist beschädigt oder lässt sich nicht entschlüsseln. Deine anderen Notizen sind
+          davon nicht betroffen. Vielleicht gibt es eine Sicherung, in der sie noch heil ist.
         </p>
       )}
-    </div>
+    </>
   );
 }

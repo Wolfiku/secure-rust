@@ -13,6 +13,15 @@ Die Entwürfe zeigen den Normalfall. Alles hier gehört zur ersten Fassung, auß
 - **Teilen aus Gallery** fehlt im Entwurf und soll wie bei Notes und Files funktionieren.
 - **„Nach 5 Minuten“** auf der Sperrseite richtet sich nach der Einstellung. Wurde von Hand gesperrt, steht dort etwas anderes.
 
+## Nach dem Ausprobieren geändert
+
+Hier gilt nicht der Entwurf, sondern das:
+
+- **„Lesbar / Auf dem Server“** gibt es nirgends mehr, auch die Bilder `Notiz-Server`, `BildServer`, `DateienServer` und `DateiServer` nicht.
+- **Notes:** Geschrieben wird rechts neben der Liste, an derselben Stelle, an der man liest. Eine neue Notiz steht sofort in der Liste. Keine Leiste zum Formatieren, Markdown bleibt.
+- **Gallery:** Favoriten sind ein eigener Punkt neben Bildern und Alben. Die Bildgröße richtet sich nach der Breite.
+- **Files:** „Neuer Ordner“ öffnet ein kleines Menü am Knopf. Dateien und Ordner lassen sich auf Ordner ziehen, auch mehrere ausgewählte.
+
 ## Fehlende Zustände
 
 Für jede Ansicht, die es betrifft:

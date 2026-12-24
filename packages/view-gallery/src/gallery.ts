@@ -13,11 +13,11 @@ import { safeName } from '@sr/client/save';
 import type { Shareable } from '@sr/shell';
 import { EXTENSION, MIME } from './metadata';
 import {
+  FAVORITES,
   buildLibrary,
-  filterPhotos,
   leftovers,
+  searchPhotos,
   type AlbumMeta,
-  type Filter,
   type Library,
   type Meta,
   type Photo,
@@ -27,7 +27,13 @@ import { Previews } from './previews';
 import { NO_EDIT, decode, fullSize, isPlain, previews, type Edit } from './render';
 import { Uploads, previewPieces } from './uploads';
 
-const NO_FILTER: Filter = { query: '', favorites: false };
+/** Address of a list, see `Gallery.visible`. */
+export const pathOfList = (place: string | null): string =>
+  place === null ? '/' : place === FAVORITES ? `/${FAVORITES}` : `/album/${place}`;
+
+/** Address of a picture that is opened from this list. */
+export const pathOfPhoto = (place: string | null, id: string): string =>
+  place === null ? `/bild/${id}` : `${pathOfList(place)}/${id}`;
 
 /** This browser cannot open the format. */
 export class UnreadableError extends Error {}
@@ -40,8 +46,7 @@ export class Gallery {
   readonly previews = new Previews();
   readonly uploads: Uploads;
   /** Kept here, so that coming back from a picture shows the same list at the same place. */
-  readonly filter = new Store<Filter>(NO_FILTER);
-  readonly step = new Store(2);
+  readonly query = new Store('');
   readonly scroll = new Map<string, number>();
   private tidied = false;
 
@@ -54,7 +59,7 @@ export class Gallery {
     session.onLock(() => {
       this.collection.clear();
       this.previews.clear();
-      this.filter.set(NO_FILTER);
+      this.query.set('');
       this.scroll.clear();
       this.tidied = false;
     });
@@ -73,10 +78,13 @@ export class Gallery {
     if (!this.collection.loaded.value) await this.collection.sync();
   }
 
-  visible(album: string | null, filter = this.filter.value): Photo[] {
+  /** All pictures, the favourites or an album, by its id. `keep` stays among the favourites. */
+  visible(place: string | null, query: string, keep?: string): Photo[] {
     const { photos, albums, albumsOf } = this.library.value;
-    const all = album ? (albums.find(({ id }) => id === album)?.photos ?? []) : photos;
-    return filterPhotos(all, filter, albumsOf);
+    let list = photos;
+    if (place === FAVORITES) list = photos.filter(({ id, favorite }) => favorite || id === keep);
+    else if (place) list = albums.find(({ id }) => id === place)?.photos ?? [];
+    return searchPhotos(list, query, albumsOf);
   }
 
   private changePhotos(ids: Iterable<string>, edit: (meta: PhotoMeta) => PhotoMeta): Promise<void> {

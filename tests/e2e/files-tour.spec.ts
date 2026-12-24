@@ -115,9 +115,6 @@ test('every page of Files', async ({ page, server }) => {
     await page.waitForTimeout(4500);
     await tour.visit('Dateien');
 
-    await page.getByRole('button', { name: 'Auf dem Server' }).click();
-    await tour.visit('DateienServer');
-    await page.getByRole('button', { name: 'Lesbar' }).click();
     await page.getByRole('button', { name: 'Neuer Ordner' }).click();
     await tour.visit('NeuerOrdner');
     await page.getByRole('button', { name: 'Anlegen' }).click();
@@ -164,10 +161,6 @@ test('every page of Files', async ({ page, server }) => {
       timeout: 20_000,
     });
     await tour.visit('Datei');
-    await page.getByRole('button', { name: 'Auf dem Server' }).click();
-    await expect(page.locator('.raw-content')).toBeVisible();
-    await tour.visit('DateiServer');
-    await page.getByRole('button', { name: 'Lesbar' }).click();
     await page.getByRole('button', { name: 'Löschen' }).click();
     await tour.visit('Datei-Loeschen');
     await page.getByRole('button', { name: 'Abbrechen' }).click();
@@ -236,7 +229,7 @@ test.describe(() => {
 });
 
 test('account and administration of Files', async ({ page, server }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const tour = new Tour(page, server, 'files', WORDS);
   try {
     await setup(page, server);

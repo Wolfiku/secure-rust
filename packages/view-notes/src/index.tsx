@@ -9,7 +9,6 @@ import {
 } from '@sr/client';
 import type { ModuleInfo, NavItem } from '@sr/shell';
 import './notes.css';
-import { EditPage } from './edit';
 import { Notes, type Note } from './notes';
 import { NotesPage } from './read';
 import { toFiles, unpack, type Dated } from './transfer';
@@ -56,11 +55,10 @@ export function createNotes(session: Session, router = mainRouter) {
   return {
     notes,
     collect,
-    isEditor: (path: string): boolean => EDIT.test(path),
     view(path: string) {
       const edit = EDIT.exec(path);
-      if (edit) return <EditPage notes={notes} id={edit[1] ?? null} />;
-      return <NotesPage notes={notes} id={READ.exec(path)?.[1] ?? null} />;
+      const id = (edit ?? READ.exec(path))?.[1] ?? null;
+      return <NotesPage notes={notes} id={id} editing={edit !== null} />;
     },
     async exportAll(progress: (done: number, total: number) => void): Promise<string> {
       const part = await collect();

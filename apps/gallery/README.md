@@ -10,7 +10,6 @@ Deine Bilder auf dem eigenen Server. Bilder, Titel, Alben und Vorschaubilder wer
 - Standortdaten entfernt es vor dem Verschlüsseln, wenn du nichts anderes wählst
 - Bilder nach Monaten, Favoriten, Alben und Suche. Die Suche läuft in deinem Browser
 - Zuschneiden, drehen, Helligkeit und Kontrast. Das Original bleibt immer erhalten
-- „Auf dem Server“ zeigt, was dort wirklich liegt
 - Export aller Bilder als ZIP-Datei mit Alben und Bearbeitungen, Import solcher Dateien
 - Mehrere Benutzer, eingeladen über einen Link. Jeder sieht nur seine eigenen Bilder
 

@@ -40,7 +40,7 @@ async function note(page: Page, title: string, text: string): Promise<void> {
 }
 
 test('every page of Tools', async ({ page, server }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const tour = new Tour(page, server, 'tools', WORDS);
   try {
     await tour.begin();
@@ -127,7 +127,7 @@ test('every page of Tools', async ({ page, server }) => {
 });
 
 test('account and administration of Tools', async ({ page, server }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const tour = new Tour(page, server, 'tools', WORDS);
   try {
     await setup(page, server);

@@ -1,5 +1,3 @@
-export type Format = 'heading' | 'bold' | 'list' | 'code';
-
 export interface Change {
   /** Range to replace. */
   from: number;
@@ -10,52 +8,21 @@ export interface Change {
   end: number;
 }
 
-const MARKS = { bold: '**', code: '`' } as const;
+const MARK = '**';
+const SIZE = MARK.length;
 
-/** What a click on a formatting button does. Clicking again takes the format away. */
-export function formatChange(kind: Format, value: string, start: number, end: number): Change {
-  if (kind === 'bold' || kind === 'code') {
-    const mark = MARKS[kind];
-    const size = mark.length;
-    const selected = value.slice(start, end);
-    if (value.slice(start - size, start) === mark && value.slice(end, end + size) === mark) {
-      return {
-        from: start - size,
-        to: end + size,
-        text: selected,
-        start: start - size,
-        end: end - size,
-      };
-    }
-    return {
-      from: start,
-      to: end,
-      text: mark + selected + mark,
-      start: start + size,
-      end: end + size,
-    };
+/** What Ctrl+B does. A second time takes the marks away. */
+export function boldChange(value: string, start: number, end: number): Change {
+  const text = value.slice(start, end);
+  if (value.slice(start - SIZE, start) === MARK && value.slice(end, end + SIZE) === MARK) {
+    return { from: start - SIZE, to: end + SIZE, text, start: start - SIZE, end: end - SIZE };
   }
-  const prefix = kind === 'heading' ? '## ' : '- ';
-  const from = value.lastIndexOf('\n', start - 1) + 1;
-  const next = value.indexOf('\n', end);
-  const to = next < 0 ? value.length : next;
-  const lines = value.slice(from, to).split('\n');
-  const on = lines.every((line) => line.startsWith(prefix));
-  const changed = lines.map((line) => {
-    if (on) return line.slice(prefix.length);
-    if (line.startsWith(prefix)) return line;
-    return prefix + (kind === 'heading' ? line.replace(/^#+\s*/, '') : line);
-  });
-  const text = changed.join('\n');
-  if (start !== end) return { from, to, text, start: from, end: from + text.length };
-  const moved = Math.max(from, start + text.length - (to - from));
-  return { from, to, text, start: moved, end: moved };
+  return { from: start, to: end, text: MARK + text + MARK, start: start + SIZE, end: end + SIZE };
 }
 
 /** Goes through the browser's own editing, so that undo keeps working. */
-export function applyFormat(area: HTMLTextAreaElement, kind: Format): void {
-  const change = formatChange(kind, area.value, area.selectionStart, area.selectionEnd);
-  area.focus();
+export function toggleBold(area: HTMLTextAreaElement): void {
+  const change = boldChange(area.value, area.selectionStart, area.selectionEnd);
   area.setSelectionRange(change.from, change.to);
   if (!document.execCommand('insertText', false, change.text)) {
     area.setRangeText(change.text);

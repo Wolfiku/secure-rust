@@ -1,4 +1,3 @@
-import { useStore } from '@sr/client';
 import { Icon } from '@sr/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Gallery } from './gallery';
@@ -42,8 +41,8 @@ const ratio = (photo: Photo): number => {
   return width / height;
 };
 
-const HEIGHTS = [150, 210, 300];
-const PHONE_HEIGHT = 128;
+/** About five to six pictures side by side, on a phone fewer. */
+const rowHeight = (width: number): number => Math.min(320, Math.max(128, Math.round(width * 0.17)));
 /** Drawn beyond the visible part, so that scrolling and tabbing find something. */
 const MARGIN = 900;
 const STEP = 200;
@@ -66,14 +65,12 @@ export function Grid({
   onToggle(photo: Photo, range: boolean): void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const step = useStore(gallery.step);
-  const [frame, setFrame] = useState({ width: 0, phone: false });
+  const [width, setWidth] = useState(0);
   const [view, setView] = useState({ top: 0, bottom: 2000 });
   const sections = useMemo(() => byMonth(photos), [photos]);
-  const height = frame.phone ? PHONE_HEIGHT : HEIGHTS[step - 1]!;
   const plan = useMemo(
-    () => layout(sections, ratio, frame.width || 1, height),
-    [sections, frame.width, height],
+    () => layout(sections, ratio, width || 1, rowHeight(width)),
+    [sections, width],
   );
 
   useLayoutEffect(() => {
@@ -91,9 +88,7 @@ export function Grid({
       look();
     };
     const measure = () => {
-      const phone = (element.closest('.frame')?.clientWidth ?? innerWidth) <= 760;
-      const width = element.clientWidth;
-      setFrame((old) => (old.width === width && old.phone === phone ? old : { width, phone }));
+      setWidth(element.clientWidth);
       look();
     };
     const observer = new ResizeObserver(measure);
@@ -109,15 +104,15 @@ export function Grid({
 
   const restored = useRef(false);
   useLayoutEffect(() => {
-    if (restored.current || frame.width === 0) return;
+    if (restored.current || width === 0) return;
     restored.current = true;
     const scroller = box.current?.closest('.main');
     if (scroller) scroller.scrollTop = gallery.scroll.get(place) ?? 0;
-  }, [frame.width]);
+  }, [width]);
 
   return (
     <div class="grid" ref={box} style={{ height: `${plan.height}px` }}>
-      {frame.width > 0 &&
+      {width > 0 &&
         plan.groups
           .filter(({ y, height: size }) => y + size > view.top && y < view.bottom)
           .map((group) => (
@@ -139,7 +134,7 @@ export function Grid({
                   return y + row.height > view.top && y < view.bottom;
                 })
                 .flatMap((row) =>
-                  row.tiles.map(({ item: photo, x, width }) => {
+                  row.tiles.map(({ item: photo, x, width: across }) => {
                     const on = selected?.has(photo.id) ?? false;
                     return (
                       <button
@@ -151,7 +146,7 @@ export function Grid({
                         style={{
                           top: `${row.y}px`,
                           left: `${x}px`,
-                          width: `${width}px`,
+                          width: `${across}px`,
                           height: `${row.height}px`,
                         }}
                         onClick={(event) =>

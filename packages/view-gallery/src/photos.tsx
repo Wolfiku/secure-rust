@@ -1,37 +1,34 @@
 import { count, messageFor, saveCollected, saveFile, useStore } from '@sr/client';
 import { Link, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
-import { Button, Dialog, Icon, Input, Problem, SearchField, Segment, toast } from '@sr/ui';
+import { Button, Dialog, Icon, Input, Problem, SearchField, toast } from '@sr/ui';
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { collectPhotos } from './archive';
-import { fileTitle, type Gallery } from './gallery';
+import { fileTitle, pathOfPhoto, type Gallery } from './gallery';
 import { Grid } from './grid';
-import { monthSpan, type Album, type Photo } from './model';
+import { FAVORITES, monthSpan, type Album, type Photo } from './model';
 
 const pictures = (amount: number): string => count(amount, 'Bild', 'Bilder');
 
-/** All pictures or those of one album. */
-export function PhotosPage({ gallery, albumId }: { gallery: Gallery; albumId: string | null }) {
+/** All pictures, the favourites or an album, see `Gallery.visible`. */
+export function PhotosPage({ gallery, place }: { gallery: Gallery; place: string | null }) {
   const navigate = useNavigate();
   const library = useStore(gallery.library);
-  const filter = useStore(gallery.filter);
+  const query = useStore(gallery.query);
   const loaded = useStore(gallery.collection.loaded);
   const offline = useStore(gallery.fresh.problem);
-  const step = useStore(gallery.step);
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
   const last = useRef<string | null>(null);
-  const album = albumId ? library.albums.find(({ id }) => id === albumId) : null;
-  const photos = useMemo(
-    () => gallery.visible(albumId, filter),
-    [gallery, library, filter, albumId],
-  );
-  const total = album ? album.photos.length : library.photos.length;
-  useTitle(album?.name ?? 'Bilder');
+  const favorites = place === FAVORITES;
+  const album = library.albums.find(({ id }) => id === place);
+  const photos = useMemo(() => gallery.visible(place, query), [gallery, library, query, place]);
+  const title = album?.name ?? (favorites ? 'Favoriten' : 'Bilder');
+  useTitle(title);
 
   useKeys((event) => {
     if (event.key === 'Escape') setSelected(null);
   });
 
-  if (albumId && !album) {
+  if (place && !favorites && !album) {
     return loaded ? (
       <div class="page">
         <h1 class="h1">Dieses Album gibt es nicht mehr</h1>
@@ -59,7 +56,7 @@ export function PhotosPage({ gallery, albumId }: { gallery: Gallery; albumId: st
 
   return (
     <div class="photos">
-      {album ? <AlbumHead gallery={gallery} album={album} /> : <h1 class="sr-only">Bilder</h1>}
+      {album ? <AlbumHead gallery={gallery} album={album} /> : <h1 class="sr-only">{title}</h1>}
       {selected ? (
         <SelectionBar
           gallery={gallery}
@@ -71,33 +68,15 @@ export function PhotosPage({ gallery, albumId }: { gallery: Gallery; albumId: st
         <div class="photos-tools">
           <SearchField
             label="Bilder durchsuchen"
-            value={filter.query}
-            onValue={(query) => gallery.filter.set({ ...filter, query })}
+            value={query}
+            onValue={(value) => gallery.query.set(value)}
           />
-          <Link class="button primary with-icon" to={`/hochladen${album ? `/${album.id}` : ''}`}>
-            <Icon name="upload" />
-            Hochladen
-          </Link>
-          <label class="photos-size">
-            Bildgröße
-            <input
-              type="range"
-              min={1}
-              max={3}
-              step={1}
-              value={step}
-              onInput={(event) => gallery.step.set(event.currentTarget.valueAsNumber)}
-            />
-          </label>
-          <Segment
-            label="Anzeigen"
-            value={filter.favorites ? 'favorites' : 'all'}
-            options={[
-              ['all', 'Alle'],
-              ['favorites', 'Favoriten'],
-            ]}
-            onValue={(value) => gallery.filter.set({ ...filter, favorites: value === 'favorites' })}
-          />
+          {!favorites && (
+            <Link class="button primary with-icon" to={`/hochladen${album ? `/${album.id}` : ''}`}>
+              <Icon name="upload" />
+              Hochladen
+            </Link>
+          )}
           <Button
             class="photos-select"
             disabled={photos.length === 0}
@@ -110,29 +89,28 @@ export function PhotosPage({ gallery, albumId }: { gallery: Gallery; albumId: st
       <div class="photos-notes">
         <Problem>{offline}</Problem>
         <UploadNote gallery={gallery} />
-        {!album && library.damaged.photos.length > 0 && <Damaged gallery={gallery} />}
+        {!place && library.damaged.photos.length > 0 && <Damaged gallery={gallery} />}
       </div>
       <Grid
-        key={albumId ?? ''}
+        key={place ?? ''}
         gallery={gallery}
         photos={photos}
-        place={albumId ?? ''}
+        place={place ?? ''}
         selected={selected}
-        onOpen={(photo) => navigate(album ? `/album/${album.id}/${photo.id}` : `/bild/${photo.id}`)}
+        onOpen={(photo) => navigate(pathOfPhoto(place, photo.id))}
         onToggle={toggle}
       />
       <div class="photos-hint muted" role="status">
         {!loaded && !offline && photos.length === 0 && 'Bilder werden geladen und entschlüsselt.'}
         {loaded &&
-          total === 0 &&
-          (album
-            ? 'Dieses Album ist noch leer. Lade Bilder hoch oder wähle unter „Bilder“ welche aus.'
-            : 'Noch keine Bilder. Lade die ersten hoch, sie werden auf deinem Gerät verschlüsselt.')}
-        {total > 0 &&
           photos.length === 0 &&
-          (filter.query
+          (query && gallery.visible(place, '').length > 0
             ? 'Kein Bild gefunden. Gesucht wird nur in deinem Browser, nicht auf dem Server.'
-            : 'Hier ist noch kein Bild als Favorit markiert.')}
+            : album
+              ? 'Dieses Album ist noch leer. Lade Bilder hoch oder wähle unter „Bilder“ welche aus.'
+              : favorites
+                ? 'Noch keine Favoriten. Öffne ein Bild und tippe auf das Herz.'
+                : 'Noch keine Bilder. Lade die ersten hoch, sie werden auf deinem Gerät verschlüsselt.')}
       </div>
     </div>
   );

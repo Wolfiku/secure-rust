@@ -9,7 +9,6 @@ Private Notizen auf dem eigenen Server. Titel und Text werden im Browser verschl
 - Notizen in Markdown schreiben und lesen, speichern sich von selbst
 - Suchen, auch im Text. Die Suche läuft in deinem Browser
 - Notizen anheften
-- „Auf dem Server“ zeigt, was in der Datenbank wirklich steht
 - Export aller Notizen als Markdown-Dateien, Import solcher Dateien
 - Mehrere Benutzer, eingeladen über einen Link. Jeder sieht nur seine eigenen Notizen
 - Änderst du eine Notiz auf zwei Geräten gleichzeitig, bleiben beide Fassungen erhalten

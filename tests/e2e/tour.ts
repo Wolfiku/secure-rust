@@ -19,7 +19,6 @@ const SCROLLERS = [
   '.page',
   '.notes-list',
   '.notes-pane',
-  '.editor-main',
   '.viewer-main',
   '.viewer-info',
   '.edit-main',

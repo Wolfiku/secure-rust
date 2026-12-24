@@ -1,5 +1,17 @@
 /* Pictures */
 
+/* The size of the pictures follows the width. A scrollbar that takes some of it away would make
+   them smaller, vanish because of that and come back at once. */
+.main:has(.grid) {
+  scrollbar-gutter: stable;
+}
+
+@supports not (scrollbar-gutter: stable) {
+  .main:has(.grid) {
+    overflow-y: scroll;
+  }
+}
+
 .photos {
   padding-bottom: 48px;
 }
@@ -16,21 +28,8 @@
   flex: 0 1 300px;
 }
 
-.photos-size {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.photos-select {
   margin-left: auto;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-.photos-size input {
-  width: 110px;
-}
-
-.photos-tools .segment {
-  background: var(--segment);
 }
 
 .photos-notes {
@@ -631,14 +630,6 @@
 
   .photos-tools .search {
     flex: 1 1 170px;
-  }
-
-  .photos-size {
-    display: none;
-  }
-
-  .photos-select {
-    margin-left: auto;
   }
 
   .photos-notes {

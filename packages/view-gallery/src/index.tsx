@@ -12,6 +12,7 @@ import { AlbumsPage } from './albums';
 import { collectPhotos, importPhotos } from './archive';
 import { EditorPage } from './editor';
 import { Gallery } from './gallery';
+import { FAVORITES } from './model';
 import { PhotosPage } from './photos';
 import { UploadPage } from './upload-page';
 import { ViewerPage } from './viewer';
@@ -32,10 +33,11 @@ export const GALLERY: ModuleInfo = {
 export const GALLERY_NAV: NavItem[] = [
   { path: '/', label: 'Bilder', icon: 'image', owns: ['/bild/', '/hochladen'] },
   { path: '/alben', label: 'Alben', icon: 'album', owns: ['/album/'] },
+  { path: `/${FAVORITES}`, label: 'Favoriten', icon: 'heart' },
 ];
 
 const ID = '([0-9a-f]{32})';
-const PHOTO = new RegExp(`^/(?:bild|album/${ID})/${ID}(/bearbeiten)?$`);
+const PHOTO = new RegExp(`^/(?:bild|(${FAVORITES})|album/${ID})/${ID}(/bearbeiten)?$`);
 const ALBUM = new RegExp(`^/album/${ID}$`);
 const UPLOAD = new RegExp(`^/hochladen(?:/${ID})?$`);
 
@@ -54,17 +56,17 @@ export function createGallery(session: Session, router = mainRouter) {
     view(path: string) {
       const photo = PHOTO.exec(path);
       if (photo) {
-        const [, album, id, editing] = photo;
+        const [, favorites, album, id, editing] = photo;
         if (editing) {
           return <EditorPage gallery={gallery} id={id!} back={path.replace(/\/bearbeiten$/, '')} />;
         }
-        return <ViewerPage gallery={gallery} id={id!} albumId={album ?? null} />;
+        return <ViewerPage gallery={gallery} id={id!} place={favorites ?? album ?? null} />;
       }
       const upload = UPLOAD.exec(path);
       if (upload) return <UploadPage key={path} gallery={gallery} albumId={upload[1] ?? null} />;
       if (path === '/alben') return <AlbumsPage gallery={gallery} />;
-      const album = ALBUM.exec(path)?.[1] ?? null;
-      return <PhotosPage key={album ?? ''} gallery={gallery} albumId={album} />;
+      const place = path === `/${FAVORITES}` ? FAVORITES : (ALBUM.exec(path)?.[1] ?? null);
+      return <PhotosPage key={place ?? ''} gallery={gallery} place={place} />;
     },
     async exportAll(progress: (done: number, total: number) => void): Promise<string> {
       const part = await collect();

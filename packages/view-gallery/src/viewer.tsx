@@ -1,11 +1,11 @@
-import { bytes, messageFor, readRawBlock, saveFile, useStore } from '@sr/client';
+import { bytes, saveFile, useStore } from '@sr/client';
 import { Link, Main, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
-import { Button, Icon, Problem, Segment, toast } from '@sr/ui';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { UnreadableError, fileTitle, type Gallery } from './gallery';
+import { Button, Icon, Problem, toast } from '@sr/ui';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { UnreadableError, fileTitle, pathOfList, pathOfPhoto, type Gallery } from './gallery';
 import { Thumb, usePreview } from './grid';
 import { EXTENSION, type Place } from './metadata';
-import { dayOf, type Photo } from './model';
+import { FAVORITES, dayOf, type Photo } from './model';
 import { Waiting, save } from './photos';
 import { finalSize } from './render';
 
@@ -19,29 +19,31 @@ const PLACES: Record<Place, string> = {
 export function ViewerPage({
   gallery,
   id,
-  albumId,
+  place,
 }: {
   gallery: Gallery;
   id: string;
-  albumId: string | null;
+  /** The list it was opened from, see `Gallery.visible`. */
+  place: string | null;
 }) {
   const navigate = useNavigate();
   const { share } = usePane();
   const library = useStore(gallery.library);
-  const filter = useStore(gallery.filter);
+  const query = useStore(gallery.query);
   const loaded = useStore(gallery.collection.loaded);
   const offline = useStore(gallery.fresh.problem);
-  const [view, setView] = useState<'plain' | 'raw'>('plain');
   const [deleting, setDeleting] = useState(false);
   const { busy, error, setError, run } = useAction();
-  const album = albumId ? library.albums.find((one) => one.id === albumId) : undefined;
+  const album = library.albums.find((one) => one.id === place);
   const photo = library.byId.get(id);
-  const found = gallery.visible(albumId, filter);
-  const list = photo && found.includes(photo) ? found : (album?.photos ?? library.photos);
+  const list = useMemo(() => {
+    // One that is no favourite any more keeps its place until the next one is opened.
+    const found = gallery.visible(place, query, id);
+    return photo && found.includes(photo) ? found : gallery.visible(place, '', id);
+  }, [gallery, library, place, query, id]);
   const index = photo ? list.indexOf(photo) : -1;
-  const home = album ? `/album/${album.id}` : '/';
-  const pathTo = ({ id: other }: Photo) =>
-    album ? `/album/${album.id}/${other}` : `/bild/${other}`;
+  const home = pathOfList(place);
+  const pathTo = (target: Photo) => pathOfPhoto(place, target.id);
   const previous = list[index - 1];
   const next = list[index + 1];
   // Ahead of the drawn picture when keys are pressed faster than the page is drawn.
@@ -95,7 +97,7 @@ export function ViewerPage({
       <header class="viewer-bar">
         <Link to={home} class="button text back-link">
           <Icon name="back" />
-          <span>{album?.name ?? 'Bilder'}</span>
+          <span>{album?.name ?? (place === FAVORITES ? 'Favoriten' : 'Bilder')}</span>
         </Link>
         <p>
           {index + 1} von {list.length}
@@ -166,11 +168,7 @@ export function ViewerPage({
       <Main class="viewer-main">
         <div class="viewer-side">
           <Stage onPrevious={() => show(previous)} onNext={() => show(next)}>
-            {view === 'raw' ? (
-              <Cipher photo={photo} />
-            ) : (
-              <Picture key={id} gallery={gallery} photo={photo} />
-            )}
+            <Picture key={id} gallery={gallery} photo={photo} />
             {previous && (
               <button
                 type="button"
@@ -197,49 +195,33 @@ export function ViewerPage({
         </div>
         <aside class="viewer-info" aria-label="Angaben zum Bild">
           <h1>{photo.title || 'Ohne Titel'}</h1>
-          <Segment
-            label="Ansicht"
-            value={view}
-            options={[
-              ['plain', 'Lesbar'],
-              ['raw', 'Auf dem Server'],
-            ]}
-            onValue={(value) => setView(value)}
-          />
-          {view === 'raw' ? (
-            <p class="raw-text muted">
-              So liegt dieses Bild auf dem Server. Auch Titel, Datum und Vorschaubild sind
-              verschlüsselt.
-            </p>
-          ) : (
-            <>
-              <dl class="viewer-facts">
-                {facts.map(([name, value]) => (
-                  <div key={name}>
-                    <dt>{name}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {photo.edit && (
-                <Button
-                  busy={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      const blob = await gallery.original(photo);
-                      saveFile(
-                        `${fileTitle(photo)} (Original).${EXTENSION[photo.format]}`,
-                        blob,
-                        blob.type,
-                      );
-                    })
-                  }
-                >
-                  Original laden
-                </Button>
-              )}
-            </>
-          )}
+          <>
+            <dl class="viewer-facts">
+              {facts.map(([name, value]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {photo.edit && (
+              <Button
+                busy={busy}
+                onClick={() =>
+                  void run(async () => {
+                    const blob = await gallery.original(photo);
+                    saveFile(
+                      `${fileTitle(photo)} (Original).${EXTENSION[photo.format]}`,
+                      blob,
+                      blob.type,
+                    );
+                  })
+                }
+              >
+                Original laden
+              </Button>
+            )}
+          </>
         </aside>
       </Main>
     </div>
@@ -327,70 +309,6 @@ function Picture({ gallery, photo }: { gallery: Gallery; photo: Photo }) {
       </Button>
       {error && <p role="alert">{error}</p>}
     </div>
-  );
-}
-
-const COLUMNS = 90;
-/** Ink, slate and grey as in the logo's world, a few cells in rust. Upper bounds of the byte. */
-const COLORS: [number, string][] = [
-  [90, '#172024'],
-  [150, '#22303a'],
-  [190, '#33424a'],
-  [218, '#4c5a61'],
-  [234, '#6b7c84'],
-  [242, '#8f9fa6'],
-  [247, '#b9c5ca'],
-  [252, '#a3381a'],
-  [256, '#d8674a'],
-];
-
-/** One cell for each of the first encrypted bytes, fetched from the server again. */
-function Cipher({ photo }: { photo: Photo }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
-  const size = finalSize(photo, photo.edit);
-  const rows =
-    photo.width > 0
-      ? Math.min(180, Math.max(24, Math.round((COLUMNS * size.height) / size.width)))
-      : 60;
-  useEffect(() => {
-    const abort = new AbortController();
-    readRawBlock(photo.id, abort.signal).then(
-      (data) => {
-        const context = canvas.current?.getContext('2d');
-        if (!context) return;
-        for (let n = 0; n < COLUMNS * rows; n++) {
-          const byte = data[n] ?? 0;
-          context.fillStyle = COLORS.find(([limit]) => byte < limit)![1];
-          context.fillRect(n % COLUMNS, Math.floor(n / COLUMNS), 1, 1);
-        }
-        setReady(true);
-      },
-      (problem: unknown) => {
-        if (!abort.signal.aborted) setError(messageFor(problem));
-      },
-    );
-    return () => abort.abort();
-  }, [photo.id, rows]);
-  if (error) {
-    return (
-      <p class="stage-text" role="alert">
-        {error}
-      </p>
-    );
-  }
-  return (
-    <>
-      {!ready && <p class="stage-text">Wird vom Server geholt</p>}
-      <canvas
-        ref={canvas}
-        width={COLUMNS}
-        height={rows}
-        role="img"
-        aria-label="Verschlüsseltes Bild, nur Rauschen"
-      />
-    </>
   );
 }
 

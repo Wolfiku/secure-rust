@@ -156,21 +156,17 @@ export function byMonth(photos: Photo[]): { title: string; items: Photo[] }[] {
   return groups;
 }
 
-export interface Filter {
-  query: string;
-  favorites: boolean;
-}
+/** The favourites as a list, next to those with the id of an album. */
+export const FAVORITES = 'favoriten';
 
-export function filterPhotos(
+export function searchPhotos(
   photos: Photo[],
-  { query, favorites }: Filter,
+  query: string,
   albumsOf: Library['albumsOf'],
 ): Photo[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0 && !favorites) return photos;
+  if (words.length === 0) return photos;
   return photos.filter((photo) => {
-    if (favorites && !photo.favorite) return false;
-    if (words.length === 0) return true;
     const albums = albumsOf.get(photo.id)?.map(({ name }) => name) ?? [];
     const text = [photo.title, photo.name, dayOf(photo), ...albums].join('\n').toLowerCase();
     return words.every((word) => text.includes(word));

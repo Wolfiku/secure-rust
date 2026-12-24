@@ -1,7 +1,7 @@
-import { bytes, messageFor, readRawBlock, useStore, when } from '@sr/client';
+import { bytes, useStore, when } from '@sr/client';
 import { Link, Main, useAction, useTitle, useKeys, useNavigate, usePane } from '@sr/shell';
-import { Button, Icon, Problem, Segment, toast } from '@sr/ui';
-import { useEffect, useState } from 'preact/hooks';
+import { Button, Icon, Problem, toast } from '@sr/ui';
+import { useState } from 'preact/hooks';
 import { MoveDialog, RenameDialog } from './dialogs';
 import { discard, linkTo } from './folder-page';
 import { textFor, type Files } from './files';
@@ -14,7 +14,6 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
   const tree = useStore(files.tree);
   const loaded = useStore(files.collection.loaded);
   const offline = useStore(files.fresh.problem);
-  const [view, setView] = useState<'plain' | 'raw'>('plain');
   const [open, setOpen] = useState<'rename' | 'move' | 'delete' | null>(null);
   const { busy, error, run } = useAction(textFor);
   const file = tree.files.get(id);
@@ -112,105 +111,55 @@ export function FilePage({ files, id }: { files: Files; id: string }) {
       <Main class="viewer-main">
         <div class="viewer-side">
           <div class="stage file-stage">
-            {view === 'raw' ? (
-              <Cipher id={current.id} />
-            ) : (
-              <Preview key={current.id} files={files} file={file} version={current} />
-            )}
+            <Preview key={current.id} files={files} file={file} version={current} />
           </div>
         </div>
         <aside class="viewer-info file-info" aria-label="Angaben zur Datei">
           <h1>{file.name}</h1>
-          <Segment
-            label="Ansicht"
-            value={view}
-            options={[
-              ['plain', 'Lesbar'],
-              ['raw', 'Auf dem Server'],
-            ]}
-            onValue={(value) => setView(value)}
-          />
-          {view === 'raw' ? (
-            <>
-              <p class="raw-text muted">So liegt diese Datei auf dem Server. Sie heißt dort nur:</p>
-              <p class="mono raw-id">{current.id}</p>
-            </>
-          ) : (
-            <>
-              <dl class="viewer-facts">
-                {facts.map(([name, value]) => (
-                  <div key={name}>
-                    <dt>{name}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {file.older.length > 0 && (
-                <section class="file-versions">
-                  <h2>Frühere Versionen</h2>
-                  <ul>
-                    {file.older.map((version) => {
-                      const date = when(version.at, { exact: true });
-                      return (
-                        <li key={version.id}>
-                          <span>{date}</span>
-                          <Button
-                            kind="text"
-                            busy={busy}
-                            aria-label={`Version vom ${date} wiederherstellen`}
-                            onClick={() =>
-                              void run(async () => {
-                                await files.restoreVersion(id, version.id);
-                                toast(`Version vom ${date} wiederhergestellt.`);
-                              })
-                            }
-                          >
-                            Wiederherstellen
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              )}
-            </>
-          )}
+          <>
+            <dl class="viewer-facts">
+              {facts.map(([name, value]) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {file.older.length > 0 && (
+              <section class="file-versions">
+                <h2>Frühere Versionen</h2>
+                <ul>
+                  {file.older.map((version) => {
+                    const date = when(version.at, { exact: true });
+                    return (
+                      <li key={version.id}>
+                        <span>{date}</span>
+                        <Button
+                          kind="text"
+                          busy={busy}
+                          aria-label={`Version vom ${date} wiederherstellen`}
+                          onClick={() =>
+                            void run(async () => {
+                              await files.restoreVersion(id, version.id);
+                              toast(`Version vom ${date} wiederhergestellt.`);
+                            })
+                          }
+                        >
+                          Wiederherstellen
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+          </>
         </aside>
       </Main>
       {open === 'rename' && (
         <RenameDialog files={files} node={file} onClose={() => setOpen(null)} />
       )}
       {open === 'move' && <MoveDialog files={files} nodes={[file]} onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-const SHOWN = 3000;
-
-/** The beginning of what is stored, fetched from the server again. */
-function Cipher({ id }: { id: string }) {
-  const [text, setText] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    const abort = new AbortController();
-    readRawBlock(id, abort.signal).then(
-      (data) => setText(btoa(String.fromCharCode(...data.subarray(0, SHOWN)))),
-      (problem: unknown) => {
-        if (!abort.signal.aborted) setError(messageFor(problem));
-      },
-    );
-    return () => abort.abort();
-  }, [id]);
-  if (error || text === null) {
-    return (
-      <p class="stage-text" role={error ? 'alert' : 'status'}>
-        {error ?? 'Wird vom Server geholt'}
-      </p>
-    );
-  }
-  return (
-    <div class="sheets" tabIndex={0} role="group" aria-label="Verschlüsselter Inhalt">
-      <p class="mono raw-content">{text}</p>
     </div>
   );
 }

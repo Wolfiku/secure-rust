@@ -31,8 +31,6 @@ function everyFile(folder: string): [string, Buffer][] {
 test('nothing readable on the server or left behind in the browser', async ({ page, server }) => {
   const key = await setup(page, server);
   await write(page, `Titel ${SECRET}`, `Text ${SECRET}`);
-  await page.getByRole('button', { name: 'Auf dem Server' }).click();
-  await expect(page.locator('.cipher-block')).not.toContainText(SECRET);
   await go(page, '/verwaltung/server');
   await page.getByRole('button', { name: 'Jetzt sichern' }).click();
   await expect(page.getByText('Sicherung abgeschlossen').first()).toBeVisible();
@@ -68,6 +66,38 @@ test('nothing readable on the server or left behind in the browser', async ({ pa
     .filter(([, data]) => variants.some((needle) => data.includes(needle)))
     .map(([path]) => path);
   expect(leaks).toEqual([]);
+});
+
+test('a new note appears in the list and is written next to it', async ({ page, server }) => {
+  await setup(page, server);
+  await write(page, 'Alt', 'steht schon da');
+  await page.getByLabel('Notizen durchsuchen').fill('alt');
+  await page.getByRole('button', { name: 'Neue Notiz' }).click();
+  const items = page.locator('.note-item');
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText('Neue Notiz');
+  await expect(items.first()).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByLabel('Titel', { exact: true })).toBeFocused();
+  await page.keyboard.type('Frisch');
+  await expect(items.first()).toContainText('Frisch');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('getippt');
+  await expect(items.first()).toContainText('getippt');
+  // Clicking the note that is open changes nothing.
+  await items.first().click();
+  await expect(page.getByLabel('Text der Notiz')).toHaveValue('getippt');
+
+  // One more without leaving first. Another one that stays empty is not kept.
+  await page.getByRole('button', { name: 'Neue Notiz' }).click();
+  await expect(items).toHaveCount(3);
+  await expect(page.getByLabel('Titel', { exact: true })).toHaveValue('');
+  await item(page, 'Frisch').click();
+  await expect(page.locator('.md')).toHaveText('getippt');
+  await expect(items).toHaveCount(2);
+  await page.reload();
+  await unlock(page);
+  await expect(items).toHaveCount(2);
+  await expect(item(page, 'Frisch')).toContainText('getippt');
 });
 
 test('two devices change the same note', async ({ page, server, browser }) => {

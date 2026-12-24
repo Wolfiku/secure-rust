@@ -8,12 +8,15 @@ const WORDS = {
 };
 
 test('every page of Gallery', async ({ page, server }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const tour = new Tour(page, server, 'gallery', WORDS);
   try {
     await tour.begin();
     await go(page, '/alben');
     await tour.visit('Alben-Leer');
+    await go(page, '/favoriten');
+    await expect(page.getByText('Noch keine Favoriten.')).toBeVisible();
+    await tour.visit('Favoriten-Leer');
     for (const name of ['Berge', 'Küste', 'Bei Nacht', 'Dünen']) {
       await go(page, '/alben');
       await page.getByRole('button', { name: 'Neues Album' }).click();
@@ -50,6 +53,10 @@ test('every page of Gallery', async ({ page, server }) => {
     await expect(page.getByLabel('Favorit', { exact: true })).toHaveCount(6);
     await page.getByRole('button', { name: 'Auswahl beenden' }).click();
     await tour.visit('Bilder');
+    await go(page, '/favoriten');
+    await expect(page.locator('.tile')).toHaveCount(6);
+    await tour.visit('Favoriten');
+    await go(page, '/');
 
     await page.getByRole('button', { name: 'Auswählen' }).click();
     for (const title of [
@@ -77,10 +84,6 @@ test('every page of Gallery', async ({ page, server }) => {
     await expect(page.getByText('4 von 17')).toBeVisible();
     await expect(page.locator('.stage > img')).toBeVisible();
     await tour.visit('Bild');
-    await page.getByRole('button', { name: 'Auf dem Server' }).click();
-    await expect(page.getByText('Wird vom Server geholt')).toHaveCount(0);
-    await tour.visit('BildServer');
-    await page.getByRole('button', { name: 'Lesbar' }).click();
     await page.getByRole('button', { name: 'Löschen' }).click();
     await tour.visit('Bild-Loeschen');
     await page.getByRole('button', { name: 'Abbrechen' }).click();
@@ -109,7 +112,7 @@ test('every page of Gallery', async ({ page, server }) => {
 });
 
 test('account and administration of Gallery', async ({ page, server }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   const tour = new Tour(page, server, 'gallery', WORDS);
   try {
     await setup(page, server);

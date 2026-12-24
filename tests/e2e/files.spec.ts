@@ -69,6 +69,12 @@ const openDatabase = (server: TestServer, readOnly = true): DatabaseSync => {
   return new DatabaseSync(join(server.data, name), { readOnly });
 };
 
+/** The files with encrypted content, without the database. */
+const blocks = (server: TestServer): string[] =>
+  everyFile(server.data)
+    .map(([path]) => path)
+    .filter((path) => !/\.(db|db-wal|db-shm|toml|lock)$/.test(path));
+
 /** What the server holds of this kind. */
 function amount(server: TestServer, where: string): number {
   const db = openDatabase(server);
@@ -586,8 +592,6 @@ test('previews, and nothing in a file is ever executed', async ({ page, server, 
   await show('kaputt.pdf');
   await expect(page.getByText('Das PDF ließ sich nicht darstellen.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Auf dem Server' }).click();
-  await expect(page.locator('.raw-content')).toHaveText(/^[A-Za-z0-9+/=]{500,}$/);
   await expect(page).not.toHaveTitle('uebernommen');
   expect(problems).toEqual([]);
 });
@@ -599,10 +603,11 @@ test('damage stays where it is', async ({ page, server }) => {
   await upload(page, [text('darin.txt', 'noch da')]);
   const folder = new URL(page.url()).pathname.split('/')[2]!;
   await go(page, '/');
-  await upload(page, [text('heil.txt', 'heil'), text('block.txt', 'weg')]);
-  await entry(page, 'block.txt').click();
-  await page.getByRole('button', { name: 'Auf dem Server' }).click();
-  const object = await page.locator('.raw-id').innerText();
+  await upload(page, [text('heil.txt', 'heil')]);
+  const before = new Set(blocks(server));
+  await upload(page, [text('block.txt', 'weg')]);
+  const added = blocks(server).filter((path) => !before.has(path));
+  expect(added).toHaveLength(1);
 
   await server.stop();
   const db = openDatabase(server, false);
@@ -613,9 +618,9 @@ test('damage stays where it is', async ({ page, server }) => {
   meta[meta.length - 5]! ^= 1;
   db.prepare('UPDATE objects SET meta = ? WHERE lower(hex(id)) = ?').run(meta, folder);
   db.close();
-  const [path, content] = everyFile(server.data).find(([one]) => one.includes(object))!;
+  const content = readFileSync(added[0]!);
   content[content.length - 20]! ^= 1;
-  writeFileSync(path, content);
+  writeFileSync(added[0]!, content);
   await server.start();
 
   await go(page, '/');
@@ -675,6 +680,46 @@ test('a large file goes to the disk in pieces', async ({ page, server, browserNa
   let wrong = 0;
   for (let n = 0; n < data.length; n += 1000) if (data[n] !== ((n / 1000) & 255)) wrong++;
   expect(wrong).toBe(0);
+});
+
+test('files and folders dragged onto a folder', async ({ page, server }) => {
+  await setup(page, server);
+  await newFolder(page, 'Test');
+  await newFolder(page, 'Unten');
+  await upload(page, [text('eins.txt', '1'), text('zwei.txt', '2'), text('drei.txt', '3')]);
+  const row = (name: string) => page.locator('.entry').filter({ hasText: name });
+  const side = (name: string) =>
+    page.getByRole('navigation', { name: 'Ordner' }).getByRole('link', { name });
+
+  // Everything chosen goes along.
+  await mark(page, 'eins.txt').click();
+  await mark(page, 'zwei.txt').click();
+  await row('eins.txt').dragTo(row('Test'));
+  await expect(page.getByText('Nach „Test“ verschoben.')).toBeVisible();
+  await expect(page.locator('.entry')).toHaveCount(3);
+  await expect(page.getByLabel('Alle Dateien durchsuchen')).toBeVisible();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.locator('.entry')).toHaveCount(5);
+
+  // One that is not chosen goes alone, also to the folders at the side.
+  await mark(page, 'eins.txt').click();
+  await row('drei.txt').dragTo(side('Test'));
+  await expect(row('drei.txt')).toHaveCount(0);
+  await expect(row('eins.txt')).toBeVisible();
+  await row('Unten').dragTo(row('Test'));
+  await expect(row('Unten')).toHaveCount(0);
+
+  await entry(page, 'Test').click();
+  await expect(page.locator('.entry')).toHaveCount(2);
+  // A folder does not go into itself, and nothing is uploaded by accident.
+  await row('Unten').dragTo(side('Unten'));
+  await expect(page.locator('.entry')).toHaveCount(2);
+  await row('drei.txt').dragTo(
+    page.getByRole('navigation', { name: 'Pfad' }).getByRole('link', { name: 'Meine Dateien' }),
+  );
+  await expect(page.locator('.entry')).toHaveCount(1);
+  await go(page, '/');
+  await expect(row('drei.txt')).toBeVisible();
 });
 
 test('files dropped into the window', async ({ page, server }) => {
