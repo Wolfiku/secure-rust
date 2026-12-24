@@ -16,6 +16,9 @@ run('cargo', [
   'kdf-wasm',
   '--target',
   'wasm32-unknown-unknown',
+  // Also when CARGO_TARGET_DIR points somewhere else, the next step looks here.
+  '--target-dir',
+  join(root, 'target'),
 ]);
 run('wasm-bindgen', [
   '--target',

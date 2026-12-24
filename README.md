@@ -20,10 +20,10 @@ Notizen, Bilder, Links und Dateien auf dem eigenen Server. Der Browser verschlü
 
 Brauchst du nur eine App, nimm das einzelne Programm. Sonst nimm Tools. Eine vorhandene Einzelinstallation kann Tools später übernehmen.
 
-|                                 |                                             |
-| ------------------------------- | ------------------------------------------- |
-| ![Notes](docs/bilder/notes.png) | ![Files](docs/bilder/files.png)             |
-| ![Share](docs/bilder/share.png) | ![Zwei Apps](docs/bilder/nebeneinander.png) |
+|                                 |                                     |
+| ------------------------------- | ----------------------------------- |
+| ![Notes](docs/bilder/notes.png) | ![Gallery](docs/bilder/gallery.jpg) |
+| ![Share](docs/bilder/share.png) | ![Files](docs/bilder/files.png)     |
 
 ## Installieren
 
@@ -47,7 +47,7 @@ Einzelheiten stehen in [docs/SICHERHEIT.md](docs/SICHERHEIT.md) und [docs/FORMAT
 
 ## Entwickeln
 
-Nötig sind Rust ab 1.95 mit dem Ziel `wasm32-unknown-unknown` und Node ab 22.13.
+Nötig sind Rust ab 1.95 mit dem Ziel `wasm32-unknown-unknown` und Node ab 22.13, dazu `wasm-bindgen` in genau der Version aus `Cargo.lock`: `cargo install wasm-bindgen-cli --version 0.2.130 --locked`.
 
 ```sh
 npm ci
