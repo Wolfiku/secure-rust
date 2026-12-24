@@ -75,3 +75,4 @@
 | 2026-12-24 | Ohne Rückfragen und ohne erkennbare Sprache spricht der Installer Englisch | Server haben oft keine Sprache eingestellt |
 | 2026-12-24 | Die Sprache gilt für die ganze Installation und steht nur als `SR_LANG` in `/etc/default/<kürzel>` | Wunsch des Nutzers: Wer im Installer eine Sprache wählt, bekommt die App in dieser Sprache. Eine einzige Stelle kann sich nicht widersprechen |
 | 2026-12-24 | Der deutsche Text im Quelltext ist der Schlüssel der Übersetzungen, Adressen bleiben deutsch | Der Code bleibt lesbar, ein Test findet jede Lücke, und Links gelten nach einer Änderung der Sprache weiter |
+| 2026-12-24 | Texte auf GitHub sind Englisch, die internen Dateien in `docs/` bleiben Deutsch. Sicherheitsmodell und Datenformat gibt es zusätzlich in `docs/en/`, verbindlich ist die deutsche Fassung | Wunsch des Nutzers, und wer die Verschlüsselung prüft, muss beides lesen können. Bilder der README: `npx playwright test -c tests/readme` |

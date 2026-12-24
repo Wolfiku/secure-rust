@@ -1,21 +1,21 @@
-# Sicherheit
+# Security
 
-## Schwachstelle melden
+## Reporting a vulnerability
 
-Bitte melde Schwachstellen nicht in einem öffentlichen Issue. Nutze auf GitHub im Reiter „Security“ den Punkt „Report a vulnerability“ oder schreib an kontakt@wolfiku.de.
+Please do not report vulnerabilities in a public issue. On GitHub, use “Report a vulnerability” in the “Security” tab, or write to kontakt@wolfiku.de, in English or German.
 
-Hilfreich sind:
+It helps to include:
 
-- Programm und Version, die Ausgabe von `sudo srt status` oder dem Kürzel der App
-- Schritte, mit denen sich das Problem zeigen lässt
-- was jemand damit erreichen könnte
+- the program and version, from the output of `sudo srt status` or the short name of the app
+- steps that show the problem
+- what someone could achieve with it
 
-Schick keine echten Passwörter, Wiederherstellungsschlüssel oder Inhalte mit.
+Do not send real passwords, recovery keys or contents.
 
-## Welche Versionen
+## Supported versions
 
-Sicherheitskorrekturen gibt es nur für die neueste Version.
+Only the latest version receives security fixes.
 
-## Bekannte Grenzen
+## Known limits
 
-Secure Rust ist eine Beta, die Verschlüsselung hat noch niemand Unabhängiges geprüft. Wovor sie schützen soll und wovor nicht, steht in [docs/SICHERHEIT.md](docs/SICHERHEIT.md). Dass ein vollständig übernommener Server veränderten Programmcode ausliefern kann, ist bekannt und keine Schwachstelle in diesem Sinn.
+Secure Rust is a beta, and nobody independent has reviewed the encryption yet. The [security model](docs/en/SECURITY-MODEL.md) describes what it is meant to protect against and what not. It is known that a fully compromised server can deliver modified program code. That is not a vulnerability in this sense.

@@ -1,38 +1,38 @@
 # Secure Rust Share
 
-Texte und Dateien verschicken, die nach dem Öffnen verschwinden. Der Inhalt wird im Browser verschlüsselt, und der Schlüssel steckt nur im Link, hinter dem `#`. Diesen Teil bekommt der Server nie.
+Send text and files that disappear after they are opened. The content is encrypted in the browser, and the key exists only in the link, after the `#`. The server never receives that part.
 
-**Beta.** Niemand Unabhängiges hat die Verschlüsselung bisher geprüft. Verlass dich nicht allein darauf.
+**Beta.** Nobody independent has reviewed the encryption yet. Do not rely on it alone.
 
-## Was es kann
+## What it can do
 
-- Einen Text oder mehrere Dateien hinter einen Link legen, zusammen bis 500 MB. Die Grenze lässt sich in der Verwaltung ändern
-- Der Link öffnet sich einmal, 5-mal oder beliebig oft und verfällt nach spätestens 1 Stunde bis 30 Tagen
-- Zusätzlich ein Passwort. Ein falsches verbraucht den Link nicht
-- Wer den Link bekommt, braucht kein Konto
-- QR-Code für das Handy und eine Vorschau, die nicht als Öffnung zählt
-- „Meine Links“ zeigt, wie oft geöffnet wurde. Dort löschst du Links auch vorzeitig
-- Mehrere Benutzer, eingeladen über einen Link. Jeder sieht nur seine eigenen Links
+- Put a text or several files behind a link, up to 500 MB in total. You can change the limit under “Admin”
+- A link opens once, 5 times or any number of times, and expires after 1 hour to 30 days at the latest
+- Add a password if you like. A wrong one does not use up the link
+- Whoever receives the link needs no account
+- A QR code for phones, and a preview that does not count as opening
+- “My links” shows how often a link was opened. You can also delete links early there
+- Several users, invited with a link. Everyone sees only their own links
 
-Ist ein Link verbraucht, bleiben Dateien noch bis zu einer Stunde auf dem Server, damit ein laufender Download fertig wird. Schließt der Empfänger die Seite über „Schließen“, sind sie sofort weg. Texte verschwinden gleich nach dem Öffnen.
+Once a link is used up, files stay on the server for up to one more hour so that a running download can finish. If the recipient leaves the page with “Close”, they are gone immediately. Text disappears right after it is opened.
 
-## Voraussetzungen
+## Requirements
 
-- Debian oder Ubuntu mit systemd, x86_64 oder aarch64
-- `curl` und `openssl`
-- Für den Zugriff von anderen Geräten eine Adresse mit HTTPS, zum Beispiel über Caddy. Ohne HTTPS verschlüsselt der Browser nicht, und niemand sonst kann deine Links öffnen. Nur auf demselben Rechner geht es auch unter `http://localhost:8423`
+- Debian or Ubuntu with systemd, x86_64 or aarch64
+- `curl` and `openssl`
+- An address with HTTPS if you want to reach it from other devices, for example with Caddy. Without HTTPS the browser does not encrypt, and nobody else can open your links. Only on the same machine does `http://localhost:8423` work as well
 
-## Installieren
+## Install
 
 ```sh
 curl -fsSL https://wolfikuproduction.de/srt/share/install.sh | sudo sh
 ```
 
-Der Installer fragt am Anfang nach der Sprache: Deutsch, Englisch, Chinesisch oder Spanisch. Sie gilt für die ganze App, ihre Befehle und den Installer. Zum Ändern den Installer noch einmal starten und „Sprache ändern“ wählen.
+The installer first asks for the language: German, English, Chinese or Spanish. It applies to the whole app, its commands and the installer. To change it later, run the installer again and choose “Change language”.
 
-Das Skript prüft zuerst dein System und zeigt, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Am Ende steht ein Einrichtungscode, mit dem du im Browser das erste Konto anlegst. Er gilt 30 Minuten, einen neuen gibt es mit `sudo srs code`.
+The script first checks your system and shows what it is going to do. It changes nothing until you confirm. At the end you get a setup code for creating the first account in the browser. It is valid for 30 minutes, and `sudo srs code` gives you a new one.
 
-Eintrag für Caddy:
+Entry for Caddy:
 
 ```
 share.example {
@@ -40,43 +40,43 @@ share.example {
 }
 ```
 
-## Befehle
+## Commands
 
-| Befehl                                 | Wirkung                                                                   |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| `sudo srs status`                      | Läuft alles?                                                              |
-| `sudo srs update`                      | Sichert, aktualisiert und kehrt bei einem Fehler zur alten Fassung zurück |
-| `sudo srs backup`                      | Jetzt sichern                                                             |
-| `sudo srs backup --dir /mnt/sicherung` | Künftig in diesen Ordner sichern                                          |
-| `sudo srs restore DATEI`               | Sicherung zurückspielen                                                   |
-| `sudo srs code`                        | Neuer Einrichtungscode, solange es kein Konto gibt                        |
-| `sudo srs uninstall`                   | Entfernen. Die Daten bleiben, außer du entscheidest dich anders           |
+| Command                             | Effect                                                              |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| `sudo srs status`                   | Is everything running?                                              |
+| `sudo srs update`                   | Backs up, updates and returns to the old version if something fails |
+| `sudo srs backup`                   | Back up now                                                         |
+| `sudo srs backup --dir /mnt/backup` | Use this folder for backups from now on                             |
+| `sudo srs restore FILE`             | Restore a backup                                                    |
+| `sudo srs code`                     | New setup code, as long as there is no account                      |
+| `sudo srs uninstall`                | Remove. The data stays unless you decide otherwise                  |
 
-## Sicherung
+## Backup
 
-Jede Nacht um 3 Uhr entsteht eine Sicherung in `/var/lib/srs/backup`. Darin stehen Konten und die verschlüsselten Namen deiner Links. **Die geteilten Inhalte werden absichtlich nicht gesichert**, sonst gäbe es sie nach dem Löschen noch. Nach dem Zurückspielen einer Sicherung sind deshalb alle Links ungültig.
+Every night at 3 a.m. a backup is written to `/var/lib/srs/backup`. It contains the accounts and the encrypted names of your links. **Shared contents are left out on purpose**, otherwise they would still exist after being deleted. After restoring a backup, all links are therefore invalid.
 
-Die Sicherungen dürfen auf fremdem Speicher liegen. Kopiere immer den ganzen Ordner.
+The backups may be kept on storage you do not trust. Always copy the whole folder.
 
-## Passwort vergessen
+## Forgotten password
 
-Bei der Einrichtung bekommst du einen Wiederherstellungsschlüssel. Er ist der einzige Weg zurück, wenn das Passwort fehlt. Ohne beides kommst du nicht mehr an deine Liste. Links, die du schon verschickt hast, funktionieren weiter, bis sie verbraucht sind oder verfallen.
+During setup you receive a recovery key. It is the only way back if you lose the password. Without both, you can no longer reach your list. Links you have already sent keep working until they are used up or expire.
 
-## Wovor es schützt
+## What it protects against
 
-- Jemand stiehlt die Datenbank oder eine Sicherung: Inhalte, Dateinamen und die Namen deiner Links bleiben unlesbar.
-- Wer den Server verwaltet, sieht Benutzernamen, Zeitpunkte, Anzahl der Öffnungen und ungefähre Größen, sonst nichts. Auch nicht, ob ein Link ein Passwort hat.
-- Jemand liest eine alte Nachricht mit einem verbrauchten Link: Der Inhalt ist gelöscht.
+- Someone steals the database or a backup: contents, file names and the names of your links stay unreadable.
+- The person who runs the server sees user names, times, how often links were opened and approximate sizes, nothing else. Not even whether a link has a password.
+- Someone reads an old message with a used-up link: the content has been deleted.
 
-## Wovor es nicht schützt
+## What it does not protect against
 
-- **Wer den ganzen Link hat, kann ihn öffnen.** Liest jemand die Nachricht mit, in der du ihn verschickst, hilft nur ein Passwort auf einem anderen Weg.
-- Wer den Inhalt geöffnet hat, kann ihn kopieren oder abfotografieren.
-- Manche Nachrichtendienste rufen Links für eine Vorschau auf. Das verbraucht den Link nicht, denn geöffnet wird erst mit dem Knopf.
-- Wer den Server vollständig kontrolliert, kann veränderten Programmcode ausliefern und so an Schlüssel kommen. Das gilt für jede Web-App, die im Browser verschlüsselt.
-- Schadsoftware und bösartige Erweiterungen in deinem Browser lesen mit.
+- **Whoever has the whole link can open it.** If someone reads the message you send it in, only a password sent another way helps.
+- Whoever has opened the content can copy it or take a photo of it.
+- Some messengers fetch links to show a preview. This does not use up the link, because it is only opened with the button.
+- Whoever fully controls the server can deliver modified program code and get hold of keys that way. This is true of every web app that encrypts in the browser.
+- Malware and malicious extensions in your browser can read along.
 
-## Entwickeln
+## Development
 
 ```sh
 npm ci
@@ -87,4 +87,4 @@ cargo run -p srs -- code --data .dev/share
 cargo run -p srs -- serve --data .dev/share
 ```
 
-Danach `http://localhost:8423` öffnen. Die Lizenzen aller verwendeten Bibliotheken liegen im laufenden Programm unter `/licenses.txt`.
+Then open `http://localhost:8423`. Without a chosen language the app is in German; set `SR_LANG=en` for English. The licences of all libraries are available in the running program under `/licenses.txt`.

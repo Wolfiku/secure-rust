@@ -1,16 +1,16 @@
-# Installertests
+# Installer tests
 
-Die Tests installieren, aktualisieren und entfernen echte Programme. Sie laufen deshalb nur in einem Linux-System, das danach weggeworfen wird. `boxes.py` startet nur, wenn dort die Datei `/etc/sr-test` liegt.
+The tests install, update and remove real programs. They therefore only run in a Linux system that is thrown away afterwards. `boxes.py` only starts if the file `/etc/sr-test` exists there.
 
-Jeder Test bekommt einen frischen Container mit systemd, eigenem Netz und eigenem Webserver. Die echten Adressen werden nie angesprochen, signiert wird mit einem Wegwerfschlüssel. Vorher und nachher wird das Dateisystem des Containers verglichen.
+Every test gets a fresh container with systemd, its own network and its own web server. The real addresses are never contacted, and a throwaway key is used for signing. The file system of the container is compared before and after.
 
-## Einmal einrichten, unter Windows mit WSL2
+## Set up once, on Windows with WSL2
 
 ```powershell
 wsl --install -d Debian --name sr-test --location .dev\wsl\sr-test --no-launch
 ```
 
-In diesem System `/etc/wsl.conf` mit folgendem Inhalt anlegen, damit es keine Laufwerke von Windows sieht, und es mit `wsl --terminate sr-test` neu starten:
+In that system, create `/etc/wsl.conf` with the following content so that it sees no Windows drives, and restart it with `wsl --terminate sr-test`:
 
 ```ini
 [boot]
@@ -23,14 +23,14 @@ enabled=false
 appendWindowsPath=false
 ```
 
-Danach dort die Datei `/etc/sr-test` mit dem Wort `throwaway` anlegen und `prepare.sh` als root ausführen. Das Skript lädt Debian 12 und 13 sowie Ubuntu 24.04 und 26.04 aus den offiziellen Quellen.
+Then create the file `/etc/sr-test` with the word `throwaway` there and run `prepare.sh` as root. The script downloads Debian 12 and 13 and Ubuntu 24.04 and 26.04 from the official sources.
 
-## Ausführen
+## Run
 
-1. Alle fünf Oberflächen mit Vite bauen, dann `node installer/test/build.mjs`. Das ergibt zwei Versionen aller Programme in `.dev/installer`.
-2. `keys`, `programs`, `website` und `versions` von dort nach `/srv/installer` in `sr-test` kopieren, dazu `boxes.py` nach `/root`.
-3. `wsl -d sr-test -u root -- python3 /root/boxes.py`, auf Wunsch mit einem Teil des Namens, zum Beispiel `removal` oder `"debian13 update"`
-4. Inhalte mit einem echten Browser prüfen. Die Ports 8420 bis 8424 müssen dafür auf diesem Rechner frei sein, sonst antwortet ein anderer Server:
+1. Build all five interfaces with Vite, then run `node installer/test/build.mjs`. This creates two versions of all programs in `.dev/installer`.
+2. Copy `keys`, `programs`, `website` and `versions` from there to `/srv/installer` in `sr-test`, and `boxes.py` to `/root`.
+3. Run `wsl -d sr-test -u root -- python3 /root/boxes.py`, optionally with part of a test name, for example `removal` or `"debian13 update"`.
+4. Check the contents with a real browser. The ports 8420 to 8424 must be free on this machine, otherwise another server answers:
 
 ```powershell
 $env:SR_BOX='wsl -d sr-test -u root -- python3 /root/boxes.py serve'
@@ -40,6 +40,6 @@ $env:SR_BOX='wsl -d sr-test -u root -- python3 /root/boxes.py serve'
 npx playwright test -c tests/installer
 ```
 
-## Aufräumen
+## Clean up
 
-`wsl --unregister sr-test` löscht das Testsystem samt allen Containern.
+`wsl --unregister sr-test` deletes the test system with all its containers.

@@ -1,20 +1,20 @@
-# Mithelfen
+# Contributing
 
-Fehlerberichte und Vorschläge sind willkommen. Für Fehler und Ideen gibt es Vorlagen unter „Issues“, für Schwachstellen gilt [SECURITY.md](SECURITY.md).
+Bug reports and suggestions are welcome, in English or German. There are templates for bugs and ideas under “Issues”. For vulnerabilities, see [SECURITY.md](SECURITY.md).
 
-## Vor einer größeren Änderung
+## Before a larger change
 
-Öffne zuerst ein Issue und beschreib, was du vorhast. Änderungen an der Verschlüsselung oder am Datenformat brauchen immer eine Absprache, denn vorhandene Daten müssen lesbar bleiben. [docs/SICHERHEIT.md](docs/SICHERHEIT.md) ist dabei verbindlich.
+Open an issue first and describe what you have in mind. Changes to the encryption or the data format always need to be agreed on, because existing data must stay readable. The [security model](docs/en/SECURITY-MODEL.md) is binding.
 
-## Regeln
+## Rules
 
-- Gemeinsames gehört in `crates/core` oder `packages/`, nichts zwischen den Apps kopieren.
-- Keine selbst erfundene Kryptografie.
-- Texte der Oberfläche stehen auf Deutsch mit Du-Anrede im Code. Die Übersetzungen liegen in `packages/text/src`, die der Befehle direkt daneben im Rust-Code, die des Installers in `installer/texts.txt`. Ein Test meldet, wenn eine fehlt. Bezeichner und Kommentare im Code auf Englisch.
-- Schlüssel, Passwörter und Klartext dürfen nie in Logs, Fehlermeldungen oder Adressen landen.
-- Zu jedem behobenen Fehler gehört ein Test.
+- Shared code belongs in `crates/core` or `packages/`. Copy nothing between the apps.
+- No home-made cryptography.
+- The texts of the interface are in the code in German, using the informal “du”. The translations are in `packages/text/src`, those of the commands right next to them in the Rust code, and those of the installer in `installer/texts.txt`. A test reports missing ones. If you do not speak one of the languages, say so in the pull request. Identifiers and comments in the code are in English.
+- Keys, passwords and plain text must never end up in logs, error messages or addresses.
+- Every fixed bug comes with a test.
 
-## Prüfen
+## Checks
 
 ```sh
 cargo fmt --check
@@ -26,6 +26,19 @@ npx prettier --check .
 npx vitest run
 ```
 
-Wie die Browsertests laufen, steht am Ende von [docs/STATUS.md](docs/STATUS.md). Für die Installer gibt es eine eigene [Anleitung](installer/test/README.md). Sie gehören nur in Wegwerf-Systeme.
+The browser tests need the built apps and programs:
 
-Mit deinem Beitrag stimmst du zu, dass er unter der [MIT-Lizenz](LICENSE) steht.
+```sh
+npx vite build apps/notes
+npx vite build apps/gallery
+npx vite build apps/share
+npx vite build apps/files
+npx vite build apps/tools
+cargo build --workspace
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.tools/browsers" npx playwright install
+npx playwright test -c tests/e2e
+```
+
+The installers have [instructions of their own](installer/test/README.md). Run them only in throwaway systems.
+
+By contributing, you agree that your contribution is licensed under the [MIT licence](LICENSE).

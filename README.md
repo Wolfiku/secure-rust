@@ -1,55 +1,55 @@
 # Secure Rust
 
-Notizen, Bilder, Links und Dateien auf dem eigenen Server. Der Browser verschlüsselt alles, bevor es ihn verlässt. Der Server speichert nur, was er selbst nicht lesen kann.
+Notes, pictures, links and files on your own server. The browser encrypts everything before it leaves. The server only stores what it cannot read itself.
 
-![Übersicht von Secure Rust Tools](docs/bilder/tools.png)
+![Overview of Secure Rust Tools](docs/bilder/tools.png)
 
-**Beta.** Niemand Unabhängiges hat die Verschlüsselung bisher geprüft. Verlass dich nicht allein darauf und behalte Kopien wichtiger Inhalte.
+**Beta.** Nobody independent has reviewed the encryption yet. Do not rely on it alone, and keep copies of important contents.
 
-**Stand:** Version 0.1.0 ist noch nicht veröffentlicht. Die Befehle zum Installieren funktionieren erst danach.
+**Status:** version 0.1.0 has not been released yet. The install commands only work after that.
 
-## Die fünf Programme
+## The five programs
 
-| Programm                          | Wofür                                                  | Port |
-| --------------------------------- | ------------------------------------------------------ | ---- |
-| [Notes](apps/notes/README.md)     | Notizen in Markdown                                    | 8421 |
-| [Gallery](apps/gallery/README.md) | Bilder und Alben                                       | 8422 |
-| [Share](apps/share/README.md)     | Texte und Dateien über Links verschicken, die ablaufen | 8423 |
-| [Files](apps/files/README.md)     | Dateien und Ordner                                     | 8424 |
-| [Tools](apps/tools/README.md)     | Alle vier in einem Programm, mit einem Login           | 8420 |
+| Program                           | What for                                 | Port |
+| --------------------------------- | ---------------------------------------- | ---- |
+| [Notes](apps/notes/README.md)     | Notes in Markdown                        | 8421 |
+| [Gallery](apps/gallery/README.md) | Pictures and albums                      | 8422 |
+| [Share](apps/share/README.md)     | Send text and files as links that expire | 8423 |
+| [Files](apps/files/README.md)     | Files and folders                        | 8424 |
+| [Tools](apps/tools/README.md)     | All four in one program, with one login  | 8420 |
 
-Brauchst du nur eine App, nimm das einzelne Programm. Sonst nimm Tools. Eine vorhandene Einzelinstallation kann Tools später übernehmen.
+If you only need one app, take the single program. Otherwise take Tools. It can take over an existing single installation later.
 
 |                                 |                                     |
 | ------------------------------- | ----------------------------------- |
 | ![Notes](docs/bilder/notes.png) | ![Gallery](docs/bilder/gallery.jpg) |
 | ![Share](docs/bilder/share.png) | ![Files](docs/bilder/files.png)     |
 
-## Installieren
+## Install
 
-Du brauchst Debian oder Ubuntu mit systemd auf x86_64 oder aarch64, dazu `curl` und `openssl`. Für den Zugriff von anderen Geräten braucht der Server eine Adresse mit HTTPS.
+You need Debian or Ubuntu with systemd on x86_64 or aarch64, plus `curl` and `openssl`. To reach it from other devices, the server needs an address with HTTPS.
 
 ```sh
 curl -fsSL https://wolfikuproduction.de/srt/install.sh | sudo sh
 ```
 
-Der Installer fragt am Anfang nach der Sprache: Deutsch, Englisch, Chinesisch oder Spanisch. Sie gilt für die ganze App, ihre Befehle und den Installer. Später änderst du sie, indem du den Installer noch einmal startest und „Sprache ändern“ wählst.
+The installer first asks for the language: German, English, Chinese or Spanish. It applies to the whole app, its commands and the installer. To change it later, run the installer again and choose “Change language”.
 
-Das Skript zeigt zuerst, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Die Programme sind signiert, ohne gültige Signatur wird nichts installiert. Die Befehle für die einzelnen Apps stehen in ihren READMEs.
+The script first shows what it is going to do and changes nothing until you confirm. The programs are signed, and nothing is installed without a valid signature. The commands for the single apps are in their READMEs.
 
-Getestet sind die Installer auf Debian 12 und 13 sowie Ubuntu 24.04 und 26.04, jeweils x86_64. Für aarch64 werden Programme gebaut, dort aber noch nicht getestet.
+The installers are tested on Debian 12 and 13 and on Ubuntu 24.04 and 26.04, all x86_64. Programs for aarch64 are built but not tested there yet.
 
-## Wovor es schützt und wovor nicht
+## What it protects against, and what it does not
 
-Wer die Datenbank oder eine Sicherung stiehlt, kann Inhalte und Namen nicht lesen. Wer den Server verwaltet, sieht Benutzernamen, Zeitpunkte, Anzahl und gerundete Größen.
+Whoever steals the database or a backup cannot read contents or names. The person who runs the server sees user names, times, numbers of items and rounded sizes.
 
-Wer den Server vollständig kontrolliert, kann aber veränderten Programmcode ausliefern und so an dein Passwort kommen. Das gilt für jede Web-App, die im Browser verschlüsselt. Ohne Passwort und Wiederherstellungsschlüssel sind deine Inhalte verloren, zurücksetzen kann sie niemand.
+But whoever fully controls the server can deliver modified program code and get hold of your password that way. This is true of every web app that encrypts in the browser. Without your password and your recovery key your contents are lost. Nobody can reset them.
 
-Einzelheiten stehen in [docs/SICHERHEIT.md](docs/SICHERHEIT.md) und [docs/FORMAT.md](docs/FORMAT.md). Eine Schwachstelle gefunden? Bitte nicht öffentlich melden, sondern wie in [SECURITY.md](SECURITY.md) beschrieben.
+The details are in the [security model](docs/en/SECURITY-MODEL.md) and the [data format](docs/en/FORMAT.md). Found a vulnerability? Please do not report it in public, but as described in [SECURITY.md](SECURITY.md).
 
-## Entwickeln
+## Development
 
-Nötig sind Rust ab 1.95 mit dem Ziel `wasm32-unknown-unknown` und Node ab 22.13, dazu `wasm-bindgen` in genau der Version aus `Cargo.lock`: `cargo install wasm-bindgen-cli --version 0.2.130 --locked`.
+You need Rust 1.95 or newer with the target `wasm32-unknown-unknown` and Node 22.13 or newer, plus `wasm-bindgen` in exactly the version from `Cargo.lock`: `cargo install wasm-bindgen-cli --version 0.2.130 --locked`.
 
 ```sh
 npm ci
@@ -60,8 +60,10 @@ cargo run -p srt -- code --data .dev/tools
 cargo run -p srt -- serve --data .dev/tools
 ```
 
-Danach `http://localhost:8420` öffnen. Der Aufbau steht in [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md), der Stand der Tests in [docs/STATUS.md](docs/STATUS.md). Wie du mithelfen kannst, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+Then open `http://localhost:8420`. Without a chosen language the app is in German; set `SR_LANG=en` for English.
 
-## Lizenz
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how you can help. The internal notes in `docs/` are in German, among them the [architecture](docs/ARCHITEKTUR.md) and the [state of the tests](docs/STATUS.md).
 
-[MIT](LICENSE). Die Lizenzen der verwendeten Bibliotheken liegen im laufenden Programm unter `/licenses.txt`.
+## Licence
+
+[MIT](LICENSE). The licences of the libraries are available in the running program under `/licenses.txt`.

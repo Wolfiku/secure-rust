@@ -1,37 +1,37 @@
 # Secure Rust Tools
 
-Notes, Gallery, Share und Files in einem Programm: ein Login, ein Schlüssel, eine Verwaltung, eine Sicherung. Inhalte und Namen werden im Browser verschlüsselt, der Server speichert nur, was er selbst nicht lesen kann.
+Notes, Gallery, Share and Files in one program: one login, one key, one admin area, one backup. Contents and names are encrypted in the browser, and the server only stores what it cannot read itself.
 
-**Beta.** Niemand Unabhängiges hat die Verschlüsselung bisher geprüft. Verlass dich nicht allein darauf und behalte Kopien wichtiger Inhalte.
+**Beta.** Nobody independent has reviewed the encryption yet. Do not rely on it alone, and keep copies of important contents.
 
-## Was es kann
+## What it can do
 
-- Alle Funktionen der vier Apps: [Notes](../notes/README.md), [Gallery](../gallery/README.md), [Share](../share/README.md) und [Files](../files/README.md)
-- Übersicht mit den zuletzt benutzten Inhalten, laufenden Uploads, aktiven Links und deinem Speicher
-- Suche über die Titel in allen Apps. Sie läuft in deinem Browser
-- Zwei Apps nebeneinander, auf dem Handy mit einem Umschalter
-- Notizen, Bilder und Dateien direkt teilen. Geteilt wird immer eine Kopie
-- Die Verwaltung legt fest, wer welche App benutzen darf, und kann Apps ganz ausschalten. Die Inhalte bleiben dabei erhalten
-- Export aller Apps in einer ZIP-Datei, Import solcher Dateien und der Exporte aus den einzelnen Apps
-- Mehrere Benutzer, eingeladen über einen Link. Jeder sieht nur seine eigenen Inhalte
+- Everything the four apps can do: [Notes](../notes/README.md), [Gallery](../gallery/README.md), [Share](../share/README.md) and [Files](../files/README.md)
+- An overview with recently used items, running uploads, active links and your storage
+- Search the titles in all apps. The search runs in your browser
+- Two apps side by side, with a switch on phones
+- Share notes, pictures and files directly. What you share is always a copy
+- The admin decides who may use which app and can turn apps off completely. Their contents are kept
+- Export all apps in one ZIP file, and import such files as well as exports from the single apps
+- Several users, invited with a link. Everyone sees only their own contents
 
-## Voraussetzungen
+## Requirements
 
-- Debian oder Ubuntu mit systemd, x86_64 oder aarch64
-- `curl` und `openssl`
-- Für den Zugriff von anderen Geräten eine Adresse mit HTTPS, zum Beispiel über Caddy. Ohne HTTPS verschlüsselt der Browser nicht. Nur auf demselben Rechner geht es auch unter `http://localhost:8420`
+- Debian or Ubuntu with systemd, x86_64 or aarch64
+- `curl` and `openssl`
+- An address with HTTPS if you want to reach it from other devices, for example with Caddy. Without HTTPS the browser does not encrypt. Only on the same machine does `http://localhost:8420` work as well
 
-## Installieren
+## Install
 
 ```sh
 curl -fsSL https://wolfikuproduction.de/srt/install.sh | sudo sh
 ```
 
-Der Installer fragt am Anfang nach der Sprache: Deutsch, Englisch, Chinesisch oder Spanisch. Sie gilt für die ganze App, ihre Befehle und den Installer. Zum Ändern den Installer noch einmal starten und „Sprache ändern“ wählen.
+The installer first asks for the language: German, English, Chinese or Spanish. It applies to the whole app, its commands and the installer. To change it later, run the installer again and choose “Change language”.
 
-Das Skript prüft zuerst dein System, fragt nach den Apps und zeigt, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Am Ende steht ein Einrichtungscode, mit dem du im Browser das erste Konto anlegst. Er gilt 30 Minuten, einen neuen gibt es mit `sudo srt code`.
+The script first checks your system, asks which apps you want and shows what it is going to do. It changes nothing until you confirm. At the end you get a setup code for creating the first account in the browser. It is valid for 30 minutes, and `sudo srt code` gives you a new one.
 
-Eintrag für Caddy:
+Entry for Caddy:
 
 ```
 tools.example {
@@ -39,59 +39,59 @@ tools.example {
 }
 ```
 
-## Befehle
+## Commands
 
-| Befehl                                 | Wirkung                                                                   |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| `sudo srt status`                      | Läuft alles?                                                              |
-| `sudo srt update`                      | Sichert, aktualisiert und kehrt bei einem Fehler zur alten Fassung zurück |
-| `sudo srt backup`                      | Jetzt sichern                                                             |
-| `sudo srt backup --dir /mnt/sicherung` | Künftig in diesen Ordner sichern                                          |
-| `sudo srt restore DATEI`               | Sicherung zurückspielen                                                   |
-| `sudo srt code`                        | Neuer Einrichtungscode, solange es kein Konto gibt                        |
-| `sudo srt uninstall`                   | Entfernen. Die Daten bleiben, außer du entscheidest dich anders           |
+| Command                             | Effect                                                              |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| `sudo srt status`                   | Is everything running?                                              |
+| `sudo srt update`                   | Backs up, updates and returns to the old version if something fails |
+| `sudo srt backup`                   | Back up now                                                         |
+| `sudo srt backup --dir /mnt/backup` | Use this folder for backups from now on                             |
+| `sudo srt restore FILE`             | Restore a backup                                                    |
+| `sudo srt code`                     | New setup code, as long as there is no account                      |
+| `sudo srt uninstall`                | Remove. The data stays unless you decide otherwise                  |
 
-## Eine einzelne App übernehmen
+## Taking over a single app
 
-Du benutzt schon Notes, Gallery, Share oder Files? Tools kann genau eine dieser Installationen übernehmen, solange es in Tools noch kein Konto gibt:
+Do you already use Notes, Gallery, Share or Files? Tools can take over exactly one of these installations, as long as there is no account in Tools yet:
 
 ```sh
 sudo srt adopt /var/lib/srn
 ```
 
-Alle Konten und Inhalte sind danach auch in Tools. Jeder meldet sich dort mit seinem bisherigen Passwort neu an. Die alte Installation bleibt unverändert. Sieh erst nach, ob alles da ist, und entferne sie dann mit `sudo srn uninstall`. Was du dort inzwischen noch änderst, kommt nicht mehr mit.
+All accounts and contents are then in Tools as well. Everyone signs in there again with the same password as before. The old installation stays unchanged. Check first that everything is there, then remove it with `sudo srn uninstall`. Whatever you still change in the old installation after that does not come along.
 
-Weitere Installationen lassen sich nicht dazunehmen, weil jedes Konto seinen eigenen Schlüssel hat. Exportiere ihre Inhalte im Browser und importiere sie in Tools unter „Konto“.
+You cannot add further installations this way, because every account has its own key. Export their contents in the browser and import them in Tools under “Account”.
 
-## Neue Versionen
+## New versions
 
-Die Verwaltung kann unter „Apps“ einschalten, dass der Server einmal am Tag bei GitHub nach neuen Versionen fragt. Das ist die einzige Verbindung, die er von sich aus aufbaut, und sie ist zu Beginn aus. Installiert wird nie von selbst, sondern mit `sudo srt update`.
+Under “Admin”, “Apps”, you can let the server ask GitHub for new versions once a day. This is the only connection it opens on its own, and it is off by default. Nothing is ever installed automatically, only with `sudo srt update`.
 
-## Sicherung
+## Backup
 
-Jede Nacht um 3 Uhr entsteht eine Sicherung in `/var/lib/srt/backup`. Das hilft nicht, wenn die Festplatte ausfällt. Richte deshalb einen Ordner auf einem anderen Laufwerk ein. Inhalte aus Share sind nicht dabei, nur die Liste der Links. Die Sicherungen sind verschlüsselt und dürfen auf fremdem Speicher liegen. Kopiere immer den ganzen Ordner, denn mehrere Sicherungen teilen sich die Dateien unter `blobs`.
+Every night at 3 a.m. a backup is written to `/var/lib/srt/backup`. That does not help if the disk fails, so set up a folder on another drive. Contents from Share are not included, only the list of links. The backups are encrypted and may be kept on storage you do not trust. Always copy the whole folder, because several backups share the files under `blobs`.
 
-Hast du deinen Wiederherstellungsschlüssel oder dein Passwort geändert, öffnen die alten weiterhin die Sicherungen von davor.
+If you have changed your recovery key or your password, the old ones still open the backups from before.
 
-## Passwort vergessen
+## Forgotten password
 
-Bei der Einrichtung bekommst du einen Wiederherstellungsschlüssel. Er ist der einzige Weg zurück, wenn das Passwort fehlt. **Ohne Passwort und ohne diesen Schlüssel sind deine Inhalte verloren.** Auch wer den Server verwaltet, kann daran nichts ändern.
+During setup you receive a recovery key. It is the only way back if you lose the password. **Without the password and without this key, your contents are lost.** Not even the person who runs the server can change that.
 
-## Wovor es schützt
+## What it protects against
 
-- Jemand stiehlt die Datenbank oder eine Sicherung: Inhalte und Namen bleiben unlesbar.
-- Wer den Server verwaltet, sieht Benutzernamen, Zeitpunkte, Anzahl und gerundete Größen, sonst nichts.
-- Ein Gerät bleibt offen liegen: Nach einigen Minuten ohne Eingabe verschwinden die Schlüssel aus dem Speicher.
+- Someone steals the database or a backup: contents and names stay unreadable.
+- The person who runs the server sees user names, times, numbers of items and rounded sizes, nothing else.
+- A device is left unattended: after a few minutes without input, the keys disappear from memory.
 
-## Wovor es nicht schützt
+## What it does not protect against
 
-- Wer den Server vollständig kontrolliert, kann veränderten Programmcode ausliefern und so an dein Passwort kommen. Das gilt für jede Web-App, die im Browser verschlüsselt.
-- Schadsoftware und bösartige Erweiterungen in deinem Browser lesen mit.
-- Ein schwaches Passwort lässt sich erraten, wenn jemand die Datenbank hat.
-- Der Server kann alte Stände wieder ausliefern oder Inhalte zurückhalten.
-- Geöffnete Inhalte sind im Arbeitsspeicher lesbar, bis die App gesperrt wird.
+- Whoever fully controls the server can deliver modified program code and get hold of your password that way. This is true of every web app that encrypts in the browser.
+- Malware and malicious extensions in your browser can read along.
+- A weak password can be guessed by someone who has the database.
+- The server can deliver old versions again or hold contents back.
+- Open contents can be read from memory until the app is locked.
 
-## Entwickeln
+## Development
 
 ```sh
 npm ci
@@ -102,4 +102,4 @@ cargo run -p srt -- code --data .dev/tools
 cargo run -p srt -- serve --data .dev/tools
 ```
 
-Danach `http://localhost:8420` öffnen. Die Lizenzen aller verwendeten Bibliotheken liegen im laufenden Programm unter `/licenses.txt`.
+Then open `http://localhost:8420`. Without a chosen language the app is in German; set `SR_LANG=en` for English. The licences of all libraries are available in the running program under `/licenses.txt`.

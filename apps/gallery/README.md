@@ -1,37 +1,37 @@
 # Secure Rust Gallery
 
-Deine Bilder auf dem eigenen Server. Bilder, Titel, Alben und Vorschaubilder werden im Browser verschlüsselt, der Server speichert nur, was er selbst nicht lesen kann.
+Your pictures on your own server. Pictures, titles, albums and thumbnails are encrypted in the browser, and the server only stores what it cannot read itself.
 
-**Beta.** Niemand Unabhängiges hat die Verschlüsselung bisher geprüft. Verlass dich nicht allein darauf und behalte Kopien wichtiger Bilder.
+**Beta.** Nobody independent has reviewed the encryption yet. Do not rely on it alone, and keep copies of important pictures.
 
-## Was es kann
+## What it can do
 
-- JPEG, PNG, WebP, GIF, AVIF und HEIC hochladen, bis 100 MB pro Bild. Schon vorhandene Bilder erkennt es
-- Standortdaten entfernt es vor dem Verschlüsseln, wenn du nichts anderes wählst
-- Bilder nach Monaten, Favoriten, Alben und Suche. Die Suche läuft in deinem Browser
-- Zuschneiden, drehen, Helligkeit und Kontrast. Das Original bleibt immer erhalten
-- Export aller Bilder als ZIP-Datei mit Alben und Bearbeitungen, Import solcher Dateien
-- Mehrere Benutzer, eingeladen über einen Link. Jeder sieht nur seine eigenen Bilder
+- Upload JPEG, PNG, WebP, GIF, AVIF and HEIC, up to 100 MB per picture. Pictures you already have are recognised
+- Location data is removed before encryption unless you choose otherwise
+- Browse by month, favourites and albums, or search. The search runs in your browser
+- Crop, rotate, adjust brightness and contrast. The original is always kept
+- Export all pictures as a ZIP file with albums and edits, and import such files
+- Several users, invited with a link. Everyone sees only their own pictures
 
-HEIC kann nicht jeder Browser anzeigen. Solche Bilder werden trotzdem gespeichert, die Vorschau lässt sich später in Safari erzeugen.
+Not every browser can display HEIC. Such pictures are stored anyway, and you can create their thumbnails later in Safari.
 
-## Voraussetzungen
+## Requirements
 
-- Debian oder Ubuntu mit systemd, x86_64 oder aarch64
-- `curl` und `openssl`
-- Für den Zugriff von anderen Geräten eine Adresse mit HTTPS, zum Beispiel über Caddy. Ohne HTTPS verschlüsselt der Browser nicht. Nur auf demselben Rechner geht es auch unter `http://localhost:8422`
+- Debian or Ubuntu with systemd, x86_64 or aarch64
+- `curl` and `openssl`
+- An address with HTTPS if you want to reach it from other devices, for example with Caddy. Without HTTPS the browser does not encrypt. Only on the same machine does `http://localhost:8422` work as well
 
-## Installieren
+## Install
 
 ```sh
 curl -fsSL https://wolfikuproduction.de/srt/gallery/install.sh | sudo sh
 ```
 
-Der Installer fragt am Anfang nach der Sprache: Deutsch, Englisch, Chinesisch oder Spanisch. Sie gilt für die ganze App, ihre Befehle und den Installer. Zum Ändern den Installer noch einmal starten und „Sprache ändern“ wählen.
+The installer first asks for the language: German, English, Chinese or Spanish. It applies to the whole app, its commands and the installer. To change it later, run the installer again and choose “Change language”.
 
-Das Skript prüft zuerst dein System und zeigt, was es vorhat. Bis zu deiner Bestätigung ändert es nichts. Am Ende steht ein Einrichtungscode, mit dem du im Browser das erste Konto anlegst. Er gilt 30 Minuten, einen neuen gibt es mit `sudo srg code`.
+The script first checks your system and shows what it is going to do. It changes nothing until you confirm. At the end you get a setup code for creating the first account in the browser. It is valid for 30 minutes, and `sudo srg code` gives you a new one.
 
-Eintrag für Caddy:
+Entry for Caddy:
 
 ```
 gallery.example {
@@ -39,43 +39,43 @@ gallery.example {
 }
 ```
 
-## Befehle
+## Commands
 
-| Befehl                                 | Wirkung                                                                   |
-| -------------------------------------- | ------------------------------------------------------------------------- |
-| `sudo srg status`                      | Läuft alles?                                                              |
-| `sudo srg update`                      | Sichert, aktualisiert und kehrt bei einem Fehler zur alten Fassung zurück |
-| `sudo srg backup`                      | Jetzt sichern                                                             |
-| `sudo srg backup --dir /mnt/sicherung` | Künftig in diesen Ordner sichern                                          |
-| `sudo srg restore DATEI`               | Sicherung zurückspielen                                                   |
-| `sudo srg code`                        | Neuer Einrichtungscode, solange es kein Konto gibt                        |
-| `sudo srg uninstall`                   | Entfernen. Die Daten bleiben, außer du entscheidest dich anders           |
+| Command                             | Effect                                                              |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| `sudo srg status`                   | Is everything running?                                              |
+| `sudo srg update`                   | Backs up, updates and returns to the old version if something fails |
+| `sudo srg backup`                   | Back up now                                                         |
+| `sudo srg backup --dir /mnt/backup` | Use this folder for backups from now on                             |
+| `sudo srg restore FILE`             | Restore a backup                                                    |
+| `sudo srg code`                     | New setup code, as long as there is no account                      |
+| `sudo srg uninstall`                | Remove. The data stays unless you decide otherwise                  |
 
-## Sicherung
+## Backup
 
-Jede Nacht um 3 Uhr entsteht eine Sicherung in `/var/lib/srg/backup`. Das hilft nicht, wenn die Festplatte ausfällt. Richte deshalb einen Ordner auf einem anderen Laufwerk ein. Die Sicherungen sind verschlüsselt und dürfen auf fremdem Speicher liegen. Kopiere immer den ganzen Ordner, denn mehrere Sicherungen teilen sich die Dateien unter `blobs`.
+Every night at 3 a.m. a backup is written to `/var/lib/srg/backup`. That does not help if the disk fails, so set up a folder on another drive. The backups are encrypted and may be kept on storage you do not trust. Always copy the whole folder, because several backups share the files under `blobs`.
 
-Hast du deinen Wiederherstellungsschlüssel oder dein Passwort geändert, öffnen die alten weiterhin die Sicherungen von davor.
+If you have changed your recovery key or your password, the old ones still open the backups from before.
 
-## Passwort vergessen
+## Forgotten password
 
-Bei der Einrichtung bekommst du einen Wiederherstellungsschlüssel. Er ist der einzige Weg zurück, wenn das Passwort fehlt. **Ohne Passwort und ohne diesen Schlüssel sind deine Bilder verloren.** Auch wer den Server verwaltet, kann daran nichts ändern.
+During setup you receive a recovery key. It is the only way back if you lose the password. **Without the password and without this key, your pictures are lost.** Not even the person who runs the server can change that.
 
-## Wovor es schützt
+## What it protects against
 
-- Jemand stiehlt die Datenbank oder eine Sicherung: Bilder, Titel und Alben bleiben unlesbar.
-- Wer den Server verwaltet, sieht Benutzernamen, Zeitpunkte, Anzahl und gerundete Größen, sonst nichts.
-- Ein Gerät bleibt offen liegen: Nach einigen Minuten ohne Eingabe verschwinden die Schlüssel aus dem Speicher.
+- Someone steals the database or a backup: pictures, titles and albums stay unreadable.
+- The person who runs the server sees user names, times, numbers of items and rounded sizes, nothing else.
+- A device is left unattended: after a few minutes without input, the keys disappear from memory.
 
-## Wovor es nicht schützt
+## What it does not protect against
 
-- Wer den Server vollständig kontrolliert, kann veränderten Programmcode ausliefern und so an dein Passwort kommen. Das gilt für jede Web-App, die im Browser verschlüsselt.
-- Schadsoftware und bösartige Erweiterungen in deinem Browser lesen mit.
-- Ein schwaches Passwort lässt sich erraten, wenn jemand die Datenbank hat.
-- Der Server kann alte Stände wieder ausliefern oder Bilder zurückhalten.
-- Im Browser geöffnete Bilder sind im Arbeitsspeicher lesbar, bis die App gesperrt wird.
+- Whoever fully controls the server can deliver modified program code and get hold of your password that way. This is true of every web app that encrypts in the browser.
+- Malware and malicious extensions in your browser can read along.
+- A weak password can be guessed by someone who has the database.
+- The server can deliver old versions again or hold pictures back.
+- Pictures that are open in the browser can be read from memory until the app is locked.
 
-## Entwickeln
+## Development
 
 ```sh
 npm ci
@@ -86,4 +86,4 @@ cargo run -p srg -- code --data .dev/gallery
 cargo run -p srg -- serve --data .dev/gallery
 ```
 
-Danach `http://localhost:8422` öffnen. Die Lizenzen aller verwendeten Bibliotheken liegen im laufenden Programm unter `/licenses.txt`.
+Then open `http://localhost:8422`. Without a chosen language the app is in German; set `SR_LANG=en` for English. The licences of all libraries are available in the running program under `/licenses.txt`.

@@ -1,0 +1,39 @@
+name: Report a bug
+description: Something does not work the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please do not report vulnerabilities here, but as described in SECURITY.md. Do not include passwords, keys or private contents.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Program
+      options: [Notes, Gallery, Share, Files, Tools, Installer]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown under “Admin”, “Server” and in the output of the “status” command.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Browser and operating system
+      placeholder: Firefox on Windows 11, server with Debian 13
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Steps that make the bug happen again.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true

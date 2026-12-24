@@ -1,5 +1,5 @@
-# Änderungen
+# Changelog
 
-## 0.1.0, noch nicht veröffentlicht
+## 0.1.0, not released yet
 
-Erste Fassung von Notes, Gallery, Share, Files und Tools, je mit eigenem Installer.
+First version of Notes, Gallery, Share, Files and Tools, each with its own installer. In German, English, Chinese and Spanish.

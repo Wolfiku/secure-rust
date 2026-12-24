@@ -1,21 +1,21 @@
-name: Idee vorschlagen
-description: Etwas fehlt oder ginge besser
+name: Suggest an idea
+description: Something is missing or could be better
 labels: [enhancement]
 body:
   - type: dropdown
     id: app
     attributes:
-      label: Programm
+      label: Program
       options: [Notes, Gallery, Share, Files, Tools, Installer]
     validations:
       required: true
   - type: textarea
     id: problem
     attributes:
-      label: Was möchtest du tun, und was hindert dich daran?
+      label: What would you like to do, and what stops you?
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: Wie könnte es aussehen?
+      label: What could it look like?

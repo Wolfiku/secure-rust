@@ -1,7 +1,7 @@
-## Was ändert sich und warum?
+## What changes, and why?
 
-## Wie hast du es geprüft?
+## How did you check it?
 
-- [ ] Die Prüfungen aus `CONTRIBUTING.md` laufen ohne Fehler
-- [ ] Verschlüsselung und Datenformat sind unverändert, oder die Änderung ist abgesprochen
-- [ ] Neue Texte gibt es auf Deutsch mit Du-Anrede, Englisch, Chinesisch und Spanisch
+- [ ] The checks from `CONTRIBUTING.md` pass
+- [ ] Encryption and data format are unchanged, or the change has been agreed on
+- [ ] New texts exist in German, English, Chinese and Spanish
