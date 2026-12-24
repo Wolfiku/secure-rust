@@ -66,3 +66,5 @@
 | 2026-12-23 | Die Suche nach neuen Versionen liest nur die Prüfsummenliste und installiert nichts | Signatur und Installation bleiben allein beim Installer mit Rootrechten |
 | 2026-12-23 | Tools: Beim Import wählt man „Automatisch“ oder eine App. Einzelne Dateien gehen nach ihrer Art, Archive nach ihren Ordnern | Ein ZIP ohne diese Ordner könnte aus jeder App stammen, geraten wird nicht |
 | 2026-12-23 | Liegen im Datenordner schon Daten, fragt der Installer von Tools nicht nach Apps | Die bisherige Auswahl gilt weiter und soll nicht unbemerkt überschrieben werden |
+| 2026-12-24 | Installertests in einem eigenen WSL-System ohne Zugriff auf Windows, darin je Test ein Container mit eigenem Netz | Kein Installer kann etwas vom Nutzer berühren, und jeder Test beginnt mit einem unveränderten System |
+| 2026-12-24 | `useradd` und `userdel` laufen im Installer ohne Unterbrechung durch Strg+C | Mittendrin beendet lassen sie Sperrdateien in `/etc` zurück |

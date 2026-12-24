@@ -2,18 +2,16 @@
 
 Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 
-- [ ] 0 Kern: fertig bis auf die Installertests
-- [ ] 1 Notes: Programm und Oberfläche fertig, Abnahme wartet auf die Installertests
-- [ ] 2 Gallery: Programm und Oberfläche fertig, Abnahme wartet auf die Installertests
-- [ ] 3 Share: Programm und Oberfläche fertig, Abnahme wartet auf die Installertests
-- [ ] 4 Files: Programm und Oberfläche fertig, Abnahme wartet auf die Installertests
-- [ ] 5 Tools: Programm und Oberfläche fertig, Abnahme wartet auf die Installertests
+- [x] 0 Kern
+- [x] 1 Notes
+- [x] 2 Gallery
+- [x] 3 Share
+- [x] 4 Files
+- [x] 5 Tools
 
-**Als Nächstes:** Installertests für alle fünf Programme.
+Alle fünf Programme bestehen die Abnahme auf x86_64. Was sich hier nicht prüfen ließ, steht unter „Offen oder nicht geprüft“.
 
-**Verschoben:** Die Installertests laufen gesammelt für alle fünf Programme, sobald auch Tools gebaut ist. Der Nutzer wollte am 2026-12-23 nicht neu starten und danach das nächste Programm. Bis dahin ist keine App abgenommen. Die Vorlage liegt in `installer/template.sh`, der Generator in `crates/installer-gen`.
-
-**Vor der Abnahme:** WSL2 einrichten, Testskript nach `installer/` schreiben, die acht Tests aus `INSTALLER.md` für jede App in Wegwerf-Containern mit systemd ausführen.
+**Als Nächstes:** Veröffentlichen, das macht der Nutzer. Schritte in `docs/VEROEFFENTLICHEN.md`.
 
 ## Abnahme Notes
 
@@ -27,7 +25,7 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 | CSP, keine fremden Anfragen | erfüllt | Rundgang bricht bei jeder Konsolenmeldung und fremden Adresse ab |
 | Tastatur, Barrierefreiheit | erfüllt, siehe unten | Test „with the keyboard alone“, axe auf jeder Seite ohne Befund |
 | Sicherung auf leerem System | erfüllt | Test „backup opens on an empty system“ |
-| Installer | **offen** | braucht WSL2 |
+| Installer | erfüllt | „Installertests“ |
 | README | erfüllt | `apps/notes/README.md` |
 
 ## Abnahme Gallery
@@ -42,7 +40,7 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 | CSP, keine fremden Anfragen | erfüllt | Rundgang |
 | Tastatur, Barrierefreiheit | erfüllt | Test „with the keyboard alone“, axe auf jeder Seite |
 | Sicherung auf leerem System | erfüllt | Test „backup opens on an empty system“ |
-| Installer | **offen** | braucht WSL2 |
+| Installer | erfüllt | „Installertests“ |
 | README | erfüllt | `apps/gallery/README.md` |
 
 ## Abnahme Share
@@ -59,7 +57,7 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 | CSP, keine fremden Anfragen | erfüllt | Rundgang, auch auf der Empfangsseite |
 | Tastatur, Barrierefreiheit | erfüllt | Test „sending and receiving with the keyboard alone“, axe auf jeder Seite |
 | Sicherung auf leerem System | erfüllt | Test „a backup brings back the list, but no contents“ |
-| Installer | **offen** | braucht WSL2 |
+| Installer | erfüllt | „Installertests“ |
 | README | erfüllt | `apps/share/README.md` |
 
 ## Abnahme Files
@@ -74,7 +72,7 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 | CSP, keine fremden Anfragen | erfüllt | Rundgang, dazu Test „nothing in a file is ever executed“ |
 | Tastatur, Barrierefreiheit | erfüllt | Test „with the keyboard alone“, axe auf jeder Seite |
 | Sicherung auf leerem System | erfüllt | Test „backup opens on an empty system“ |
-| Installer | **offen** | braucht WSL2 |
+| Installer | erfüllt | „Installertests“ |
 | README | erfüllt | `apps/files/README.md` |
 
 ## Abnahme Tools
@@ -83,15 +81,39 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 |---|---|---|
 | Funktionen und Zustände | erfüllt | `tests/e2e/tools.spec.ts`, 8 Abläufe |
 | Alle Ansichten aus denselben Paketen | erfüllt | `apps/tools/src` bindet `packages/view-*` ein |
-| `srt adopt` übernimmt eine Notes-Installation | Dateien und Konten erfüllt | `crates/core/tests/adopt.rs`. Mit Anmeldung im Browser erst im Installertest |
+| `srt adopt` übernimmt eine Notes-Installation | erfüllt | `crates/core/tests/adopt.rs`, mit Anmeldung und Inhalten im Browser: `tests/installer/contents.spec.ts` |
 | Nebeneinander, Sperren sperrt alles | erfüllt | `tests/e2e/tools.spec.ts` |
 | Freigabe je Benutzer wirkt auf dem Server | erfüllt | Test „apps can be taken away from one person and from everybody“ |
 | Vergleich bei 1280 und 390, kein Querscrollen bei 320 | erfüllt | `tests/e2e/tools-tour.spec.ts`, Bilder mit `scripts/compare-shots.mjs tools` |
 | Formatierung, Linter, Tests | erfüllt | „Letzter Lauf“ |
 | CSP, keine fremden Anfragen, Barrierefreiheit | erfüllt | Rundgang |
 | Sicherung auf leerem System | erfüllt | `tests/e2e/tools-backup.spec.ts` |
-| Installer | **offen** | braucht die Installertests |
+| Installer | erfüllt | „Installertests“ |
 | README | erfüllt | `apps/tools/README.md` |
+
+## Installertests
+
+Am 2026-12-24 mit `installer/test/boxes.py` in Wegwerf-Containern mit systemd: Debian 12 und 13, Ubuntu 24.04 und 26.04, alle x86_64. 29 von 29 bestanden, die letzten beiden nach einer Korrektur am Test. Anleitung in `installer/test/README.md`.
+
+| Test aus `INSTALLER.md` | Ablauf | Systeme |
+|---|---|---|
+| 1 Neuinstallation | `install_with_questions`, mit `--yes` in `all_five_side_by_side` | alle vier |
+| 2 Port belegt | `port_in_use` | Debian 13, Ubuntu 26.04 |
+| 3 Falsche Signatur | `wrong_signature`, danach ist das Dateisystem unverändert | alle vier |
+| 4 Strg+C an jeder Stelle | `cancel_at_the_questions`, `cancel_while_installing` mit 24 Zeitpunkten, auch mit geschlossenem Terminal | Debian 13, die zweite auch Ubuntu 26.04 |
+| 5 Update mit Daten | `update_and_repair`, Inhalte im Browser mit `tests/installer/contents.spec.ts` | Debian 13, Ubuntu 24.04. Browser: Debian 13 |
+| 6 Fehlgeschlagenes Update | `failed_update_returns`, `interrupted_update_returns` | Debian 13, die erste auch Ubuntu 26.04 |
+| 7 Entfernen | `removal` | alle vier |
+| 8 Alle fünf nebeneinander | `all_five_side_by_side` | alle vier |
+
+Dazu App-Auswahl von Tools, `--dry-run`, falsche Angaben, abgeschnittenes Skript, anderer Daten- und Sicherungsordner und `restore`. `systemd-analyze security` bewertet den Dienst mit 1,2 („OK“).
+
+Die meisten Abläufe laufen mit Notes. Alle fünf Skripte entstehen aus derselben Vorlage, jedes Programm wurde installiert, aktualisiert, gesichert und entfernt.
+
+Dabei gefunden und behoben:
+
+- Strg+C beim Anlegen des Benutzers ließ Sperrdateien in `/etc` liegen
+- Startete eine neue Version gar nicht, blieb `<kürzel>.old` in `/usr/local/bin` übrig
 
 ## Letzter Lauf
 
@@ -99,17 +121,14 @@ Am 2026-12-23 und 2026-12-24 auf Windows 11:
 
 - `cargo test --workspace`: 65 bestanden. `cargo clippy -D warnings`, `cargo fmt --check`, `cargo deny check`, `cargo audit`, `npm audit`: ohne Befund
 - `npx tsc --noEmit`, `npx eslint`, `npx prettier --check`: ohne Befund. `npx vitest run`: 98 bestanden
-- Playwright, alle fünf Apps: Chromium 74 bestanden, Firefox ohne Fehler, WebKit 72 bestanden und 1 gescheitert. Ausgelassen ist jeweils der Ladetest, in WebKit noch ein weiterer
+- Playwright, alle fünf Apps: Chromium 74 bestanden, Firefox 74 bestanden, WebKit 72 bestanden und 1 gescheitert. Ausgelassen ist jeweils der Ladetest, in WebKit noch ein weiterer
 - Der Fehler in WebKit: In Share begann ein Download nicht („files arrive unchanged“), während Firefox gleichzeitig lief. 20 Wiederholungen danach bestanden, die Ursache ist nicht gefunden
 - Dabei gefunden und behoben: Ein gerade hochgeladenes Bild konnte bis zu 30 Sekunden in der Liste fehlen, weil sich das Abrufen an eine schon laufende Anfrage hängte. Test in `packages/client/test/objects.test.ts`
-- `scripts/release.mjs` mit einem Wegwerfschlüssel: Programme für x86_64 und aarch64 gebaut und signiert, ohne Pfade dieses Rechners. Danach kamen noch zwei Korrekturen in `installer/template.sh` dazu, vor dem Containertest also neu bauen
-- `installer/template.sh`: `shellcheck` und `dash -n` ohne Befund, nicht ausgeführt
+- `scripts/release.mjs` mit einem Wegwerfschlüssel: Programme für x86_64 und aarch64 gebaut und signiert, ohne Pfade dieses Rechners
+- `shellcheck` für alle fünf Installer: ohne Befund
 
 ## Offen oder nicht geprüft
 
-- Installer: kein einziger der acht Tests ist gelaufen. Das Testskript dafür ist noch nicht geschrieben, es kommt nach `installer/`.
-- Ob `openssl` auf allen Zielsystemen vorhanden ist und Ed25519 prüft, zeigt sich erst in den Containern.
-- `update`, `uninstall`, `status` und `backup --dir` brauchen Linux mit systemd und sind noch nie gelaufen.
 - aarch64 wird gebaut, aber nicht ausgeführt. Dafür gibt es hier kein Gerät.
 - Dauer von Argon2id auf einem älteren Handy und das Verhalten in Safari auf dem iPhone. Geprüft ist nur WebKit unter Windows.
 - WebKit im Test überspringt Links mit der Tabulatortaste, wie Safari ohne die passende Einstellung. Links bekommen dort den Fokus im Test direkt.
@@ -121,12 +140,11 @@ Am 2026-12-23 und 2026-12-24 auf Windows 11:
 
 ## Braucht den Nutzer
 
-- WSL2 einrichten: `wsl --install -d Debian` in einer PowerShell mit Administratorrechten, danach neu starten
 - Vor der ersten Veröffentlichung: Signaturschlüssel, Repository auf GitHub, Installer auf die Website. Schritte in `docs/VEROEFFENTLICHEN.md`
 
 ## Arbeiten auf diesem Rechner
 
 - Node liegt in `.tools/node`: `$env:PATH="$PWD\.tools\node;$env:PATH"`
-- Browsertests: je App `npx vite build apps/<app> --config apps/<app>/vite.config.ts` und `cargo build -p srn -p srg -p srs -p srf`, dann `npx playwright test -c tests/e2e --project=chromium` (ebenso `firefox`, `webkit`). Die Browser liegen in `.tools/browsers`
+- Browsertests: je App `npx vite build apps/<app> --config apps/<app>/vite.config.ts` und `cargo build -p srn -p srg -p srs -p srf -p srt`, dann `npx playwright test -c tests/e2e --project=chromium` (ebenso `firefox`, `webkit`). Die Browser liegen in `.tools/browsers`
 - Ladetest für Gallery, nur auf Wunsch: `$env:SR_PHOTOS=5000` und `gallery-load` in Chromium
 - Der Debug-Server liest die Oberfläche aus `apps/<app>/dist`, ein neuer Vite-Build reicht also

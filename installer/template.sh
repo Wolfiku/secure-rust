@@ -184,7 +184,7 @@ undo_install() {
         put_state_back
         chown -R root:root "$DATA"
     fi
-    if [ "$MADE_USER" = yes ]; then userdel "$SHORT" >/dev/null 2>&1; fi
+    if [ "$MADE_USER" = yes ]; then remove_user; fi
     printf 'Alles aus diesem Lauf ist wieder entfernt.\n' >&2
 }
 
@@ -192,7 +192,8 @@ undo_update() {
     printf '\nDie bisherige Fassung wird wiederhergestellt.\n' >&2
     systemctl stop "$UNIT" >/dev/null 2>&1
     if [ -f "$BIN.old" ]; then mv -f -- "$BIN.old" "$BIN"; fi
-    rm -f -- "$BIN.new"
+    # As long as both names mean the same file, mv leaves both.
+    rm -f -- "$BIN.old" "$BIN.new"
     if [ -f "$WORK/unit.old" ]; then cp -p -- "$WORK/unit.old" "$UNIT_FILE"; fi
     if [ "$SAVED" = yes ]; then put_state_back; fi
     systemctl daemon-reload >/dev/null 2>&1
@@ -554,6 +555,18 @@ need_manifest() {
 
 # ---------------------------------------------------------------- parts of the installation
 
+# Interrupted in the middle, useradd and userdel leave their lock files in /etc behind.
+add_user() (
+    trap '' INT TERM HUP
+    useradd --system --user-group --no-create-home --home-dir "$DATA" \
+        --shell /usr/sbin/nologin "$SHORT" >/dev/null 2>&1
+)
+
+remove_user() (
+    trap '' INT TERM HUP
+    userdel "$SHORT" >/dev/null 2>&1
+)
+
 as_service() { runuser -u "$SHORT" -- "$BIN" "$@"; }
 
 place_program() {
@@ -757,8 +770,7 @@ set_up() {
     if ! id "$SHORT" >/dev/null 2>&1; then
         # Marked first: if this is interrupted, removing a user that does not exist does no harm.
         MADE_USER=yes
-        useradd --system --user-group --no-create-home --home-dir "$DATA" \
-            --shell /usr/sbin/nologin "$SHORT" >/dev/null 2>&1 || fail 'Der Benutzer ließ sich nicht anlegen.'
+        add_user || fail 'Der Benutzer ließ sich nicht anlegen.'
     fi
     done_step
 
@@ -935,8 +947,7 @@ replace_program() {
     fi
     place_program || fail 'Das neue Programm startet auf diesem System nicht.'
     if ! id "$SHORT" >/dev/null 2>&1; then
-        useradd --system --user-group --no-create-home --home-dir "$DATA" \
-            --shell /usr/sbin/nologin "$SHORT" >/dev/null 2>&1 || fail 'Der Benutzer ließ sich nicht anlegen.'
+        add_user || fail 'Der Benutzer ließ sich nicht anlegen.'
     fi
     chown -R "$SHORT:$SHORT" "$DATA" || fail 'Der Datenordner gehört jemand anderem.'
     as_service init --data "$DATA" --port "$PORT" --domain "$DOMAIN" ${OPT_APPS:+--apps "$OPT_APPS"} ||
@@ -1017,7 +1028,7 @@ remove_program() {
     fi
     begin 'Programm und Benutzer entfernen'
     if id "$SHORT" >/dev/null 2>&1 && [ "$(id -u "$SHORT")" -lt 1000 ]; then
-        userdel "$SHORT" >/dev/null 2>&1 || fail "Der Benutzer $SHORT ließ sich nicht entfernen."
+        remove_user || fail "Der Benutzer $SHORT ließ sich nicht entfernen."
     fi
     rm -f -- "$DEFAULTS" "$BIN" "$BIN.old" "$BIN.new"
     done_step

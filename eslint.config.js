@@ -6,6 +6,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/node_modules/**',
       '.tools/**',
+      '.dev/**',
       'target/**',
       'designs/**',
       'packages/crypto/wasm/**',
@@ -41,5 +42,5 @@ export default tseslint.config(
     files: ['tests/**'],
     rules: { 'no-console': 'off', 'no-restricted-globals': 'off' },
   },
-  { files: ['scripts/**'], rules: { 'no-console': 'off' } },
+  { files: ['scripts/**', 'installer/**'], rules: { 'no-console': 'off' } },
 );
