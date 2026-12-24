@@ -18,9 +18,11 @@ Diese Schritte macht der Nutzer. Kein Skript lädt etwas hoch.
 
 Fehlt eine der beiden Dateien, bricht der Installer ab, statt etwas ungeprüft zu laden.
 
+3. Beim ersten Mal in `README.md` den Absatz „Stand“ entfernen.
+
 ## Für jede Version
 
-1. Version in `Cargo.toml` unter `[workspace.package]` erhöhen und committen.
+1. Version in `Cargo.toml` unter `[workspace.package]` erhöhen, `CHANGELOG.md` ergänzen und committen.
 2. `scripts/release.sh --key /pfad/ausserhalb/release.key`
 3. Auf GitHub eine Veröffentlichung mit dem Tag `v<Version>` anlegen und alle Dateien aus `dist/release/` anhängen, auch `SHA256SUMS` und `SHA256SUMS.sig`.
 4. Den Inhalt von `dist/website/` auf die Website legen.

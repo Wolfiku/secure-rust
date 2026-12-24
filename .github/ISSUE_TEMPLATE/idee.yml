@@ -1,0 +1,21 @@
+name: Idee vorschlagen
+description: Etwas fehlt oder ginge besser
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: Programm
+      options: [Notes, Gallery, Share, Files, Tools, Installer]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was möchtest du tun, und was hindert dich daran?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Wie könnte es aussehen?

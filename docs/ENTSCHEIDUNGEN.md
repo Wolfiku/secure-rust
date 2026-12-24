@@ -68,3 +68,4 @@
 | 2026-12-23 | Liegen im Datenordner schon Daten, fragt der Installer von Tools nicht nach Apps | Die bisherige Auswahl gilt weiter und soll nicht unbemerkt überschrieben werden |
 | 2026-12-24 | Installertests in einem eigenen WSL-System ohne Zugriff auf Windows, darin je Test ein Container mit eigenem Netz | Kein Installer kann etwas vom Nutzer berühren, und jeder Test beginnt mit einem unveränderten System |
 | 2026-12-24 | `useradd` und `userdel` laufen im Installer ohne Unterbrechung durch Strg+C | Mittendrin beendet lassen sie Sperrdateien in `/etc` zurück |
+| 2026-12-24 | Ein Repository `secure-rust` für alle fünf Programme, Lizenz bleibt MIT | Sie teilen sich Kern, Version und Veröffentlichung, und jeder soll sie frei selbst betreiben können |

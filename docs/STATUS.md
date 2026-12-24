@@ -11,7 +11,7 @@ Nach jedem Schritt aktualisieren. Neue Sitzungen beginnen hier.
 
 Alle fünf Programme bestehen die Abnahme auf x86_64. Was sich hier nicht prüfen ließ, steht unter „Offen oder nicht geprüft“.
 
-**Als Nächstes:** Veröffentlichen, das macht der Nutzer. Schritte in `docs/VEROEFFENTLICHEN.md`.
+**Als Nächstes:** Repository auf GitHub anlegen und veröffentlichen, das macht der Nutzer. Schritte in `docs/VEROEFFENTLICHEN.md`.
 
 ## Abnahme Notes
 
